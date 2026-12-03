@@ -1,31 +1,48 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useHoy } from '../utils/useHoy';
-import { ChevronLeft, ChevronRight, Eraser, Plus } from 'lucide-react';
+import { Eraser, Plus } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
 import type { PlannerBlock, DayOfWeek, TimeSlot, Priority, Profile, ViewType, HabitTrackerItem } from '../types';
 import { StorageService, blockWeekKey } from '../services/storage';
 import { PlannerDayColumn } from './planner/PlannerDayColumn';
 import { PlannerBlockModal } from './planner/PlannerBlockModal';
-import { GoalsDrawer } from './planner/GoalsDrawer';
+import { PlannerSidebar, PlannerSubHeader } from './planner/PlannerSections';
 import { HabitModal } from './habits/HabitModal';
 import { Papel } from './common/Papel';
 import { TINTE_DE_MODULO } from './common/tintes';
 import { Pliego } from './common/Pliego';
 import { isoWeekKey, isoWeekNumber, toLocalDateStr } from '../utils/localDate';
-import { ENERGY_LEVELS, energyLabel } from '../utils/energyLevels';
 import styles from './PlannerView.module.css';
 
-// Mismo orden que `daysCompleted` de los hábitos: lunes a domingo.
-const HABIT_DAYS = [
-  { letter: 'L', name: 'lunes' },
-  { letter: 'M', name: 'martes' },
-  { letter: 'X', name: 'miércoles' },
-  { letter: 'J', name: 'jueves' },
-  { letter: 'V', name: 'viernes' },
-  { letter: 'S', name: 'sábado' },
-  { letter: 'D', name: 'domingo' },
-];
+const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const DAY_NUMS: DayOfWeek[] = [1, 2, 3, 4, 5, 6, 0];
+
+function buildWeekCalendar(hoy: Date, weekOffset: number) {
+  const currentDay = hoy.getDay();
+  const distToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+  const monday = new Date(hoy);
+  monday.setDate(hoy.getDate() + distToMonday + weekOffset * 7);
+
+  const weekDays = DAY_NUMS.map((dayOfWeek, idx) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + idx);
+    const dayNum = d.getDate();
+    const monthShort = d.toLocaleString('es-ES', { month: 'short' });
+    return {
+      dayOfWeek,
+      name: DAY_NAMES[idx],
+      dateLabel: `${dayNum} ${monthShort}`,
+      isToday: d.toDateString() === hoy.toDateString(),
+    };
+  });
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const weekLabel = `${monday.getDate()} ${monday.toLocaleString('es-ES', { month: 'short' })} – ${sunday.getDate()} ${sunday.toLocaleString('es-ES', { month: 'short' })} ${sunday.getFullYear()}`;
+
+  return { weekDays, weekLabel, weekKey: isoWeekKey(monday) };
+}
 
 interface PlannerViewProps {
   profileId?: string;
@@ -102,35 +119,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
     loadBlocks();
   }, [loadBlocks]);
 
-  const { weekDays, weekLabel, weekKey } = useMemo(() => {
-    const now = hoy;
-    const currentDay = now.getDay();
-    const distToMonday = currentDay === 0 ? -6 : 1 - currentDay;
-    const monday = new Date(now);
-    monday.setDate(now.getDate() + distToMonday + weekOffset * 7);
-
-    const dayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-    const dayNums: DayOfWeek[] = [1, 2, 3, 4, 5, 6, 0];
-
-    const days = dayNums.map((dayOfWeek, idx) => {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + idx);
-      const dayNum = d.getDate();
-      const monthShort = d.toLocaleString('es-ES', { month: 'short' });
-      return {
-        dayOfWeek,
-        name: dayNames[idx],
-        dateLabel: `${dayNum} ${monthShort}`,
-        isToday: d.toDateString() === now.toDateString(),
-      };
-    });
-
-    const sunday = new Date(monday);
-    sunday.setDate(monday.getDate() + 6);
-    const label = `${monday.getDate()} ${monday.toLocaleString('es-ES', { month: 'short' })} – ${sunday.getDate()} ${sunday.toLocaleString('es-ES', { month: 'short' })} ${sunday.getFullYear()}`;
-
-    return { weekDays: days, weekLabel: label, weekKey: isoWeekKey(monday) };
-  }, [weekOffset, hoy]);
+  const { weekDays, weekLabel, weekKey } = useMemo(
+    () => buildWeekCalendar(hoy, weekOffset),
+    [weekOffset, hoy],
+  );
 
   // Cada bloque pertenece a una semana ISO; los hábitos solo guardan las marcas de la semana en curso.
   const esSemanaActual = weekKey === isoWeekKey(hoy);
@@ -263,217 +255,62 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
         </div>
       </div>
 
-      {/* Subheader con Navegación, Cinta Marcapáginas y Filtros */}
-      <header className={styles.subHeader}>
-        <div className={styles.leftGroup}>
-          <div className={styles.weekNavGroup}>
-            <button
-              type="button"
-              className={styles.navBtn}
-              onClick={() => setWeekOffset(prev => prev - 1)}
-              aria-label="Semana anterior"
-            >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.todayBtn}
-              onClick={() => setWeekOffset(0)}
-              aria-label="Hoy"
-            >
-              Hoy
-            </button>
-            <span className={styles.weekLabel}>{weekLabel}</span>
-            <button
-              type="button"
-              className={styles.navBtn}
-              onClick={() => setWeekOffset(prev => prev + 1)}
-              aria-label="Semana siguiente"
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className={styles.priorityGroup} role="group" aria-label="Filtro de prioridades">
-            <button
-              type="button"
-              className={`${styles.priorityPill} ${priorityFilter === 'todas' ? styles.priorityPillActive : ''}`}
-              onClick={() => setPriorityFilter('todas')}
-              aria-pressed={priorityFilter === 'todas'}
-              aria-label="Todas las prioridades"
-            >
-              Todas
-            </button>
-            <button
-              type="button"
-              className={`${styles.priorityPill} ${priorityFilter === 'alta' ? styles.priorityPillActive : ''}`}
-              onClick={() => setPriorityFilter('alta')}
-              aria-pressed={priorityFilter === 'alta'}
-              aria-label="Prioridad Alta"
-            >
-              Alta
-            </button>
-            <button
-              type="button"
-              className={`${styles.priorityPill} ${priorityFilter === 'media' ? styles.priorityPillActive : ''}`}
-              onClick={() => setPriorityFilter('media')}
-              aria-pressed={priorityFilter === 'media'}
-              aria-label="Prioridad Media"
-            >
-              Media
-            </button>
-            <button
-              type="button"
-              className={`${styles.priorityPill} ${priorityFilter === 'baja' ? styles.priorityPillActive : ''}`}
-              onClick={() => setPriorityFilter('baja')}
-              aria-pressed={priorityFilter === 'baja'}
-              aria-label="Prioridad Baja"
-            >
-              Baja
-            </button>
-          </div>
-        </div>
-
-        <div className={styles.rightGroup}>
-          <div className={styles.fulfillmentCard}>
-            <span className={styles.fulfillmentLabel}>Cumplimiento:</span>
-            <div className={styles.fulfillmentBarBg} role="progressbar" aria-valuenow={fulfillment} aria-valuemin={0} aria-valuemax={100}>
-              <div className={styles.fulfillmentBarFill} style={{ width: `${fulfillment}%` }} />
-            </div>
-            <span className={styles.fulfillmentScore}>{fulfillment}%</span>
-          </div>
-        </div>
-      </header>
+      <PlannerSubHeader
+        weekLabel={weekLabel}
+        priorityFilter={priorityFilter}
+        fulfillment={fulfillment}
+        onPrevWeek={() => setWeekOffset(prev => prev - 1)}
+        onTodayWeek={() => setWeekOffset(0)}
+        onNextWeek={() => setWeekOffset(prev => prev + 1)}
+        onPriorityChange={setPriorityFilter}
+      />
 
       {/* Grid Principal & Barra Lateral Stitch */}
       <div className={styles.mainContent}>
         <section className={styles.gridArea} aria-label="Grilla semanal de bloques">
           <Pliego as="div" className={styles.weekPliego}>
-          <div className={styles.weeklyGrid}>
-            {legacyBlocks.length > 0 && (
-              <PlannerDayColumn
-                key="col-legacy"
-                dayName="Sin día asignado"
-                dateLabel="Legado"
-                blocks={legacyBlocks}
-                onAddBlock={() => handleOpenModal(undefined)}
-                onToggleBlock={handleToggleBlock}
-                onDeleteBlock={handleDeleteBlock}
-                onEditBlock={handleOpenEditBlock}
-              />
-            )}
+            <div className={styles.weeklyGrid}>
+              {legacyBlocks.length > 0 && (
+                <PlannerDayColumn
+                  key="col-legacy"
+                  dayName="Sin día asignado"
+                  dateLabel="Legado"
+                  blocks={legacyBlocks}
+                  onAddBlock={() => handleOpenModal(undefined)}
+                  onToggleBlock={handleToggleBlock}
+                  onDeleteBlock={handleDeleteBlock}
+                  onEditBlock={handleOpenEditBlock}
+                />
+              )}
 
-            {weekDays.map(day => (
-              <PlannerDayColumn
-                key={day.dayOfWeek}
-                dayName={day.name}
-                dateLabel={day.dateLabel}
-                isToday={day.isToday}
-                blocks={filteredBlocks.filter(b => b.dayOfWeek === day.dayOfWeek)}
-                onAddBlock={() => handleOpenModal(day.dayOfWeek)}
-                onToggleBlock={handleToggleBlock}
-                onDeleteBlock={handleDeleteBlock}
-                onEditBlock={handleOpenEditBlock}
-              />
-            ))}
-          </div>
+              {weekDays.map(day => (
+                <PlannerDayColumn
+                  key={day.dayOfWeek}
+                  dayName={day.name}
+                  dateLabel={day.dateLabel}
+                  isToday={day.isToday}
+                  blocks={filteredBlocks.filter(b => b.dayOfWeek === day.dayOfWeek)}
+                  onAddBlock={() => handleOpenModal(day.dayOfWeek)}
+                  onToggleBlock={handleToggleBlock}
+                  onDeleteBlock={handleDeleteBlock}
+                  onEditBlock={handleOpenEditBlock}
+                />
+              ))}
+            </div>
           </Pliego>
         </section>
 
-        <aside className={styles.drawerArea}>
-          {/* Top Priorities con clip dorado */}
-          <div className={styles.topPrioritiesCard}>
-            <h3 className={styles.topPrioritiesTitle}>PRIORIDADES DE LA SEMANA</h3>
-            <ul className={styles.prioritiesList}>
-              {weekPriorities.length === 0 ? (
-                <li className={styles.priorityItem}>
-                  <span>Sin prioridades registradas. Agrégalas en To-Do.</span>
-                </li>
-              ) : (
-                weekPriorities.map((t, idx) => (
-                  <li key={t.id} className={styles.priorityItem}>
-                    <span className={styles.priorityBox}>{String(idx + 1).padStart(2, '0')}</span>
-                    <span>{t.title}</span>
-                  </li>
-                ))
-              )}
-            </ul>
-          </div>
-
-          {/* Hábitos: los mismos que el Dashboard (clave `habits`) */}
-          <div className={styles.habitTrackerCard}>
-            <div className={styles.habitHeader}>
-              <h3 className={styles.habitTrackerTitle}>HÁBITOS DE LA SEMANA</h3>
-              <button
-                type="button"
-                className={styles.addHabitBtn}
-                onClick={() => handleOpenHabit(null)}
-                aria-label="Añadir hábito"
-              >
-                <Plus size={16} aria-hidden="true" />
-              </button>
-            </div>
-            {!esSemanaActual && habits.length > 0 && (
-              <p className={styles.habitEmpty}>Los hábitos se marcan en la semana en curso.</p>
-            )}
-            {habits.length === 0 ? (
-              <p className={styles.habitEmpty}>Sin hábitos registrados. Añade el primero con el botón +.</p>
-            ) : (
-              habits.map(habit => (
-                <div key={habit.id} className={styles.habitRow}>
-                  <button
-                    type="button"
-                    className={styles.habitName}
-                    onClick={() => handleOpenHabit(habit)}
-                    aria-label={`Editar hábito ${habit.name}`}
-                  >
-                    {habit.name}
-                  </button>
-                  <div className={styles.daysCircles}>
-                    {HABIT_DAYS.map((day, idx) => {
-                      const done = esSemanaActual && Boolean(habit.daysCompleted?.[idx]);
-                      return (
-                        <button
-                          key={day.letter + idx}
-                          type="button"
-                          className={`${styles.dayCircle} ${done ? styles.dayCircleChecked : ''}`}
-                          onClick={() => handleToggleHabitDay(habit.id, idx)}
-                          disabled={!esSemanaActual}
-                          aria-pressed={done}
-                          aria-label={`${habit.name}: ${day.name}`}
-                        >
-                          <span className={styles.dayDot}>{day.letter}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          {/* Energía del día: la misma que To-Do (clave `daily_energy`) */}
-          <div className={styles.moodCard}>
-            <h4 className={styles.moodTitle}>ENERGÍA DE HOY · {energyLabel(energyLevel).toUpperCase()}</h4>
-            <div className={styles.moodIcons}>
-              {ENERGY_LEVELS.map(({ value, label, icon: Icon }) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`${styles.moodBtn} ${energyLevel === value ? styles.moodBtnActive : ''}`}
-                  onClick={() => handleSelectEnergy(value)}
-                  aria-label={`Energía ${label}`}
-                  aria-pressed={energyLevel === value}
-                >
-                  <Icon size={16} aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Goals Drawer preservado */}
-          <GoalsDrawer profileId={profileId} onGoalsChange={loadBlocks} />
-        </aside>
+        <PlannerSidebar
+          profileId={profileId}
+          weekPriorities={weekPriorities}
+          habits={habits}
+          esSemanaActual={esSemanaActual}
+          energyLevel={energyLevel}
+          onOpenHabit={handleOpenHabit}
+          onToggleHabitDay={handleToggleHabitDay}
+          onSelectEnergy={handleSelectEnergy}
+          onGoalsChange={loadBlocks}
+        />
       </div>
 
       <HabitModal
