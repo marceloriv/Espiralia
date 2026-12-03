@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-CtQUFn6HgNVcRzB8vlKg4TT4EYeF38I0HNiFEFJphQo='; base-uri 'self'" />
     <meta name="robots" content="noindex" />
     <title>Página no encontrada · Espiralia</title>
     <!-- Página autónoma: no carga el bundle ni fuentes externas para mantener autonomía sin red. -->
@@ -359,18 +360,10 @@
       <p class="descripcion">La dirección que escribiste no lleva a ningún cuaderno. Revisa que esté bien escrita o vuelve al punto de partida.</p>
       <a id="volver" href="/">Volver al inicio</a>
     </main>
-    <script>
-      // GitHub Pages sirve este archivo para cualquier URL que no existe. La app usa rutas con hash, así que la dirección
-      // se lleva al hash (/Espiralia/agenda pasa a /Espiralia/#/agenda) y la app decide si existe: si no, muestra su 404
-      // con el Nautilus. Esta página solo es el puente y el respaldo sin JavaScript.
-      // El sitio publicado vive en /Espiralia/; en desarrollo o con dominio propio vive en la raíz.
-      (function () {
-        var SITIO = '/Espiralia/';
-        var base = location.pathname.indexOf(SITIO) === 0 ? SITIO : '/';
-        document.getElementById('volver').setAttribute('href', base);
-        var resto = location.pathname.slice(base.length);
-        if (resto) location.replace(base + '#/' + resto);
-      })();
-    </script>
+    <!-- GitHub Pages sirve este archivo para cualquier URL que no existe. La app usa rutas con hash, así que la dirección
+         se lleva al hash (/Espiralia/agenda pasa a /Espiralia/#/agenda) y la app decide si existe: si no, muestra su 404
+         con el Nautilus. Esta página solo es el puente y el respaldo sin JavaScript.
+         El sitio publicado vive en /Espiralia/; en desarrollo o con dominio propio vive en la raíz. -->
+    <script>(function () { var SITIO = '/Espiralia/'; var base = location.pathname.indexOf(SITIO) === 0 ? SITIO : '/'; document.getElementById('volver').setAttribute('href', base); var resto = location.pathname.slice(base.length); if (resto) location.replace(base + '#/' + resto); })();</script>
   </body>
 </html>
