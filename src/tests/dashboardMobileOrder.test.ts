@@ -31,8 +31,8 @@ describe('Dashboard en móvil: lo accionable primero', () => {
     expect(orderOf(block, 'mainLayoutGrid')).toBeLessThan(orderOf(block, 'quickSection'));
   });
 
-  it('el aforismo, el lema y las tarjetas de serenidad van después de las tareas y los accesos', () => {
-    const despues = ['heroAphorism', 'tactilePostIt', 'bentoTrio'].map(c => orderOf(block, c));
+  it('el lema y las tarjetas de serenidad van después de las tareas y los accesos', () => {
+    const despues = ['heroLema', 'bentoTrio'].map(c => orderOf(block, c));
     expect(Math.min(...despues)).toBeGreaterThan(orderOf(block, 'quickSection'));
   });
 
@@ -46,9 +46,10 @@ describe('Dashboard en móvil: lo accionable primero', () => {
   });
 
   it('el encabezado esencial agrupa fecha, saludo, subtítulo y contadores en un solo bloque', () => {
-    const head = tsx.match(/<div className=\{styles\.heroHead\}>([\s\S]*?)\n {12}<\/div>\n\n {12}<blockquote/)?.[1] ?? '';
+    const head = tsx.match(/<div className=\{styles\.heroHead\}>([\s\S]*?)\n {12}<\/div>\n {10}<\/div>/)?.[1] ?? '';
     for (const pieza of ['fechaBloque', 'dash-greeting', 'heroSubtitle', 'heroChips']) expect(head, pieza).toContain(pieza);
-    expect(head).not.toContain('heroAphorism');
+    // Desde el 2026-11-16 no hay aforismo en el hero: la única frase de ánimo es el lema del post-it.
+    expect(tsx).not.toContain('heroAphorism');
   });
 
   it('en tableta (600 a 960px) la columna derecha pasa a dos columnas en vez de estirarse a todo el ancho', () => {

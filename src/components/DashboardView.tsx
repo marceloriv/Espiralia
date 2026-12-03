@@ -6,7 +6,6 @@ import {
   Compass,
   Link as LinkIcon,
   ListPlus,
-  Quote,
   Heart,
   Zap,
   Target,
@@ -45,9 +44,8 @@ import {
 import { TaskCompletionChart } from './charts/TaskCompletionChart';
 import { CategoryDistributionChart } from './charts/CategoryDistributionChart';
 import { HabitModal } from './habits/HabitModal';
-import { Pliego } from './common/Pliego';
 import { Papel } from './common/Papel';
-import { TINTE_DE_MODULO } from './common/tintes';
+import { OrigamiNautilus } from './common/OrigamiNautilus';
 import { FocusBanner, MetricsStrip } from './dashboard/DashboardParts';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { focusOnMount } from '../utils/useDialogFocus';
@@ -241,6 +239,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     .sort((a, b) => (a.dueDate! > b.dueDate! ? 1 : -1))
     .slice(0, 4);
 
+  // Sin eventos, recordatorios ni bloques la columna derecha muestra un solo aviso en vez de tres cajas vacías.
+  const diaVacio = todayScheduleItems.length === 0 && reminderTodos.length === 0 && weekBlocks.length === 0;
+
   const sortedNotes = [...notes].sort((a, b) => {
     const dateA = a.updatedAt || a.createdAt || '';
     const dateB = b.updatedAt || b.createdAt || '';
@@ -410,40 +411,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {greetingFor(now)}, {profile.name}.
               </h2>
               <p className={styles.heroSubtitle}>
-                <em>ordena tu mente. cuida tu energía.</em> Aquí está el pulso de tu día y lo que no puede esperar.
+                Aquí está el pulso de tu día y lo que no puede esperar.
               </p>
               <ul className={styles.heroChips} aria-label="Resumen">
                 <li className={styles.chip}>{countLabel(pendingCount, 'pendiente', 'pendientes')}</li>
                 <li className={`${styles.chip} ${styles.chipCritical}`}>{countLabel(criticalCount, 'crítico', 'críticos')}</li>
               </ul>
             </div>
-
-            <blockquote className={styles.heroAphorism}>
-              <Quote className={styles.aphorismQuoteIcon} size={22} aria-hidden="true" />
-              <p className={styles.aphorismText}>
-                «El orden no es una restricción, es el espacio donde florecen tus ideas y tu calma. Un renglón a la vez, sin prisa pero sin pausa.»
-              </p>
-            </blockquote>
+            {/* La única frase de ánimo del Dashboard (DESIGN.md §6), escrita a mano bajo el saludo. */}
+            <p className={styles.heroLema}>«Disciplina hoy, paz mañana.»</p>
           </div>
 
-          {/* Right Column: Tactile Post-it Note taped with Brass Paperclip */}
+          {/* El Nautilus de la marca en CSS nativo, origami del que salen los pliegues del fondo (DESIGN.md §0.5). */}
           <div className={styles.heroRightCol}>
-            <div className={styles.tactilePostIt}>
-              {/* Dual ring brass paperclip */}
-              <div className={styles.brassPaperclip} aria-hidden="true">
-                <div className={styles.brassInnerLoop} />
-              </div>
-              <div className={styles.postItContent}>
-                <span className={styles.postItMottoLabel}>lema</span>
-                <p className={styles.postItHandwriting}>
-                  Disciplina hoy,<br />paz mañana.
-                </p>
-                <div className={styles.postItFooter}>
-                  <Heart size={14} className={styles.postItHeart} aria-hidden="true" />
-                  <span className={styles.postItState}>espíritu calmado</span>
-                </div>
-              </div>
-            </div>
+            <OrigamiNautilus className={styles.heroNautilo} />
           </div>
         </div>
 
@@ -508,6 +489,287 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* =====================================================================
+          3. MAIN LAYOUT GRID (7 cols / 5 cols)
+          ===================================================================== */}
+      <div className={styles.mainLayoutGrid}>
+        {/* Columna Izquierda: Foco, Prioridades, Distracciones (7 cols) */}
+        <div className={styles.mainLeftCol}>
+          {/* Banner Today's Main Focus */}
+          <FocusBanner
+            focus={{ todo: activeFocusTodo, isDone: isFocusDone, areaName: focusAreaName, priorityLabel: focusPriorityLabel }}
+            canChangeFocus={pendingTodosList.length > 0}
+            todayStr={todayStr}
+            onChangeFocus={() => setIsFocusModalOpen(true)}
+            onToggleTodo={handleToggleTodo}
+            onPlanFocus={() => onNavigate('todo')}
+          />
+
+          {/* Top Priorities no negociables */}
+          <section className={styles.hojaLisa} aria-labelledby="dash-critical">
+            <div className={styles.cardHeader}>
+              <div className={styles.cardHeaderLeft}>
+                <h3 id="dash-critical" className={styles.cardTitle}>
+                  <span>Prioridades de hoy</span>
+                </h3>
+                <span className={styles.chip}>No negociables</span>
+              </div>
+              <div className={styles.cardHeaderRight}>
+                <span className={styles.cardMeta}>{countLabel(criticalCount, 'crítico', 'críticos')}</span>
+              </div>
+            </div>
+
+            {critical.length === 0 ? (
+              <div className={styles.emptyPrioritiesState}>
+                <CheckCircle size={22} className={styles.emptyPrioritiesIcon} aria-hidden="true" />
+                <p className={styles.emptyPrioritiesTitle}>Todo al día • Ninguna tarea crítica pendiente</p>
+                <p className={styles.emptyPrioritiesSub}>Excelente momento para avanzar en tareas secundarias o tomar una pausa consciente.</p>
+                <button
+                  type="button"
+                  className={styles.addHabitBtn}
+                  onClick={() => onNavigate('todo')}
+                  aria-label="Registrar pendiente en To-Do"
+                >
+                  + Nueva Tarea
+                </button>
+              </div>
+            ) : (
+              <ul className={styles.list} aria-label="No olvidar">
+                {critical.map((t, idx) => {
+                  const due = dueLabel(t.dueDate, todayStr);
+                  return (
+                    <li key={t.id} className={styles.criticalRow}>
+                      <span className={styles.priorityNum}>{String(idx + 1).padStart(2, '0')}.</span>
+                      <input
+                        type="checkbox"
+                        id={`dash-todo-${t.id}`}
+                        className={styles.checkbox}
+                        aria-label={`completar ${t.title}`}
+                        checked={t.completed}
+                        onChange={() => handleToggleTodo(t.id)}
+                      />
+                      <div className={styles.criticalTextCol}>
+                        <span className={`${styles.rowTitle} ${t.completed ? styles.rowTitleDone : ''}`}>{t.title}</span>
+                        {due && <span className={styles.dueTag}>{due}</span>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <button type="button" className={styles.cardLink} onClick={() => onNavigate('todo')}>
+              Ver todas las tareas →
+            </button>
+          </section>
+
+          {/* Compromisos sin distracciones: cartulina lisa, es lo que la persona edita */}
+          <div className={styles.distractionBox}>
+            <div className={styles.distractionHeader}>
+              <h4 className={styles.distractionTitle}>Compromisos sin distracciones</h4>
+              <span className={styles.distractionCommitment}>Compromisos ({distractions.length})</span>
+            </div>
+            <ul className={styles.distractionList}>
+              {distractions.length === 0 ? (
+                <li className={styles.distractionVacio}>
+                  Sin compromisos registrados. Agrega uno abajo.
+                </li>
+              ) : (
+                occurrenceKeys(distractions).map((itemKey, idx) => {
+                  const item = distractions[idx];
+                  return (
+                  <li key={itemKey} className={styles.distractionListItem}>
+                    <span className={styles.distractionDot} />
+                    {editingDistractionIdx === idx ? (
+                      <input
+                        ref={focusOnMount}
+                        type="text"
+                        className={styles.distractionInput}
+                        value={editingDistractionText}
+                        onChange={(e) => setEditingDistractionText(e.target.value)}
+                        onBlur={handleSaveDistractionEdit}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleSaveDistractionEdit();
+                          if (e.key === 'Escape') {
+                            e.stopPropagation();
+                            setEditingDistractionIdx(null);
+                          }
+                        }}
+                        aria-label={`Editar compromiso: ${item.toLowerCase()}`}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.distractionText}
+                        onClick={() => {
+                          setEditingDistractionIdx(idx);
+                          setEditingDistractionText(item);
+                        }}
+                        title="Pulsa para editar"
+                      >
+                        {item}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.distractionDelBtn}
+                      onClick={() => handleRemoveDistraction(idx)}
+                      aria-label={`Eliminar compromiso: ${item.toLowerCase()}`}
+                    >
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  </li>
+                  );
+                })
+              )}
+            </ul>
+            <form onSubmit={handleAddDistraction} className={styles.distractionForm}>
+              <input
+                ref={distractionInputRef}
+                type="text"
+                className={styles.distractionInput}
+                placeholder="Nuevo compromiso (ej. Sin redes hasta las 18h)"
+                aria-label="Nuevo compromiso"
+                value={newDistractionText}
+                onChange={(e) => setNewDistractionText(e.target.value)}
+              />
+              <button
+                type="submit"
+                className={styles.distractionAddBtn}
+                aria-label="Agregar compromiso"
+              >
+                +
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Columna Lateral Derecha: Horario, Mini Reminders y Planner (5 cols) */}
+        <div className={styles.mainRightCol}>
+          {diaVacio ? (
+            /* Sin eventos, recordatorios ni bloques: un solo aviso con una sola acción, no tres cajas vacías. */
+            <section className={`${styles.hojaLisa} ${styles.tintePizarra}`} aria-labelledby="dash-dia-vacio">
+              <h3 id="dash-dia-vacio" className={styles.cardTitle}>
+                <Clock size={18} aria-hidden="true" />
+                <span>Hoy está despejado</span>
+              </h3>
+              <p className={styles.emptyPrioritiesSub}>
+                Sin eventos para hoy, recordatorios con fecha ni bloques esta semana.
+              </p>
+              <button type="button" className={styles.addHabitBtn} onClick={() => onNavigate('agenda')}>
+                + Agendar evento
+              </button>
+            </section>
+          ) : (
+          <>
+          {/* Focus Schedule de Hoy (Eventos de hoy + Bloques de planner) */}
+          <section className={`${styles.hojaLisa} ${styles.tintePizarra}`} aria-labelledby="dash-events">
+            <div className={styles.cardHeader}>
+              <h3 id="dash-events" className={styles.cardTitle}>
+                <Clock size={18} aria-hidden="true" />
+                <span>Horario de hoy</span>
+              </h3>
+              <span className={styles.cardMeta}>{countLabel(todayScheduleItems.length, 'actividad', 'actividades')}</span>
+            </div>
+
+            {todayScheduleItems.length === 0 ? (
+              <div className={styles.emptyPrioritiesState} style={{ padding: '24px 16px' }}>
+                <Clock size={20} className={styles.emptyPrioritiesIcon} aria-hidden="true" />
+                <p className={styles.emptyPrioritiesTitle}>Día despejado • Sin eventos agendados para hoy</p>
+                <p className={styles.emptyPrioritiesSub}>Puedes planificar una franja horaria de enfoque en la Agenda.</p>
+                <button
+                  type="button"
+                  className={styles.addHabitBtn}
+                  onClick={() => onNavigate('agenda')}
+                  aria-label="Abrir agenda"
+                >
+                  + Agendar Evento
+                </button>
+              </div>
+            ) : (
+              <ul className={styles.routineTimeline} aria-label="Eventos de hoy">
+                {todayScheduleItems.map((item) => (
+                  <li key={item.id} className={item.completed ? styles.routineSlotDone : styles.routineSlotPending}>
+                    <span className={styles.routineTime}>{item.time}</span>
+                    <span className={item.completed ? styles.routineDotDone : styles.routineDotTeal} />
+                    <span className={item.completed ? styles.routineTitleDone : styles.routineTitle}>
+                      {item.title}
+                    </span>
+                    <span className={item.source === 'event' ? styles.routineStatusTag : styles.routineMutedTag}>
+                      {item.category ? item.category.charAt(0).toUpperCase() + item.category.slice(1) : (item.source === 'event' ? 'Evento' : 'Bloque')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button type="button" className={styles.cardLink} onClick={() => onNavigate('agenda')}>
+              Ver agenda completa →
+            </button>
+          </section>
+
+          {/* Recordatorios: hoja del módulo To-Do */}
+          <div className={`${styles.hojaLisa} ${styles.tinteTerracota}`}>
+            <div className={styles.cardHeader} style={{ marginBottom: 6 }}>
+              <h4 className={styles.cardTitle} style={{ fontSize: 16 }}>
+                <Bell size={16} style={{ color: 'var(--color-accent-amber)' }} aria-hidden="true" />
+                <span>Recordatorios</span>
+              </h4>
+              <span className={styles.cardMeta}>Recordatorios ({reminderTodos.length})</span>
+            </div>
+            {reminderTodos.length === 0 ? (
+              <p style={{ margin: 0, padding: '12px 0', fontSize: 'var(--text-body-sm)', color: 'var(--color-muted)' }}>
+                Sin recordatorios con fecha próxima. Asigna fecha a tus tareas para verlas aquí.
+              </p>
+            ) : (
+              <div className={styles.remindersList}>
+                {reminderTodos.map(t => {
+                  const label = dueLabel(t.dueDate, todayStr) || t.dueDate;
+                  const isUrgent = label?.toLowerCase().includes('hoy') || label?.toLowerCase().includes('mañana');
+                  return (
+                    <div key={t.id} className={styles.reminderItem}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '240px' }}>
+                        {t.title}
+                      </span>
+                      <span className={isUrgent ? styles.reminderDatePill : styles.reminderDatePillMuted}>
+                        {label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Planner de la semana */}
+          <section className={`${styles.hojaLisa} ${styles.tinteSalvia}`} aria-labelledby="dash-planner">
+            <div className={styles.cardHeader}>
+              <h3 id="dash-planner" className={styles.cardTitle}>
+                <Compass size={18} aria-hidden="true" />
+                <span>Planner de la semana</span>
+              </h3>
+              <span className={styles.cardMeta}>{countLabel(allWeekBlocks.length, 'bloque', 'bloques')}</span>
+            </div>
+            {weekBlocks.length === 0 ? (
+              <p className={styles.emptyNotice}>Sin bloques esta semana</p>
+            ) : (
+              <ul className={styles.list} aria-label="Planner de la semana">
+                {weekBlocks.map(b => (
+                  <li key={b.id} className={styles.plannerRow}>
+                    <span className={styles.dayTag}>{b.dayOfWeek === undefined ? 'Sin día' : WEEK_DAY_SHORT[b.dayOfWeek]}</span>
+                    <span className={`${styles.rowTitle} ${b.completed ? styles.rowTitleDone : ''}`}>{b.title}</span>
+                    <span className={styles.slotTag}>{b.timeSlot}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button type="button" className={styles.cardLink} onClick={() => onNavigate('planner')}>
+              Ver planner completo →
+            </button>
+          </section>
+          </>
+          )}
+        </div>
+      </div>
 
       {/* =====================================================================
           1b. FRANJA DE MÉTRICAS DE SERENIDAD (cuatro indicadores en una fila)
@@ -652,271 +914,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* =====================================================================
-          3. MAIN LAYOUT GRID (7 cols / 5 cols)
-          ===================================================================== */}
-      <div className={styles.mainLayoutGrid}>
-        {/* Columna Izquierda: Foco, Prioridades, Distracciones (7 cols) */}
-        <div className={styles.mainLeftCol}>
-          {/* Banner Today's Main Focus */}
-          <FocusBanner
-            focus={{ todo: activeFocusTodo, isDone: isFocusDone, areaName: focusAreaName, priorityLabel: focusPriorityLabel }}
-            canChangeFocus={pendingTodosList.length > 0}
-            todayStr={todayStr}
-            onChangeFocus={() => setIsFocusModalOpen(true)}
-            onToggleTodo={handleToggleTodo}
-            onPlanFocus={() => onNavigate('todo')}
-          />
-
-          {/* Top Priorities no negociables */}
-          <Pliego aria-labelledby="dash-critical">
-            <div className={styles.cardHeader}>
-              <div className={styles.cardHeaderLeft}>
-                <h3 id="dash-critical" className={styles.cardTitle}>
-                  <span>Prioridades de hoy</span>
-                </h3>
-                <Papel as="span" forma="pieza" tinte={TINTE_DE_MODULO.todo}>
-                  <span className={styles.pestanaTexto}>No negociables</span>
-                </Papel>
-              </div>
-              <div className={styles.cardHeaderRight}>
-                <span className={styles.cardMeta}>{countLabel(criticalCount, 'crítico', 'críticos')}</span>
-              </div>
-            </div>
-
-            {critical.length === 0 ? (
-              <div className={styles.emptyPrioritiesState}>
-                <CheckCircle size={22} className={styles.emptyPrioritiesIcon} aria-hidden="true" />
-                <p className={styles.emptyPrioritiesTitle}>Todo al día • Ninguna tarea crítica pendiente</p>
-                <p className={styles.emptyPrioritiesSub}>Excelente momento para avanzar en tareas secundarias o tomar una pausa consciente.</p>
-                <button
-                  type="button"
-                  className={styles.addHabitBtn}
-                  onClick={() => onNavigate('todo')}
-                  aria-label="Registrar pendiente en To-Do"
-                >
-                  + Nueva Tarea
-                </button>
-              </div>
-            ) : (
-              <ul className={styles.list} aria-label="No olvidar">
-                {critical.map((t, idx) => {
-                  const due = dueLabel(t.dueDate, todayStr);
-                  return (
-                    <li key={t.id} className={styles.criticalRow}>
-                      <span className={styles.priorityNum}>{String(idx + 1).padStart(2, '0')}.</span>
-                      <input
-                        type="checkbox"
-                        id={`dash-todo-${t.id}`}
-                        className={styles.checkbox}
-                        aria-label={`completar ${t.title}`}
-                        checked={t.completed}
-                        onChange={() => handleToggleTodo(t.id)}
-                      />
-                      <div className={styles.criticalTextCol}>
-                        <span className={`${styles.rowTitle} ${t.completed ? styles.rowTitleDone : ''}`}>{t.title}</span>
-                        {due && <span className={styles.dueTag}>{due}</span>}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <button type="button" className={styles.cardLink} onClick={() => onNavigate('todo')}>
-              Ver todas las tareas →
-            </button>
-          </Pliego>
-
-          {/* Compromisos sin distracciones: cartulina lisa, es lo que la persona edita */}
-          <div className={styles.distractionBox}>
-            <div className={styles.distractionHeader}>
-              <h4 className={styles.distractionTitle}>Compromisos sin distracciones</h4>
-              <span className={styles.distractionCommitment}>Compromisos ({distractions.length})</span>
-            </div>
-            <ul className={styles.distractionList}>
-              {distractions.length === 0 ? (
-                <li style={{ color: 'var(--color-muted)', fontStyle: 'italic', padding: '6px 0' }}>
-                  Sin compromisos registrados. Agrega uno abajo.
-                </li>
-              ) : (
-                occurrenceKeys(distractions).map((itemKey, idx) => {
-                  const item = distractions[idx];
-                  return (
-                  <li key={itemKey} className={styles.distractionListItem}>
-                    <span className={styles.distractionDot} />
-                    {editingDistractionIdx === idx ? (
-                      <input
-                        ref={focusOnMount}
-                        type="text"
-                        className={styles.distractionInput}
-                        value={editingDistractionText}
-                        onChange={(e) => setEditingDistractionText(e.target.value)}
-                        onBlur={handleSaveDistractionEdit}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleSaveDistractionEdit();
-                          if (e.key === 'Escape') {
-                            e.stopPropagation();
-                            setEditingDistractionIdx(null);
-                          }
-                        }}
-                        aria-label={`Editar compromiso: ${item.toLowerCase()}`}
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.distractionText}
-                        onClick={() => {
-                          setEditingDistractionIdx(idx);
-                          setEditingDistractionText(item);
-                        }}
-                        title="Pulsa para editar"
-                      >
-                        {item}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.distractionDelBtn}
-                      onClick={() => handleRemoveDistraction(idx)}
-                      aria-label={`Eliminar compromiso: ${item.toLowerCase()}`}
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  </li>
-                  );
-                })
-              )}
-            </ul>
-            <form onSubmit={handleAddDistraction} className={styles.distractionForm}>
-              <input
-                ref={distractionInputRef}
-                type="text"
-                className={styles.distractionInput}
-                placeholder="Nuevo compromiso (ej. Sin redes hasta las 18h)"
-                aria-label="Nuevo compromiso"
-                value={newDistractionText}
-                onChange={(e) => setNewDistractionText(e.target.value)}
-              />
-              <button
-                type="submit"
-                className={styles.distractionAddBtn}
-                aria-label="Agregar compromiso"
-              >
-                +
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* Columna Lateral Derecha: Horario, Mini Reminders y Planner (5 cols) */}
-        <div className={styles.mainRightCol}>
-          {/* Focus Schedule de Hoy (Eventos de hoy + Bloques de planner) */}
-          <Papel as="section" tinte={TINTE_DE_MODULO.agenda} aria-labelledby="dash-events">
-            <div className={styles.cardHeader}>
-              <h3 id="dash-events" className={styles.cardTitle}>
-                <Clock size={18} aria-hidden="true" />
-                <span>Horario de hoy</span>
-              </h3>
-              <span className={styles.cardMeta}>{countLabel(todayScheduleItems.length, 'actividad', 'actividades')}</span>
-            </div>
-
-            {todayScheduleItems.length === 0 ? (
-              <div className={styles.emptyPrioritiesState} style={{ padding: '24px 16px' }}>
-                <Clock size={20} className={styles.emptyPrioritiesIcon} aria-hidden="true" />
-                <p className={styles.emptyPrioritiesTitle}>Día despejado • Sin eventos agendados para hoy</p>
-                <p className={styles.emptyPrioritiesSub}>Puedes planificar una franja horaria de enfoque en la Agenda.</p>
-                <button
-                  type="button"
-                  className={styles.addHabitBtn}
-                  onClick={() => onNavigate('agenda')}
-                  aria-label="Abrir agenda"
-                >
-                  + Agendar Evento
-                </button>
-              </div>
-            ) : (
-              <ul className={styles.routineTimeline} aria-label="Eventos de hoy">
-                {todayScheduleItems.map((item) => (
-                  <li key={item.id} className={item.completed ? styles.routineSlotDone : styles.routineSlotPending}>
-                    <span className={styles.routineTime}>{item.time}</span>
-                    <span className={item.completed ? styles.routineDotDone : styles.routineDotTeal} />
-                    <span className={item.completed ? styles.routineTitleDone : styles.routineTitle}>
-                      {item.title}
-                    </span>
-                    <span className={item.source === 'event' ? styles.routineStatusTag : styles.routineMutedTag}>
-                      {item.category ? item.category.charAt(0).toUpperCase() + item.category.slice(1) : (item.source === 'event' ? 'Evento' : 'Bloque')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button type="button" className={styles.cardLink} onClick={() => onNavigate('agenda')}>
-              Ver agenda completa →
-            </button>
-          </Papel>
-
-          {/* Recordatorios: papel del módulo To-Do */}
-          <Papel tinte={TINTE_DE_MODULO.todo}>
-            <div className={styles.cardHeader} style={{ marginBottom: 6 }}>
-              <h4 className={styles.cardTitle} style={{ fontSize: 16 }}>
-                <Bell size={16} style={{ color: 'var(--color-accent-amber)' }} aria-hidden="true" />
-                <span>Recordatorios</span>
-              </h4>
-              <span className={styles.cardMeta}>Recordatorios ({reminderTodos.length})</span>
-            </div>
-            {reminderTodos.length === 0 ? (
-              <p style={{ margin: 0, padding: '12px 0', fontSize: 'var(--text-body-sm)', color: 'var(--color-muted)' }}>
-                Sin recordatorios con fecha próxima. Asigna fecha a tus tareas para verlas aquí.
-              </p>
-            ) : (
-              <div className={styles.remindersList}>
-                {reminderTodos.map(t => {
-                  const label = dueLabel(t.dueDate, todayStr) || t.dueDate;
-                  const isUrgent = label?.toLowerCase().includes('hoy') || label?.toLowerCase().includes('mañana');
-                  return (
-                    <div key={t.id} className={styles.reminderItem}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '240px' }}>
-                        {t.title}
-                      </span>
-                      <span className={isUrgent ? styles.reminderDatePill : styles.reminderDatePillMuted}>
-                        {label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Papel>
-
-          {/* Planner de la semana */}
-          <Papel as="section" tinte={TINTE_DE_MODULO.planner} aria-labelledby="dash-planner">
-            <div className={styles.cardHeader}>
-              <h3 id="dash-planner" className={styles.cardTitle}>
-                <Compass size={18} aria-hidden="true" />
-                <span>Planner de la semana</span>
-              </h3>
-              <span className={styles.cardMeta}>{countLabel(allWeekBlocks.length, 'bloque', 'bloques')}</span>
-            </div>
-            {weekBlocks.length === 0 ? (
-              <p className={styles.emptyNotice}>Sin bloques esta semana</p>
-            ) : (
-              <ul className={styles.list} aria-label="Planner de la semana">
-                {weekBlocks.map(b => (
-                  <li key={b.id} className={styles.plannerRow}>
-                    <span className={styles.dayTag}>{b.dayOfWeek === undefined ? 'Sin día' : WEEK_DAY_SHORT[b.dayOfWeek]}</span>
-                    <span className={`${styles.rowTitle} ${b.completed ? styles.rowTitleDone : ''}`}>{b.title}</span>
-                    <span className={styles.slotTag}>{b.timeSlot}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button type="button" className={styles.cardLink} onClick={() => onNavigate('planner')}>
-              Ver planner completo →
-            </button>
-          </Papel>
-        </div>
-      </div>
-
-      {/* =====================================================================
           4. PROGRESO POR ÁREAS TEMÁTICAS (Solapas Folder Tabs - FULL WIDTH!)
           ===================================================================== */}
       {areas.length > 0 && (
@@ -964,10 +961,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               const deadline = dueDates.length > 0 ? `Plazo: ${dueDates[0]}` : 'Sin fecha límite fijada';
               const actionLabel = `Ver área`;
               const displayTitle = s.area.name;
-              const displayDesc = 'Área activa de enfoque personal y seguimiento de proyectos.';
 
               return (
-                <div key={s.area.id} className={styles.areaFolderCard}>
+                <div
+                  key={s.area.id}
+                  className={styles.areaFolderCard}
+                  style={{ '--area-color': s.area.color } as React.CSSProperties}
+                >
                   {/* Protruding Folder Tab Top Edge */}
                   <div className={styles.folderTabTop}>
                     Carpeta #{String(idx + 1).padStart(2, '0')}
@@ -975,22 +975,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <div className={styles.areaFolderBody}>
                     <div className={styles.areaFolderTopRow}>
-                      <span className={styles.areaCategoryBadge} style={{
-                        backgroundColor: `${s.area.color}25`,
-                        // El color del área como texto baja de 4.5:1 (ámbar: 1.8:1); mezclado al 55 % con la tinta pasa con toda la paleta.
-                        color: `color-mix(in srgb, ${s.area.color} 55%, var(--color-ink))`,
-                      }}>
-                        {s.area.name}
-                      </span>
+                      <h3 className={styles.areaFolderName}>{displayTitle}</h3>
                       <span className={styles.areaPercent}>{s.completionPercentage}%</span>
                     </div>
-
-                    <h3 className={styles.areaFolderName}>
-                      {displayTitle}
-                    </h3>
-                    <p className={styles.areaFolderDesc}>
-                      {displayDesc}
-                    </p>
 
                     {/* Progress Bar */}
                     <div className={styles.progressBarBg} aria-hidden="true">
@@ -1004,7 +991,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className={styles.areaMilestones}>
                       <div className={styles.milestoneItem}>
                         {areaTodos[0] && (areaTodos[0].status === 'completada' || areaTodos[0].completed) ? (
-                          <Check size={15} className={styles.milestoneCheckIcon} aria-hidden="true" />
+                          <Check size={16} className={styles.milestoneCheckIcon} aria-hidden="true" />
                         ) : (
                           <span className={styles.milestonePendingDot} aria-hidden="true" />
                         )}
@@ -1012,7 +999,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                       <div className={styles.milestoneItem}>
                         {areaTodos[1] && (areaTodos[1].status === 'completada' || areaTodos[1].completed) ? (
-                          <Check size={15} className={styles.milestoneCheckIcon} aria-hidden="true" />
+                          <Check size={16} className={styles.milestoneCheckIcon} aria-hidden="true" />
                         ) : (
                           <span className={styles.milestonePendingDot} aria-hidden="true" />
                         )}
@@ -1038,7 +1025,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       aria-label={`Ver tareas del área ${s.area.name}`}
                     >
                       <span>{actionLabel}</span>
-                      <ArrowRight size={14} aria-hidden="true" />
+                      <ArrowRight size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -1052,9 +1039,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           5. NOTES / BRAIN DUMP (Parchment Paper Grid - FULL WIDTH!)
           ===================================================================== */}
       <section className={styles.notesSection} aria-labelledby="dash-notes">
-        {/* Washi tape topper */}
-        <div className={styles.notesWashiSlate} aria-hidden="true" />
-
         <div className={styles.notesCardHeader}>
           <div className={styles.notesTitleBox}>
             <h3 id="dash-notes" className={styles.notesCardTitle}>
@@ -1146,10 +1130,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Closing Motto & Sovereignty Stamp */}
         <div className={styles.reflectionFooterRow}>
-          <p className={styles.closingMotto}>
-            « Cada paso firme de hoy construye la calma de mañana. »
-          </p>
-
           <div className={styles.sovereigntyStamp}>
             <ShieldCheck size={16} className={styles.sovereigntyIcon} aria-hidden="true" />
             <span>Datos guardados en este navegador</span>

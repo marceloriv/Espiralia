@@ -586,7 +586,7 @@
 
 .quickNoteContent {
   font-family: var(--font-script);
-  font-size: var(--text-script-min);
+  font-size: var(--text-manuscrito);
   line-height: 1.45;
   color: #2e261f;
   margin: 0 0 1rem 0;

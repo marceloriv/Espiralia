@@ -195,7 +195,8 @@ describe('DashboardView', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName(/\d{1,2} de [a-záéíóú]+/i);
     expect(screen.getByText(/foco principal de hoy/i)).toBeInTheDocument();
     expect(screen.getByText(/prioridades de hoy/i)).toBeInTheDocument();
-    expect(screen.getByText(/horario de hoy/i)).toBeInTheDocument();
+    // Con el día vacío, Horario, Recordatorios y Planner se juntan en el aviso «Hoy está despejado».
+    expect(screen.getByText(/horario de hoy|hoy está despejado/i)).toBeInTheDocument();
     expect(screen.getByText(/progreso por áreas temáticas/i)).toBeInTheDocument();
     expect(screen.getByText(/reflexión del día/i)).toBeInTheDocument();
   });

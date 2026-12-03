@@ -112,6 +112,8 @@
   --font-code: var(--font-family-3);
   /* El manuscrito se lee mal por debajo de 22px (Reenie Beanie tiene la altura de x muy baja). */
   --text-script-min: 1.375rem;
+  /* Tamaño base del manuscrito (Reenie Beanie): a 22px obligaba a forzar la vista; 28px desde el 2026-11-16. --text-script-min queda para Playball y la marca. */
+  --text-manuscrito: 1.75rem;
 
   /* Type scale & metrics */
   /* Escala fluida de titulares (DESIGN.md §0.6). */
@@ -222,6 +224,10 @@
   --papel-intensidad-esquina: 58%;
   --dashboard-hero-bg: linear-gradient(115deg, var(--papel-arena) 0%, var(--bg-card) 58%);
   --shadow-bujo-canvas: inset 1px 1px 0 rgba(255, 255, 255, 0.8), inset -1px -1px 0 rgba(0, 0, 0, 0.02), 0 2px 8px rgba(26, 25, 23, 0.04);
+  /* Fibra de papel (DESIGN.md §0.3): grano fino e isótropo, tinta oscura translúcida. Es un fondo, no una capa mezclada.
+     No se estira en una dirección: el ruido alargado (baseFrequency '.9 .05') dibujaba vetas y se leía como madera (2026-11-16).
+     La comparten el Papel, las carpetas de áreas y el hero del Dashboard; los dos temas usan la misma. */
+  --fibra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .15 1.3 0 0 0 -.5'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.12'/%3E%3C/svg%3E");
   /* Contenedor que solo agrupa tarjetas (Áreas, Métricas): un nivel más suave, para que las tarjetas
      resalten sobre él y la superficie más grande del Dashboard no le quite el foco al saludo. */
   --contenedor-rosa: linear-gradient(145deg, color-mix(in srgb, var(--papel-rosa) 45%, var(--bg-card)), color-mix(in srgb, var(--papel-rosa) 20%, var(--bg-card)));

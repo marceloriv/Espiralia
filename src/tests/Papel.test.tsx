@@ -64,7 +64,8 @@ describe('Papel', () => {
     });
 
     it('la fibra de papel es un fondo del propio papel: sin capas extra ni mezcla', () => {
-      expect(css).toMatch(/--fibra:\s*url\("data:image\/svg\+xml/);
+      // El token vive en index.css para que lo compartan el Papel y las carpetas de áreas.
+      expect(readFileSync('src/index.css', 'utf8')).toMatch(/--fibra:\s*url\("data:image\/svg\+xml/);
       expect(css).toMatch(/\.papel\s*\{[^}]*background-image:\s*var\(--fibra\)/);
       expect(css).toMatch(/\.papel\[data-forma='tarjeta'\]\s*\{[^}]*background-image:\s*radial-gradient\([^;]*var\(--fibra\)/);
       expect(css).not.toMatch(/::before|::after/);

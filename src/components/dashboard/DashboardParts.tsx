@@ -184,9 +184,9 @@ export const FocusBanner: React.FC<FocusBannerProps> = ({
               </div>
             </div>
           ) : (
-            <div className={styles.focusInnerCard} style={{ justifyContent: 'center', textAlign: 'center', padding: '24px' }}>
+            <div className={`${styles.focusInnerCard} ${styles.focusVacio}`}>
               <div>
-                <p style={{ margin: '0 0 10px 0', color: 'var(--color-muted)' }}>Sin tareas pendientes en el cuaderno</p>
+                <p className={styles.focusVacioTexto}>Sin tareas pendientes en el cuaderno</p>
                 <button
                   type="button"
                   className={styles.addHabitBtn}

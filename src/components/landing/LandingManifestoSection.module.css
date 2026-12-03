@@ -267,7 +267,7 @@
 
 .certSignatureScript {
   font-family: var(--font-script);
-  font-size: var(--text-script-min);
+  font-size: var(--text-manuscrito);
   color: #d4af37;
   letter-spacing: 0.02em;
 }
