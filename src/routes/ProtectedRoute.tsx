@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { AppLayout } from '../components/AppLayout';
+import { RouteLoadingFallback } from '../components/RouteLoadingFallback';
 import type { ViewType, Profile } from '../types';
 import { turnPage } from '../utils/pageTurn';
+
+const AppLayout = lazy(() => import('../components/AppLayout').then(m => ({ default: m.AppLayout })));
 
 interface ProtectedRouteProps {
   activeProfile: Profile | null;
@@ -33,14 +35,16 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   };
 
   return (
-    <AppLayout
-      profile={activeProfile}
-      currentView={currentView}
-      onViewChange={handleViewChange}
-      onLockProfile={onLockProfile}
-      onProfileUpdated={onProfileUpdated}
-    >
-      <Outlet />
-    </AppLayout>
+    <Suspense fallback={<RouteLoadingFallback />}>
+      <AppLayout
+        profile={activeProfile}
+        currentView={currentView}
+        onViewChange={handleViewChange}
+        onLockProfile={onLockProfile}
+        onProfileUpdated={onProfileUpdated}
+      >
+        <Outlet />
+      </AppLayout>
+    </Suspense>
   );
 };

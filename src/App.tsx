@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { HashRouter } from 'react-router-dom';
-import { Toaster, sileo } from 'sileo';
-import 'sileo/styles.css';
 import { StorageService, STORAGE_ERROR_EVENT } from './services/storage';
 import { migrateStoredPins } from './services/pinHash';
 import { AppRoutes } from './routes';
 import type { Profile } from './types';
+
+const ToastHost = lazy(() => import('./components/ToastHost'));
+
+function notifyToast(level: 'success' | 'error', title: string) {
+  void import('sileo').then(({ sileo }) => {
+    sileo[level]({ title });
+  });
+}
 
 export function App() {
   const [activeProfile, setActiveProfile] = useState<Profile | null>(() => {
@@ -28,7 +34,7 @@ export function App() {
       // Una acción puede fallar en varias escrituras seguidas: un solo aviso cada 3 s.
       if (Date.now() - lastShown < 3000) return;
       lastShown = Date.now();
-      sileo.error({ title: 'No se pudo guardar: el almacenamiento del navegador está lleno. Exporta un respaldo desde Bóveda Offline.' });
+      notifyToast('error', 'No se pudo guardar: el almacenamiento del navegador está lleno. Exporta un respaldo desde Bóveda Offline.');
     };
     window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
     return () => window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
@@ -37,7 +43,7 @@ export function App() {
   const handleSelectProfile = (profile: Profile) => {
     StorageService.setActiveProfileId(profile.id);
     setActiveProfile(profile);
-    sileo.success({ title: `Sesión iniciada: ¡Hola, ${profile.name}!` });
+    notifyToast('success', `Sesión iniciada: ¡Hola, ${profile.name}!`);
   };
 
   const handleLockProfile = () => {
@@ -51,7 +57,9 @@ export function App() {
 
   return (
     <HashRouter>
-      <Toaster position="top-center" />
+      <Suspense fallback={null}>
+        <ToastHost />
+      </Suspense>
       <AppRoutes
         activeProfile={activeProfile}
         onSelectProfile={handleSelectProfile}

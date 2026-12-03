@@ -4,6 +4,27 @@ Todas las modificaciones notables de este proyecto se documentan en este archivo
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.9.1] - 2026-12-03
+
+### Added
+
+- **SEO, PWA y activos de marca PNG (PR #112)**: genera `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` y `og-image.png` (1200x630) desde los SVG oficiales, los declara en `manifest.webmanifest` e `index.html`, y añade metadatos Open Graph (`og:url`, `og:locale`, `og:image`), Twitter Card (`summary_large_image`) y datos estructurados JSON-LD (`WebApplication`).
+- **CSP en página de respaldo `public/404.html` (PR #112)**: añade política `<meta http-equiv="Content-Security-Policy">` con hash SHA-256 verificado automáticamente en pruebas.
+
+### Changed
+
+- **Carga inicial y ruta crítica (PR #112)**: difiere `sileo` mediante `ToastHost.tsx` fuera del bundle inicial (-48.4 KB gzip), aplica `lazy()` a `ProfileGateView` y `AppLayout` (`index.js` baja de 39.05 KB a 9.90 KB gzip y `index.css` de 14.00 KB a 5.67 KB gzip), elimina el bloque `<style>` muerto de `index.html` y limita `<link rel="preload">` a las 3 fuentes críticas (-65 KB).
+- **Dependencias y seguridad (PR #109)**: actualiza `@fullcalendar/react` 7.1.5, `lucide-react` 1.85.0, `vite` 8.4.0, `@vitejs/plugin-react` 6.3.0, `typescript-eslint` 8.74.0, `vitest` y `@vitest/coverage-v8` 5.1.2, `jsdom` 31.0.1, `@testing-library/jest-dom` 8.0.0 y `@testing-library/user-event` 14.6.13. Elimina `minimatch@10.2.6` (0 vulnerabilidades en `pnpm audit`).
+- **Mantenibilidad y accesibilidad (PR #110, PR #111)**: extrae secciones de `DashboardView`, `PlannerView` y `TodoView` (`DashboardSections.tsx`, `PlannerSections.tsx`, `TodoSections.tsx`), indexa áreas con `Map` en `TaskCompletionChart.tsx` y `TodoView.tsx`, y reemplaza `<div role="meter">` por elemento HTML nativo `<meter>` en `DashboardParts.tsx`.
+
+### Fixed
+
+- **Accesibilidad de navegación y controles (PR #112)**: corrige el skip link de `AppLayout.tsx` para enfocar `#main-content` sin alterar la ruta de `HashRouter`, reemplaza `aria-selected` inválido sobre `<article>` en `BujoCard.tsx` por `aria-current` + `aria-label`, previene scroll con `Space` en botones simulados de `FoldersView.tsx` e `IntegrationsView.tsx`, añade `aria-label` al dropzone `.ics` y quita `target="_blank"` del enlace `mailto:`.
+
+### Operations
+
+- **Calidad estática y pruebas**: React Doctor global en 100/100 (0 errores, 0 advertencias en 225 archivos), CodeQL en verde y suite completa en verde con 119 archivos y 1 063 pruebas.
+
 ## [0.9.0] - 2026-12-02
 
 ### Added
