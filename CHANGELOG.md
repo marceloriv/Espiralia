@@ -4,6 +4,30 @@ Todas las modificaciones notables de este proyecto se documentan en este archivo
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-12-02
+
+### Added
+
+- **Rediseño visual del Dashboard y `OrigamiNautilus` en CSS puro**: nueva composición visual de la vista principal con hoja del día que cae al abrir (solo una vez por carga y respetando `prefers-reduced-motion`) y mascota Nautilus de 67 polígonos `clip-path` generada desde `scripts/nautilus-css.mjs`.
+- **Textura de fibra de papel (`--fibra`)**: grano `fractalNoise` isótropo compartido en `Pliego`, `Papel`, carpetas de áreas y hero del Dashboard en ambos temas.
+- **Documento `PRODUCT.md`**: separa propósito, público, experiencia y límites del producto de los tokens de `DESIGN.md` y reglas de `AGENTS.md`, enlazado desde `README.md`.
+- **Guardián `designDocsSync.test.ts`**: verifica automáticamente que las tablas de color, sombras y modo oscuro de `DESIGN.md` coincidan con `src/index.css`.
+
+### Changed
+
+- **Tipografía manuscrita a 28 px (`--text-manuscrito: 1.75rem`)**: mejora la legibilidad de Reenie Beanie frente al piso previo de 22 px (`--text-script-min` queda para Playball y la marca).
+- **Presupuesto de carga inicial**: tope ajustado de 189 KB a 400 KB en `.github/workflows/ci.yml` y `AGENTS.md` §17.1.
+- **Dependencias**: `react-router-dom` 7.18.7, `@types/node` 26.6.11, `@types/react` 19.3.3, `eslint` 10.15.0, `eslint-plugin-react-refresh` 0.5.8, `oxlint` 1.95.0 y `cross-spawn` 7.1.2 (mitiga `GHSA-ghv9-86vm-4v8m`).
+
+### Fixed
+
+- **Vista Mes de Agenda (`AgendaView.tsx`)**: reemplaza `dayMaxEvents` booleano por `dayMaxEvents={2}` para mostrar hasta dos eventos por día sin ocultarlos tras `+2 más` y agrupar recién el excedente desde el tercero.
+- **Consistencia de `pnpm-lock.yaml` (PR #105)**: repara las referencias obsoletas de `react-router-dom` a `@types/react@19.3.0` que rompían `pnpm install --frozen-lockfile` en CI.
+
+### Operations
+
+- **Pruebas**: suite completa en verde con 119 archivos y 1 061 pruebas, incluyendo `designDocsSync.test.ts`, `origamiNautilus.test.tsx` y los casos de valores límite para la vista Mes en `AgendaView.test.tsx`.
+
 ## [0.8.0] - 2026-11-11
 
 ### Added
