@@ -72,16 +72,13 @@ export const MetricsStrip: React.FC<MetricsStripProps> = ({
           <div className={styles.metricTileValueBox}>
             <span className={styles.metricTileValTeal}>{formatBytes(storageBytes)}</span>
           </div>
-          <div
-            className={styles.metricTileBar}
-            role="meter"
+          <meter
+            className={styles.metricTileMeter}
             aria-label="Almacenamiento usado"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(storagePct)}
-          >
-            <div className={styles.metricTileBarFillTeal} style={{ width: `${storagePct}%` }} />
-          </div>
+            min={0}
+            max={100}
+            value={Math.round(storagePct)}
+          />
           <span className={styles.metricTileSub}>de ~{formatBytes(LOCALSTORAGE_QUOTA_BYTES)} en este navegador</span>
         </div>
 
