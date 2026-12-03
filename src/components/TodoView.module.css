@@ -186,7 +186,7 @@
 .postItScript {
   margin: 0;
   font-family: var(--font-script);
-  font-size: 1.45rem;
+  font-size: 1.81rem;
   color: var(--on-papel-ink);
   line-height: 1.15;
 }
@@ -201,7 +201,7 @@
 .postItSub {
   margin: 0;
   font-family: var(--font-script);
-  font-size: var(--text-script-min);
+  font-size: var(--text-manuscrito);
   color: var(--on-papel-magenta);
 }
 

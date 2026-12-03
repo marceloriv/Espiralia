@@ -20,9 +20,13 @@ describe('DashboardView critical CSS & Hero Content', () => {
     expect(hasHeroCSS).toBe(true);
   });
 
-  it('despliega el aforismo motivacional oficial en el hero', () => {
+  // Auditoría de diseño del 2026-11-16: cinco frases de ánimo se diluían entre sí; queda solo el lema del post-it.
+  it('muestra una sola frase de ánimo: el lema del post-it', () => {
     render(<DashboardView profile={mockProfile} onNavigate={() => {}} />);
-    expect(screen.getByText(/El orden no es una restricción, es el espacio donde florecen tus ideas y tu calma/i)).toBeInTheDocument();
+    expect(screen.getByText(/Disciplina hoy,/i)).toBeInTheDocument();
+    expect(screen.queryByText(/El orden no es una restricción/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ordena tu mente/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cada paso firme de hoy/i)).not.toBeInTheDocument();
   });
 
   it('despliega los 4 accesos instantáneos requeridos en A un solo clic', () => {
@@ -238,7 +242,10 @@ describe('DashboardView critical CSS & Hero Content', () => {
       render(<DashboardView profile={mockProfile} onNavigate={() => {}} />);
       expect(screen.queryByText(/Lectura matutina & té de menta/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/Almuerzo pausado & digestión tranquila/i)).not.toBeInTheDocument();
-      expect(screen.getByText(/Día despejado • Sin eventos agendados para hoy/i)).toBeInTheDocument();
+      // Sin eventos, recordatorios ni bloques, las tres cajas vacías se juntan en un solo aviso con una acción.
+      expect(screen.getByRole('heading', { name: /Hoy está despejado/i })).toBeInTheDocument();
+      expect(screen.queryByText(/Sin recordatorios con fecha próxima/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Sin bloques esta semana/i)).not.toBeInTheDocument();
     });
   });
 

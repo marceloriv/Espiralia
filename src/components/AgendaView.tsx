@@ -318,7 +318,7 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
             editable
             selectable
             nowIndicator
-            dayMaxEvents
+            dayMaxEvents={2}
             events={visible.map(toCalendarEvent)}
             dateClick={handleDateClick}
             select={handleSelect}

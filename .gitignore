@@ -42,7 +42,8 @@ graphify-out/
 .playwright-mcp/
 .tgrep/
 scratchpad/
-
+.impeccable
+.ruff_cache
 # SonarQube y cobertura
 .scannerwork/
 coverage/

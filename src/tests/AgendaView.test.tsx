@@ -419,5 +419,30 @@ describe('AgendaView', () => {
     expect(screen.getByRole('heading', { name: /eventos del 2026-12-25/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /nuevo evento para 2026-12-25/i })).toBeInTheDocument();
   });
+
+  // Técnica: valores límite (2 eventos visibles sin colapso; 3 eventos colapsa el excedente en "+1 más").
+  it('vista Mes muestra hasta dos eventos en el día sin ocultarlos tras +más', () => {
+    seed({ id: 'e-1', title: 'Clase mañana', startTime: '09:00', endTime: '10:00' });
+    seed({ id: 'e-2', title: 'Taller tarde', startTime: '15:00', endTime: '16:00' });
+    const { container } = render(<AgendaView profileId={profileId} />);
+    const cal = within(container.querySelector('[class*="calendarCard"]') as HTMLElement);
+
+    expect(cal.getByText(/clase mañana/i)).toBeInTheDocument();
+    expect(cal.getByText(/taller tarde/i)).toBeInTheDocument();
+    expect(cal.queryByText(/\+\d+ más/i)).not.toBeInTheDocument();
+  });
+
+  it('vista Mes agrupa el excedente en +más cuando hay más de dos eventos en el día', () => {
+    seed({ id: 'e-1', title: 'Clase mañana', startTime: '09:00', endTime: '10:00' });
+    seed({ id: 'e-2', title: 'Taller tarde', startTime: '15:00', endTime: '16:00' });
+    seed({ id: 'e-3', title: 'Lectura noche', startTime: '20:00', endTime: '21:00' });
+    const { container } = render(<AgendaView profileId={profileId} />);
+    const cal = within(container.querySelector('[class*="calendarCard"]') as HTMLElement);
+
+    expect(cal.getByText(/clase mañana/i)).toBeInTheDocument();
+    expect(cal.getByText(/taller tarde/i)).toBeInTheDocument();
+    expect(cal.queryByText(/lectura noche/i)).not.toBeInTheDocument();
+    expect(cal.getByText(/\+1 más/i)).toBeInTheDocument();
+  });
 });
 

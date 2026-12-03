@@ -640,7 +640,7 @@
 .stickyScript {
   margin: 0;
   font-family: var(--font-script);
-  font-size: 1.55rem;
+  font-size: 1.94rem;
   font-weight: 700;
   color: #3b3210;
   line-height: 1.25;
@@ -656,7 +656,7 @@
 .stickySub {
   margin: 0;
   font-family: var(--font-script);
-  font-size: var(--text-script-min);
+  font-size: var(--text-manuscrito);
   color: #57491b;
   line-height: 1.35;
 }

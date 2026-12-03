@@ -28,8 +28,7 @@
 
 .papel {
   --tono: var(--papel-arena);
-  /* Fibra de papel: ruido alargado en horizontal, tinta oscura translúcida. Es un fondo, no una capa mezclada. */
-  --fibra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .05' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .15 1.2 0 0 0 -.4'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.13'/%3E%3C/svg%3E");
+  /* Fibra de papel: el token --fibra de src/index.css, un fondo y no una capa mezclada. */
   display: block;
   box-sizing: border-box;
   background-color: var(--tono);
