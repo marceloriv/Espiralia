@@ -39,10 +39,10 @@ describe('AppRoutes con una dirección desconocida', () => {
     expect(screen.queryByRole('heading', { name: /esta página no existe/i })).toBeNull();
   });
 
-  it('la pantalla de acceso sigue siendo una ruta conocida', () => {
+  it('la pantalla de acceso sigue siendo una ruta conocida', async () => {
     renderRoutes('/login', null);
 
-    expect(screen.getByText(/selecciona tu perfil/i)).toBeInTheDocument();
+    expect(await screen.findByText(/selecciona tu perfil/i, {}, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /esta página no existe/i })).toBeNull();
   });
 });

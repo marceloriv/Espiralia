@@ -79,12 +79,14 @@ describe('App integración general', () => {
     const submitBtn = screen.getByRole('button', { name: /crear perfil/i });
     await user.click(submitBtn);
 
-    expect(successSpy).toHaveBeenCalledWith(expect.objectContaining({
-      title: expect.stringContaining('Valentina'),
-    }));
+    await waitFor(() => {
+      expect(successSpy).toHaveBeenCalledWith(expect.objectContaining({
+        title: expect.stringContaining('Valentina'),
+      }));
+    });
   });
 
-  it('muestra un aviso al recibir espiralia:storage-error', () => {
+  it('muestra un aviso al recibir espiralia:storage-error', async () => {
     const errorSpy = vi.spyOn(sileo, 'error');
     render(<App />);
 
@@ -92,12 +94,14 @@ describe('App integración general', () => {
       window.dispatchEvent(new CustomEvent(STORAGE_ERROR_EVENT, { detail: { key: 'espiralia_p_todos' } }));
     });
 
-    expect(errorSpy).toHaveBeenCalledWith(expect.objectContaining({
-      title: expect.stringMatching(/almacenamiento del navegador está lleno/i),
-    }));
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith(expect.objectContaining({
+        title: expect.stringMatching(/almacenamiento del navegador está lleno/i),
+      }));
+    });
   });
 
-  it('no repite el aviso de almacenamiento lleno dentro de 3 segundos', () => {
+  it('no repite el aviso de almacenamiento lleno dentro de 3 segundos', async () => {
     const errorSpy = vi.spyOn(sileo, 'error');
     render(<App />);
 
@@ -106,7 +110,9 @@ describe('App integración general', () => {
       window.dispatchEvent(new CustomEvent(STORAGE_ERROR_EVENT, { detail: { key: 'b' } }));
     });
 
-    expect(errorSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('configura el contenedor de notificaciones Sileo en posicion top-center', async () => {

@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
@@ -35,5 +36,13 @@ describe('public/404.html (GitHub Pages, fuera del hash)', () => {
 
   it('en la raíz (desarrollo o dominio propio) también lleva la dirección al hash, incluida /404.html', () => {
     expect(html404).toMatch(/indexOf\(SITIO\) === 0 \? SITIO : '\/'/);
+  });
+
+  it('declara CSP restrictivo cuyo hash SHA-256 coincide con el script puente', () => {
+    const doc = new DOMParser().parseFromString(html404, 'text/html');
+    const scriptBody = doc.querySelector('script')?.textContent ?? '';
+    const expectedHash = `sha256-${createHash('sha256').update(scriptBody, 'utf8').digest('base64')}`;
+    expect(html404).toContain(`script-src '${expectedHash}'`);
+    expect(html404).toContain("default-src 'none'");
   });
 });

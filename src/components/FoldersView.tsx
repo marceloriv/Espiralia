@@ -805,6 +805,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
                       setUserSelectedFolderId(df.id);
                     }
                   }}

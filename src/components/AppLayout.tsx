@@ -135,10 +135,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     }
   };
 
+  const skipToMain = (e: React.MouseEvent<HTMLAnchorElement>): void => {
+    e.preventDefault();
+    document.getElementById('main-content')?.focus();
+  };
+
   return (
     <div className={styles.appContainer}>
-      {/* Enlace para saltar navegación (WCAG 2.4.1) */}
-      <a href="#main-content" className={styles.skipLink}>
+      {/* Enlace para saltar navegación (WCAG 2.4.1). Un <a href="#main-content"> cambiaría la ruta del HashRouter. */}
+      <a href="./" className={styles.skipLink} onClick={skipToMain}>
         Saltar al contenido principal
       </a>
 
