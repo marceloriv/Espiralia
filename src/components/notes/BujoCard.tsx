@@ -76,7 +76,8 @@ export const BujoCard: React.FC<BujoCardProps> = ({
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
       tabIndex={0}
-      aria-selected={isActive}
+      aria-label={note.title}
+      aria-current={isActive ? 'true' : undefined}
     >
       <div className={styles.cardBody}>
       {isActive && (
