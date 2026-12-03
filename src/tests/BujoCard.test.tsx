@@ -152,6 +152,8 @@ describe('BujoCard', () => {
 
     const card = container.querySelector('article')!;
     expect(card.className).not.toMatch(/cardActive/);
+    expect(card).not.toHaveAttribute('aria-selected');
+    expect(card).not.toHaveAttribute('aria-current');
 
     rerender(
       <BujoCard
@@ -164,6 +166,7 @@ describe('BujoCard', () => {
     );
 
     expect(card.className).toMatch(/cardActive/);
+    expect(card).toHaveAttribute('aria-current', 'true');
   });
 
   it('despliega el clip de latón superior cuando la tarjeta está activa', () => {

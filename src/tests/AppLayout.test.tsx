@@ -212,12 +212,17 @@ describe('AppLayout', () => {
     expect(within(banner).getByText('F')).toBeInTheDocument();
   });
 
-  it('proporciona enlace de salto de navegación (skip link) y landmarks accesibles', () => {
+  it('proporciona enlace de salto de navegación (skip link) y landmarks accesibles', async () => {
+    const user = userEvent.setup();
     renderLayout();
 
     const skipLink = screen.getByRole('link', { name: /saltar al contenido principal/i });
-    expect(skipLink).toHaveAttribute('href', '#main-content');
-    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    const main = screen.getByRole('main');
+    expect(skipLink).toHaveAttribute('href', './');
+    expect(main).toHaveAttribute('id', 'main-content');
+
+    await user.click(skipLink);
+    expect(main).toHaveFocus();
 
     const nav = screen.getByRole('navigation', { name: /navegación principal/i });
     for (const name of [/dashboard/i, /agenda/i, /planner/i, /to-do/i]) {

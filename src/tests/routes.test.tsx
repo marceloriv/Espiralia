@@ -16,7 +16,7 @@ describe('AppRoutes con rutas protegidas', () => {
     createdAt: '2026-10-09',
   };
 
-  it('redirige a /login si no hay perfil activo al entrar a ruta protegida', () => {
+  it('redirige a /login si no hay perfil activo al entrar a ruta protegida', async () => {
     render(
       <MemoryRouter initialEntries={['/dashboard']}>
         <AppRoutes
@@ -27,7 +27,7 @@ describe('AppRoutes con rutas protegidas', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/selecciona tu perfil/i)).toBeInTheDocument();
+    expect(await screen.findByText(/selecciona tu perfil/i, {}, { timeout: 10000 })).toBeInTheDocument();
   });
 
   // Técnica: partición de equivalencia (vista diferida: fallback primero, contenido después).

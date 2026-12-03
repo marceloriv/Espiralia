@@ -310,8 +310,12 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
                     onClick={() => fileInputRef.current?.click()}
                     role="button"
                     tabIndex={0}
+                    aria-label="Importar archivo de calendario .ics"
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
                     }}
                     style={{ borderColor: isDragging ? 'var(--color-primary)' : undefined }}
                   >
@@ -431,8 +435,6 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
                     <a
                       className={styles.btnFullWidth}
                       href="mailto:?subject=Recordatorio%20de%20Espiralia"
-                      target="_blank"
-                      rel="noopener noreferrer"
                     >
                       <Send size={16} aria-hidden="true" />
                       <span>Redactar recordatorio</span>

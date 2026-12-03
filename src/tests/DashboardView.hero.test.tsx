@@ -12,12 +12,11 @@ const mockProfile: Profile = {
 } as unknown as Profile;
 
 describe('DashboardView critical CSS & Hero Content', () => {
-  it('includes inline critical CSS for hero in index.html', () => {
+  it('no incluye estilos inline muertos de CSS Modules en index.html', () => {
     render(<DashboardView profile={mockProfile} onNavigate={() => {}} />);
     const indexPath = path.resolve(__dirname, '../../index.html');
     const html = fs.readFileSync(indexPath, 'utf-8');
-    const hasHeroCSS = /\.hero/.test(html) && /\.heroTitle/.test(html);
-    expect(hasHeroCSS).toBe(true);
+    expect(html).not.toMatch(/<style[\s\S]*\.heroTitle/);
   });
 
   // Auditoría de diseño del 2026-11-16: cinco frases de ánimo se diluían entre sí; queda solo el lema del post-it.
