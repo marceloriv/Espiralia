@@ -48,9 +48,10 @@ const isDone = (t: TodoItem) => (t.status ? t.status === 'completada' : Boolean(
 
 /** Una fila por área, de más a menos pendientes: la primera es la que conviene mirar. */
 const buildRows = (todos: TodoItem[], areas: Area[]): AreaRow[] => {
+  const areaById = new Map(areas.map(a => [a.id, a]));
   const rows = new Map<string, AreaRow>();
   for (const t of todos) {
-    const area = areas.find(a => a.id === t.areaId);
+    const area = t.areaId ? areaById.get(t.areaId) : undefined;
     const label = area?.name ?? t.category?.trim() ?? 'General';
     const row = rows.get(label) ?? { id: label, label, color: area?.color ?? '', done: 0, total: 0 };
     row.total += 1;
