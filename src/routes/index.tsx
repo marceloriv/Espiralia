@@ -2,10 +2,11 @@ import { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { turnPage } from '../utils/pageTurn';
 import { ProtectedRoute } from './ProtectedRoute';
-import { ProfileGateView } from '../components/ProfileGateView';
 import { RouteLoadingFallback } from '../components/RouteLoadingFallback';
 import { reiniciarArranque } from '../utils/arranqueCarga';
 import type { Profile } from '../types';
+
+const ProfileGateView = lazy(() => import('../components/ProfileGateView').then(m => ({ default: m.ProfileGateView })));
 
 const DashboardView = lazy(() => import('../components/DashboardView').then(m => ({ default: m.DashboardView })));
 const AgendaView = lazy(() => import('../components/AgendaView').then(m => ({ default: m.AgendaView })));
@@ -56,10 +57,12 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       <Route
         path="/login"
         element={
-          <ProfileGateView
-            onSelectProfile={handleProfileSelected}
-            onNavigateLanding={() => navigate('/inicio')}
-          />
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <ProfileGateView
+              onSelectProfile={handleProfileSelected}
+              onNavigateLanding={() => navigate('/inicio')}
+            />
+          </Suspense>
         }
       />
 
