@@ -19,6 +19,12 @@
   padding: 32px;
   box-shadow: var(--shadow-card-stack);
   overflow: hidden;
+  /* Caras del origami: dos sombras y una luz. La sombra más fuerte (7 % de tinta) mantiene el texto sobre 4.5:1. */
+  --faceta-sombra: color-mix(in srgb, var(--color-ink) 3%, transparent);
+  --faceta-sombra-fuerte: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  --faceta-luz: color-mix(in srgb, var(--color-surface-bright) 50%, transparent);
+  --pliegue-sombra: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  --pliegue-luz: color-mix(in srgb, var(--color-surface-bright) 45%, transparent);
 }
 
 .heroGrid {
@@ -150,43 +156,6 @@
   color: var(--color-body);
 }
 
-.heroSubtitle em {
-  font-family: var(--font-primary);
-  font-style: italic;
-  color: var(--color-muted);
-  display: block;
-  margin-bottom: 2px;
-}
-
-.heroAphorism {
-  margin: 8px 0;
-  padding: 14px 18px;
-  border-left: 4px solid var(--color-primary);
-  background-color: var(--color-surface-soft);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.brassClip {
-  display: none;
-}
-
-.aphorismQuoteIcon {
-  color: var(--color-text-primary);
-  flex-shrink: 0;
-}
-
-.aphorismText {
-  margin: 0;
-  font-family: var(--font-primary);
-  font-style: italic;
-  font-size: var(--text-body-md);
-  color: var(--color-body-strong);
-  line-height: 1.5;
-}
-
 .heroChips {
   display: flex;
   flex-wrap: wrap;
@@ -212,101 +181,30 @@
   color: var(--color-text-error);
 }
 
-/* Right Post-it with Brass Paperclip */
+/* El lema, escrito a mano bajo el saludo: la única frase de ánimo del Dashboard (DESIGN.md §6). */
+.heroLema {
+  margin: 6px 0 0;
+  font-family: var(--font-script);
+  font-size: 2rem;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+
+/* El Nautilus de origami ocupa la columna derecha; los pliegues del fondo salen de su centro. */
 .heroRightCol {
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-}
-
-.tactilePostIt {
-  position: relative;
-  width: 256px;
-  padding: 22px 18px 16px;
-  background-color: #fff9d6;
-  border: 1px solid #ecd98c;
-  border-radius: var(--radius-xs);
-  box-shadow: var(--shadow-postit);
-  transform: rotate(2deg);
-  transition: transform 0.25s ease;
-  background-image: radial-gradient(#eadc96 0.75px, transparent 0.75px);
-  background-size: 14px 14px;
-}
-
-.tactilePostIt:hover {
-  transform: rotate(0deg);
-}
-
-.brassPaperclip {
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 28px;
-  height: 40px;
-  border: 2.5px solid var(--color-accent-amber);
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #fef08a 0%, #fde047 50%, var(--color-accent-amber) 100%);
-  box-shadow: var(--shadow-sm);
-  z-index: 20;
-  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  align-self: stretch;
+  width: 100%;
 }
 
-.brassInnerLoop {
-  width: 14px;
-  height: 24px;
-  border-bottom: 2px solid var(--color-accent-amber);
-  border-left: 2px solid var(--color-accent-amber);
-  border-radius: 0 0 9999px 9999px;
-}
-
-.postItContent {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  position: relative;
-  z-index: 10;
-  padding-top: 18px;
-}
-
-.postItMottoLabel {
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--on-papel-ambar);
-}
-
-.postItHandwriting {
-  margin: 8px 0 4px;
-  font-family: var(--font-script);
-  font-size: 26px;
-  line-height: 1.25;
-  color: #451a03;
-  font-weight: 700;
-}
-
-.postItFooter {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--on-papel-magenta);
-  margin-top: 6px;
-}
-
-.postItHeart {
-  color: var(--on-papel-magenta);
-}
-
-.postItState {
-  font-family: var(--font-family-3);
-  font-size: 11px;
-  color: #78350f;
+.heroNautilo {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  /* Una sola sombra de figura: el Dashboard ya no tiene tarjetas de Papel con filter (tope §0.10.7). */
+  filter: drop-shadow(0 12px 16px color-mix(in srgb, var(--color-ink) 18%, transparent));
 }
 
 /* =========================================================================
@@ -381,14 +279,19 @@
   color: var(--color-ink);
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: box-shadow var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
-.quickBtn:hover {
-  transform: translateY(-2px);
-  background-color: var(--color-surface-cream-strong);
-  border-color: var(--color-primary-soft);
-  box-shadow: var(--shadow-sm);
+@media (hover: hover) {
+  .quickBtn:hover {
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .quickBtn:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .quickBtn:focus-visible {
@@ -440,26 +343,25 @@
   width: 38px;
   height: 38px;
   border-radius: var(--radius-md);
-  transition: all 0.15s ease;
 }
 
 .quickIconTask {
-  background-color: rgba(142, 30, 162, 0.12);
+  background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
   color: var(--color-text-primary);
 }
 
 .quickIconEvent {
-  background-color: rgba(232, 165, 90, 0.2);
+  background-color: color-mix(in srgb, var(--color-accent-amber) 20%, transparent);
   color: var(--color-text-amber);
 }
 
 .quickIconNote {
-  background-color: rgba(156, 44, 156, 0.15);
+  background-color: color-mix(in srgb, var(--color-text-primary-active) 15%, transparent);
   color: var(--color-text-primary-active);
 }
 
 .quickIconLink {
-  background-color: rgba(93, 184, 166, 0.2);
+  background-color: color-mix(in srgb, var(--color-accent-teal) 20%, transparent);
   color: var(--color-text-teal);
 }
 
@@ -470,7 +372,7 @@
 
 .quickTitle {
   font-family: var(--font-family-2);
-  font-size: var(--text-body-sm);
+  font-size: var(--text-body-md);
   font-weight: 600;
   color: var(--color-ink);
   line-height: 1.25;
@@ -478,7 +380,7 @@
 
 .quickHint {
   font-family: var(--font-family-3);
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--color-muted);
   margin-top: 2px;
 }
@@ -956,20 +858,19 @@
   overflow: hidden;
 }
 
+/* Rótulo de ficha (DESIGN.md §0.6): era una cinta washi girada; en el Dashboard la única firma es la hoja del hero. */
 .washiTapeBadge {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  background: rgba(123, 140, 158, 0.4);
-  border-radius: var(--radius-xs);
+  padding: 0;
   font-family: var(--font-family-3);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--color-ink);
   text-transform: uppercase;
-  transform: rotate(-1deg);
   margin-bottom: 12px;
 }
 
@@ -1722,14 +1623,18 @@
   background-color: var(--bg-card);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xl);
-  padding: 26px 28px;
+  padding: 26px 28px 32px;
   box-shadow: var(--shadow-paper);
+  /* Como en el Papel (DESIGN.md §0.4): sobre un tinte el texto secundario usa la variante más oscura. */
+  --color-muted: var(--papel-texto-suave);
 }
 
 .areasHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--color-hairline);
   margin-bottom: 24px;
@@ -1761,32 +1666,35 @@
 
 .areasMeta {
   font-family: var(--font-family-3);
-  font-size: var(--text-caption);
+  font-size: var(--text-body-sm);
   color: var(--color-muted);
 }
 
 .manageAreasBtn {
   font-family: var(--font-family-2);
-  font-size: 12px;
+  font-size: var(--text-button);
   font-weight: 600;
   color: var(--color-text-primary);
   background-color: var(--color-surface-soft);
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
-  padding: 6px 12px;
+  padding: 6px 14px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--duration-fast) ease;
 }
 
-.manageAreasBtn:hover {
-  background-color: var(--color-surface-cream-strong);
-  border-color: var(--color-primary-soft);
+@media (hover: hover) {
+  .manageAreasBtn:hover {
+    background-color: var(--color-surface-cream-strong);
+  }
 }
 
+/* El hueco entre filas deja sitio a la solapa que sobresale de cada carpeta (27px). */
 .areasGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  gap: 40px 24px;
+  padding-top: 12px;
 }
 
 @media (max-width: 960px) {
@@ -1795,39 +1703,67 @@
   }
 }
 
+/* Carpeta de archivador: la solapa y el cuerpo comparten relleno (--carpeta) para leerse como una sola pieza de cartulina. */
 .areaFolderCard {
+  --carpeta: color-mix(in srgb, var(--papel-rosa) 50%, var(--bg-card));
+  /* Valor por defecto: el Dashboard lo reemplaza en línea con el color que la persona eligió para el área. */
+  --area-color: var(--color-muted);
   position: relative;
   border-radius: var(--radius-xl);
-  background-color: var(--color-surface-soft);
+  background-color: var(--carpeta);
   border: 1px solid var(--color-hairline);
   box-shadow: var(--shadow-paper);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px 20px 20px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  padding: 30px 22px 18px;
+  transition: border-color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
-.areaFolderCard:hover {
-  border-color: rgba(110, 0, 129, 0.4);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .areaFolderCard:hover {
+    border-color: var(--color-border-control);
+  }
 }
 
-/* Simulated folder tab protruding from top edge */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .areaFolderCard:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Solapa que sobresale del borde superior: su base tapa el filo de la carpeta para que no haya costura. */
 .folderTabTop {
   position: absolute;
-  top: -12px;
-  left: 18px;
-  padding: 2px 14px;
-  border-radius: 6px 6px 0 0;
-  background-color: var(--color-surface-cream-strong);
-  border-top: 1px solid var(--color-hairline);
-  border-left: 1px solid var(--color-hairline);
-  border-right: 1px solid var(--color-hairline);
+  top: -27px;
+  left: 20px;
+  box-sizing: border-box;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background-color: var(--carpeta);
+  background-image: var(--fibra);
+  background-size: 240px 240px;
   font-family: var(--font-family-3);
-  font-size: 11px;
-  color: var(--color-muted);
+  font-size: var(--text-caption);
   font-weight: 600;
+  color: var(--color-muted);
+}
+
+/* El cuadrito lleva el color que la persona eligió para el área (--area-color, dato guardado): no cambia con el tema. */
+.folderTabTop::before {
+  content: '';
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background-color: var(--area-color);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 40%, transparent);
 }
 
 .areaFolderBody {
@@ -1837,52 +1773,55 @@
 
 .areaFolderTopRow {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 12px;
   margin-top: 4px;
-  margin-bottom: 8px;
-}
-
-.areaCategoryBadge {
-  font-family: var(--font-family-3);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: var(--radius-xs);
-  letter-spacing: 0.02em;
-}
-
-.areaPercent {
-  font-family: var(--font-family-3);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-ink);
 }
 
 .areaFolderName {
-  margin: 6px 0 0;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-primary);
-  font-size: 17px;
+  font-size: var(--text-title-md);
   font-weight: 600;
   color: var(--color-ink);
-  line-height: 1.3;
+  line-height: var(--leading-title-md);
 }
 
-.areaFolderDesc {
-  margin: 6px 0 0;
-  font-family: var(--font-family-2);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--color-muted);
+/* El porcentaje es un dato: tipografía técnica (§0.6) y dígitos de ancho fijo para que no salte al cambiar. */
+.areaPercent {
+  flex-shrink: 0;
+  font-family: var(--font-family-3);
+  font-size: var(--text-title-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  line-height: 1;
 }
 
+/* Regla de progreso: ranura hundida con una marca cada 10 %, para leerla como escala y no como adorno. */
 .progressBarBg {
+  position: relative;
   width: 100%;
-  height: 6px;
+  height: 10px;
   border-radius: var(--radius-pill);
   background-color: var(--color-hairline);
+  box-shadow: var(--shadow-recessed);
   overflow: hidden;
   margin: 14px 0 12px;
+}
+
+.progressBarBg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 1px),
+    color-mix(in srgb, var(--color-ink) 28%, transparent) calc(10% - 1px) 10%
+  );
 }
 
 .progressBarFill {
@@ -1894,16 +1833,23 @@
 .areaMilestones {
   display: flex;
   flex-direction: column;
-  gap: 7px;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
   color: var(--color-body);
 }
 
+/* Cada hito es un renglón de cuaderno (DESIGN.md §2, hairline). */
 .milestoneItem {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.milestoneItem:last-child {
+  border-bottom: none;
 }
 
 .milestoneCheckIcon {
@@ -1912,8 +1858,8 @@
 }
 
 .milestonePendingDot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
   background-color: var(--color-accent-amber);
   flex-shrink: 0;
@@ -1921,30 +1867,33 @@
   margin-right: 4px;
 }
 
+/* Línea de corte: el pie se lee como la tira que se arranca de la carpeta. */
 .areaFolderBottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-hairline);
-  margin-top: 16px;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--color-muted) 45%, transparent);
+  margin-top: 12px;
 }
 
 .areaMetaDetails {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .areaDeadlineText {
   font-family: var(--font-family-3);
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--color-muted);
 }
 
 .areaPendingPill {
   font-family: var(--font-family-3);
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--color-muted);
 }
 
@@ -1955,19 +1904,31 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 0 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-family: var(--font-family-2);
-  font-size: 12px;
+  font-size: var(--text-button);
   font-weight: 600;
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.areaActionBtn:hover {
-  text-decoration: underline;
-  transform: translateX(2px);
+@media (hover: hover) {
+  .areaActionBtn:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .areaActionBtn {
+    transition: transform var(--duration-fast) ease;
+  }
+
+  .areaActionBtn:hover {
+    transform: translateX(2px);
+  }
 }
 
 /* =========================================================================
@@ -1984,17 +1945,6 @@
   overflow: hidden;
 }
 
-.notesWashiSlate {
-  position: absolute;
-  top: -8px;
-  left: 48px;
-  width: 96px;
-  height: 20px;
-  background: rgba(123, 140, 158, 0.45);
-  border-radius: var(--radius-xs);
-  pointer-events: none;
-  z-index: 10;
-}
 
 .notesCardHeader {
   display: flex;
@@ -2046,7 +1996,7 @@
 .notesHandwriting {
   margin: 0;
   font-family: var(--font-script);
-  font-size: 24px;
+  font-size: 30px;
   line-height: 1.6;
   color: var(--color-ink);
   max-width: 680px;
@@ -2181,14 +2131,6 @@
   gap: 12px;
 }
 
-.closingMotto {
-  margin: 0;
-  font-family: var(--font-script);
-  font-size: 24px;
-  color: var(--color-body);
-  font-weight: 600;
-}
-
 .sovereigntyStamp {
   display: flex;
   align-items: center;
@@ -2255,12 +2197,6 @@
   }
   .heroTitle {
     font-size: 24px;
-  }
-  .tactilePostIt {
-    width: 100%;
-    max-width: 320px;
-    margin: 8px auto 0;
-    transform: none;
   }
   .heroRightCol {
     justify-content: center;
@@ -2330,14 +2266,14 @@
     border-top: 0;
   }
 
-  .heroAphorism {
-    order: 3;
-    margin: 0;
+  .heroLema {
+    order: 4;
+    text-align: center;
   }
 
-  .tactilePostIt {
-    order: 4;
-    align-self: center;
+  /* En móvil el hero se desarma en piezas y el Nautilus solo empujaría las tareas hacia abajo. */
+  .heroNautilo {
+    display: none;
   }
 
   .kpiStrip,
@@ -2369,9 +2305,86 @@
    las cifras sigan mandando. Las tarjetas de Papel traen su propio degradado en Papel.module.css.
    ========================================================================= */
 
+/* Origami facetado (DESIGN.md §0.5, decisión de la persona dueña, 2026-11-16): el hero es una hoja a medio plegar.
+   Las caras salen del centro del Nautilus (columna derecha) con aristas nítidas, como pliegues de papel; un segundo
+   pliegue cruza desde la esquina inferior izquierda. Solo fondos: sin capas mezcladas ni movimiento. */
 .heroCard {
-  background-image: var(--dashboard-hero-bg);
+  background-image:
+    var(--fibra),
+    conic-gradient(
+      from 10deg at calc(100% - 172px) 42%,
+      var(--faceta-luz) 0 38deg,
+      transparent 38deg 70deg,
+      var(--faceta-sombra) 70deg 118deg,
+      var(--faceta-sombra-fuerte) 118deg 150deg,
+      var(--faceta-luz) 150deg 205deg,
+      var(--faceta-sombra) 205deg 245deg,
+      transparent 245deg 288deg,
+      var(--faceta-sombra-fuerte) 288deg 318deg,
+      var(--faceta-sombra) 318deg 360deg
+    ),
+    conic-gradient(from 30deg at 0% 100%, transparent 0 18deg, var(--faceta-sombra) 18deg 34deg, transparent 34deg),
+    var(--dashboard-hero-bg);
+  background-size: 240px 240px, auto, auto, auto;
   border-color: var(--papel-arena-fuerte);
+}
+
+/* El segundo pliegue es la línea de «A un solo clic»: arista oscura, filo de luz debajo y la sombra del doblez.
+   Solo en escritorio, donde existe la hoja. */
+@media (min-width: 961px) {
+  .quickSection {
+    border-top-color: var(--pliegue-sombra);
+    box-shadow: inset 0 1px 0 var(--pliegue-luz);
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 4%, transparent), transparent 48px);
+  }
+}
+
+/* Hoja lisa (DESIGN.md §0.3, 2026-11-16): en el Dashboard la única firma es la hoja desplegada del hero.
+   Las demás tarjetas son papel liso con fibra, sin anillas ni bordes rasgados; el tinte sigue diciendo el módulo. */
+.hojaLisa {
+  --tono: var(--papel-arena);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in srgb, var(--tono) 55%, var(--bg-card));
+  background-image: var(--fibra);
+  background-size: 240px 240px;
+  box-shadow: var(--shadow-paper);
+  color: var(--color-ink);
+  /* Como en el Papel: sobre un tinte, el texto secundario usa las variantes más oscuras. */
+  --color-muted: var(--papel-texto-suave);
+  --color-text-success: var(--papel-texto-exito);
+  --color-text-amber: var(--papel-texto-ambar);
+  --color-text-error: var(--papel-texto-error);
+}
+
+.tintePizarra { --tono: var(--papel-pizarra); }
+.tinteTerracota { --tono: var(--papel-terracota); }
+.tinteSalvia { --tono: var(--papel-salvia); }
+
+@media (max-width: 600px) {
+  .hojaLisa {
+    padding: 18px 16px;
+  }
+}
+
+@media (forced-colors: active) {
+  .hojaLisa {
+    background-image: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .heroCard {
+    background-image: none;
+  }
+
+  .heroNautilo {
+    filter: none;
+  }
 }
 
 /* Cada métrica nace de su tinte: energía y hábitos (salvia), tareas (pizarra), foco (turquesa), notas (ámbar). */
@@ -2405,7 +2418,8 @@
   --tinte-acceso: var(--papel-rosa);
 }
 .quickGrid > button {
-  background-image: linear-gradient(125deg, color-mix(in srgb, var(--tinte-acceso) 62%, var(--bg-card)), var(--bg-card));
+  background-image: var(--fibra), linear-gradient(125deg, color-mix(in srgb, var(--tinte-acceso) 62%, var(--bg-card)), var(--bg-card));
+  background-size: 240px 240px, auto;
 }
 
 /* Energía y hábitos son áreas de decisión: una cartulina salvia y otra neutra. */
@@ -2426,12 +2440,22 @@
   background-image: var(--superficie-terracota);
 }
 
-/* Las áreas son carpetas: el contenedor cede el rosa a sus fichas sin teñir los datos. */
+/* Las áreas son carpetas: el contenedor cede el rosa a sus fichas sin teñir los datos. Los dos llevan fibra de papel (§0.3). */
 .areasSection {
-  background-image: var(--contenedor-rosa);
+  background-image: var(--fibra), var(--contenedor-rosa);
+  background-size: 240px 240px, auto;
 }
 .areaFolderCard {
-  background-image: linear-gradient(145deg, color-mix(in srgb, var(--papel-rosa) 50%, var(--bg-card)), var(--bg-card));
+  background-image: var(--fibra), linear-gradient(145deg, var(--carpeta), var(--bg-card));
+  background-size: 240px 240px, auto;
+}
+
+@media (forced-colors: active) {
+  .areasSection,
+  .areaFolderCard,
+  .folderTabTop {
+    background-image: none;
+  }
 }
 
 /* Ámbar para escribir, salvia para cerrar el día y turquesa para leer métricas. */
@@ -2474,11 +2498,11 @@
     animation: caerHoja 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
-  /* Orden de aparición: métricas, trío, columnas. `--base` desplaza cada grupo detrás del anterior. */
-  .kpiStrip { --base: 0; }
-  .bentoTrio { --base: 3; }
+  /* Orden de aparición: columnas (foco y prioridades), métricas, trío; el mismo orden de la página. */
   .mainLeftCol,
-  .mainRightCol { --base: 5; }
+  .mainRightCol { --base: 0; }
+  .kpiStrip { --base: 3; }
+  .bentoTrio { --base: 7; }
 
   .kpiStrip > *,
   .bentoTrio > *,
@@ -2503,4 +2527,229 @@
   .mainRightCol > :nth-child(3) { --orden: 2; }
 
   .kpiStrip > :nth-child(4) { --orden: 3; }
+}
+
+/* =========================================================================
+   12. HOJA DE CUADERNO (DESIGN.md §0.5, decisión de la persona dueña, 2026-11-16)
+   Foco, Prioridades y Compromisos se escriben en una sola hoja rayada: renglones, margen rojo y perforaciones.
+   Todo el texto usa la altura de renglón (--renglon) como interlineado y ninguna fila lleva borde ni relleno
+   vertical, para que cada línea de texto caiga sobre un renglón.
+   ========================================================================= */
+.mainLeftCol {
+  --renglon: 32px;
+  --margen: 56px;
+  --raya: color-mix(in srgb, var(--color-accent-slate) 42%, transparent);
+  --raya-margen: color-mix(in srgb, var(--color-error) 50%, transparent);
+  position: relative;
+  gap: 0;
+  padding: var(--renglon) 28px var(--renglon) calc(var(--margen) + 18px);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-card);
+  background-image:
+    var(--fibra),
+    radial-gradient(circle at 24px 48px, var(--color-canvas) 0 7px, color-mix(in srgb, var(--color-ink) 22%, transparent) 7px 8px, transparent 8.5px),
+    linear-gradient(90deg, transparent calc(var(--margen) - 1px), var(--raya-margen) calc(var(--margen) - 1px) calc(var(--margen) + 1px), transparent calc(var(--margen) + 1px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--renglon) - 1px), var(--raya) calc(var(--renglon) - 1px) var(--renglon));
+  background-size: 240px 240px, 48px calc(var(--renglon) * 3), auto, auto;
+  background-repeat: repeat, repeat-y, no-repeat, repeat;
+  box-shadow: var(--shadow-sheet);
+  line-height: var(--renglon);
+  --color-muted: var(--papel-texto-suave);
+}
+
+/* Las tres secciones dejan de ser tarjetas: son párrafos de la misma hoja, separados por un renglón en blanco. */
+.mainLeftCol > .focusBanner,
+.mainLeftCol > .hojaLisa,
+.mainLeftCol > .distractionBox {
+  gap: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.mainLeftCol > :not(:last-child) {
+  margin-bottom: var(--renglon);
+}
+
+/* Encabezados: dos renglones de alto con el texto apoyado en el de abajo (el botón de 44px no cabe en uno). */
+.mainLeftCol .focusHeaderRow,
+.mainLeftCol .cardHeader,
+.mainLeftCol .distractionHeader {
+  align-items: flex-end;
+  height: calc(var(--renglon) * 2);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.mainLeftCol .washiTapeBadge,
+.mainLeftCol .cardTitle,
+.mainLeftCol .cardMeta,
+.mainLeftCol .distractionTitle,
+.mainLeftCol .distractionCommitment {
+  margin: 0;
+  line-height: var(--renglon);
+}
+
+.mainLeftCol .cardHeaderLeft,
+.mainLeftCol .cardHeaderRight {
+  align-items: flex-end;
+}
+
+.mainLeftCol .chip {
+  margin-bottom: 4px;
+  padding: 0 10px;
+  line-height: 22px;
+}
+
+.mainLeftCol .focusInnerCard {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mainLeftCol .focusCheckboxHit {
+  margin: -6px 0 -6px -12px;
+}
+
+.mainLeftCol .focusTitle,
+.mainLeftCol .focusChipsRow,
+.mainLeftCol .rowTitle,
+.mainLeftCol .priorityNum,
+.mainLeftCol .emptyPrioritiesTitle,
+.mainLeftCol .emptyPrioritiesSub,
+.mainLeftCol .cardLink {
+  margin: 0;
+  line-height: var(--renglon);
+}
+
+.mainLeftCol .rowTitle {
+  font-size: var(--text-body-md);
+}
+
+/* El enlace mide 44px de alto por regla táctil: ocupa dos renglones y apoya su texto en el de abajo. */
+.mainLeftCol .cardLink {
+  display: flex;
+  align-items: flex-end;
+  height: calc(var(--renglon) * 2);
+}
+
+.distractionVacio {
+  padding: 6px 0;
+  font-style: italic;
+  color: var(--color-muted);
+}
+
+.mainLeftCol .distractionVacio {
+  padding: 0;
+}
+
+.mainLeftCol .list,
+.mainLeftCol .distractionList {
+  gap: 0;
+  padding: 0;
+}
+
+.mainLeftCol .criticalRow {
+  min-height: var(--renglon);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.mainLeftCol .distractionList {
+  font-size: var(--text-body-md);
+}
+
+.mainLeftCol .emptyPrioritiesState {
+  align-items: flex-start;
+  gap: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.mainLeftCol .emptyPrioritiesIcon {
+  display: none;
+}
+
+.mainLeftCol .emptyPrioritiesSub {
+  max-width: none;
+}
+
+/* Botón de 44px centrado en dos renglones (64px): 10px arriba y abajo. */
+.mainLeftCol .addHabitBtn {
+  min-height: var(--tap-min);
+  margin: 10px 0;
+}
+
+.focusVacio {
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.focusVacioTexto {
+  margin: 0 0 10px;
+  color: var(--color-muted);
+}
+
+.mainLeftCol .focusVacio {
+  justify-content: flex-start;
+  padding: 0;
+  text-align: left;
+}
+
+.mainLeftCol .focusVacioTexto {
+  margin: 0;
+}
+
+/* El campo de compromiso se escribe sobre el renglón: sin caja, con una raya firme debajo (3:1, WCAG 1.4.11). */
+.mainLeftCol .distractionForm {
+  height: calc(var(--renglon) * 2);
+  align-items: flex-end;
+  margin: 0;
+  padding: 0;
+}
+
+.mainLeftCol .distractionInput {
+  height: var(--renglon);
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid var(--color-border-control);
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--text-body-md);
+}
+
+@media (max-width: 600px) {
+  .mainLeftCol {
+    --margen: 34px;
+    padding: var(--renglon) 14px var(--renglon) calc(var(--margen) + 10px);
+    background-size: 240px 240px, 0 0, auto, auto;
+  }
+}
+
+/* La hoja entra entera: sus párrafos no giran por separado. */
+@media (prefers-reduced-motion: no-preference) {
+  .mainLeftCol {
+    animation: asentarPapel 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: 260ms;
+  }
+
+  .mainLeftCol > * {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .mainLeftCol {
+    background-image: none;
+  }
 }
