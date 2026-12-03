@@ -60,16 +60,17 @@ describe('Presupuesto y uso de la tipografía', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('el manuscrito nunca baja de 22px (--text-script-min)', () => {
-    expect(indexCss).toMatch(/--text-script-min:\s*1\.375rem/);
+  // Reenie Beanie a 22px obligaba a forzar la vista (2026-11-16): el piso del manuscrito sube a 28px (--text-manuscrito).
+  it('el manuscrito nunca baja de 28px (--text-manuscrito)', () => {
+    expect(indexCss).toMatch(/--text-manuscrito:\s*1\.75rem/);
     const offenders: string[] = [];
     for (const f of walk('src')) {
       const css = readFileSync(f, 'utf8');
       for (const m of css.matchAll(/([^{}]+)\{([^{}]*font-family:\s*var\(--font-script\)[^{}]*)\}/g)) {
         const size = m[2].match(/font-size:\s*([^;]+);/)?.[1].trim();
         if (!size) continue;
-        const px = size.endsWith('rem') ? parseFloat(size) * 16 : size.endsWith('px') ? parseFloat(size) : size.includes('--text-script-min') ? 22 : NaN;
-        if (!(px >= 22)) offenders.push(`${path.relative('src', f)} ${m[1].trim()} ${size}`);
+        const px = size.endsWith('rem') ? parseFloat(size) * 16 : size.endsWith('px') ? parseFloat(size) : size.includes('--text-manuscrito') ? 28 : NaN;
+        if (!(px >= 28)) offenders.push(`${path.relative('src', f)} ${m[1].trim()} ${size}`);
       }
     }
     expect(offenders).toEqual([]);

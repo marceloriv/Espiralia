@@ -214,7 +214,7 @@ describe('Borde de controles y margen del texto secundario', () => {
       );
     const control = /btn|button|input|select|field|textarea|search|quick|energy|toggle|trigger|opt|tab|switch|mood|scale|picker|date/i;
     // No son controles: contenedores, divisores y etiquetas de solo lectura.
-    const noControl = /moodTrackerCard|docFormatPill|priorityPill|statusPill|dayChip|repeatFieldset|ledgerTableWrapper|distractionBox|moodCard|energyMeterBox|\.actions\b|searchHeader|localDbBadge|searchShortcut|monogram|moreMenu\b|priorityCheckbox|moodSelector|folderTabCount|chip\b|[Bb]adge/;
+    const noControl = /moodTrackerCard|docFormatPill|priorityPill|statusPill|dayChip|repeatFieldset|ledgerTableWrapper|distractionBox|moodCard|energyMeterBox|\.actions\b|searchHeader|localDbBadge|searchShortcut|monogram|moreMenu\b|priorityCheckbox|moodSelector|folderTabCount|folderTabTop|chip\b|[Bb]adge/;
 
     const offenders: string[] = [];
     for (const file of walk(componentsDir)) {

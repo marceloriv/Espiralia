@@ -292,7 +292,7 @@
 .postItQuote {
   margin: 6px 0;
   font-family: var(--font-script);
-  font-size: var(--text-script-min);
+  font-size: var(--text-manuscrito);
   text-align: center;
   color: var(--on-papel-ink);
   line-height: 1.3;
