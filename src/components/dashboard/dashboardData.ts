@@ -32,8 +32,8 @@ export const upcomingOccurrences = (events: AgendaEvent[], todayStr: string, lim
     .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''))
     .slice(0, limit);
 
-export const isCritical =(todo: TodoItem): boolean =>
-  !todo.completed && (todo.status !== undefined ? todo.status !== 'completada' : true) && todo.priority === 'alta';
+export const isCritical = (todo: TodoItem): boolean =>
+  !todo.completed && todo.status !== 'completada' && todo.priority === 'alta';
 
 /** Críticos por vencimiento ascendente; sin fecha al final, en orden de inserción (sort estable). */
 export const criticalTodos = (todos: TodoItem[], limit = 4): TodoItem[] =>
@@ -186,11 +186,16 @@ export const deriveFocus = (todos: TodoItem[], areas: Area[], pinnedId: string |
   const todo =
     (pinnedId ? todos.find(t => t.id === pinnedId) : undefined) ?? criticalTodos(todos)[0] ?? todos.find(isPending) ?? null;
   if (!todo) return { todo: null, isDone: false, areaName: 'General', priorityLabel: 'Baja Prioridad' };
+  const priorityLabels: Record<TodoItem['priority'], FocusSummary['priorityLabel']> = {
+    alta: 'Alta Prioridad',
+    media: 'Media Prioridad',
+    baja: 'Baja Prioridad',
+  };
   return {
     todo,
     isDone: todo.status === 'completada' || Boolean(todo.completed),
     areaName: areas.find(a => a.id === todo.areaId)?.name || todo.category || 'General',
-    priorityLabel: todo.priority === 'alta' ? 'Alta Prioridad' : todo.priority === 'media' ? 'Media Prioridad' : 'Baja Prioridad',
+    priorityLabel: priorityLabels[todo.priority] ?? 'Baja Prioridad',
   };
 };
 

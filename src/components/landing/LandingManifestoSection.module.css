@@ -359,7 +359,9 @@
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -382,7 +384,9 @@
   font-size: 0.9375rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -392,4 +396,11 @@
   background-color: rgba(255, 255, 255, 0.05);
   border-color: rgba(230, 223, 216, 0.6);
   color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryCtaBtn,
+  .secondaryOutlineBtn {
+    transition: none;
+  }
 }

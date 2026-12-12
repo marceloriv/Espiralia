@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { Folder, LinkItem, Note, Profile, StoredFile, ViewType } from '../types';
+import type { Folder, LinkItem, Note, Profile, StoredFile } from '../types';
 import { StorageService, LOCALSTORAGE_QUOTA_BYTES } from '../services/storage';
 import { addFile, deleteFile, deleteFolderFiles, getFileBlob, listFiles } from '../services/fileStore';
 import { formatBytes } from '../utils/formatBytes';
@@ -21,7 +21,7 @@ import { folderTabColors } from '../utils/folderTabColors';
 import { Esqueleto } from './common/Esqueleto';
 import { downloadFile } from '../utils/downloadFile';
 import { textOnColor } from '../utils/textOnColor';
-import { VaultService } from '../services/vaultService';
+import { VaultService, normalizeWebUrl } from '../services/vaultService';
 import { FolderModal } from './folders/FolderModal';
 import { LinkModal } from './folders/LinkModal';
 import { NoteModal } from './notes/NoteModal';
@@ -32,7 +32,6 @@ import styles from './FoldersView.module.css';
 interface FoldersViewProps {
   profileId?: string;
   profile?: Profile;
-  onNavigate?: (view: ViewType) => void;
 }
 
 export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfileId, profile }) => {
@@ -43,7 +42,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const [userSelectedFolderId, setUserSelectedFolderId] = useState<string | null>(null);
   const [quickUrl, setQuickUrl] = useState('');
   const [quickFolderId, setQuickFolderId] = useState('');
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
 
   // Modals state
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
@@ -95,8 +94,8 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   }, [profileId]);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     loadData();
@@ -243,25 +242,26 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
       }
     });
 
-  const handleDownloadFile = (file: StoredFile) =>
-    withFileBlob(file, (url) => {
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = file.name;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-    });
+  const handleDownloadFile = async (file: StoredFile) => {
+    const blob = await getFileBlob(profileId, file.id).catch(() => null);
+    if (!blob) {
+      sileo.error({ title: 'No se encontró el PDF', description: 'Puede que se haya borrado. Recarga la página.' });
+      return;
+    }
+    downloadFile(blob, file.name, 'application/pdf');
+  };
 
-  const handleDeleteFile = async (file: StoredFile) => {
-    confirmar(`¿Eliminar el PDF "${file.name}"? No se puede deshacer.`, async () => {
-      try {
-        await deleteFile(profileId, file.id);
-        sileo.success({ title: 'PDF eliminado' });
-      } catch (err) {
-        sileo.error({ title: 'No se pudo eliminar el PDF', description: (err as Error).message });
-      }
-      await loadFiles();
+  const handleDeleteFile = (file: StoredFile) => {
+    confirmar(`¿Eliminar el PDF "${file.name}"? No se puede deshacer.`, () => {
+      void (async () => {
+        try {
+          await deleteFile(profileId, file.id);
+          sileo.success({ title: 'PDF eliminado' });
+        } catch (err) {
+          sileo.error({ title: 'No se pudo eliminar el PDF', description: (err as Error).message });
+        }
+        await loadFiles();
+      })();
     });
   };
 
@@ -294,7 +294,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         ...noteData,
         updatedAt: new Date().toISOString(),
       };
-      StorageService.saveNote(updated);
+      if (StorageService.saveNote(updated) === false) return false;
       try {
         sileo.success({ title: 'Nota actualizada', description: `Se guardaron los cambios en ${noteData.title}` });
       } catch { /* el aviso es opcional: la nota ya se guardó */ }
@@ -307,13 +307,14 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      StorageService.saveNote(newNote);
+      if (StorageService.saveNote(newNote) === false) return false;
       try {
         sileo.success({ title: 'Nota creada', description: `Se creó la nota ${noteData.title}` });
       } catch { /* el aviso es opcional: la nota ya se guardó */ }
     }
     setIsNoteModalOpen(false);
     loadData();
+    return true;
   };
 
   // Handlers para carpetas
@@ -335,7 +336,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         name: data.name,
         color: data.color,
       };
-      StorageService.saveFolder(updated);
+      if (StorageService.saveFolder(updated) === false) return false;
       try {
         sileo.success({ title: 'Carpeta actualizada', description: `Se guardaron los cambios de ${data.name}.` });
       } catch {
@@ -349,7 +350,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         color: data.color,
         createdAt: new Date().toISOString(),
       };
-      StorageService.saveFolder(newFolder);
+      if (StorageService.saveFolder(newFolder) === false) return false;
       setUserSelectedFolderId(newFolder.id);
       try {
         sileo.success({ title: 'Carpeta creada', description: `Se creó la carpeta ${data.name}.` });
@@ -358,16 +359,28 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
       }
     }
     loadData();
+    return true;
   };
 
   const handleDeleteFolder = (folder: Folder, e: React.MouseEvent) => {
     e.stopPropagation();
     // Los vínculos y notas siguen visibles en sus propias vistas; un PDF sin carpeta no tendría dónde verse, así que se borra con ella.
     const pdfCount = files.filter((f) => f.folderId === folder.id).length;
-    const pdfWarning = pdfCount > 0 ? ` ${pdfCount === 1 ? 'Su PDF sí se borrará.' : `Sus ${pdfCount} PDF sí se borrarán.`}` : '';
+    let pdfWarning = '';
+    if (pdfCount === 1) {
+      pdfWarning = ' Su PDF sí se borrará.';
+    } else if (pdfCount > 1) {
+      pdfWarning = ` Sus ${pdfCount} PDF sí se borrarán.`;
+    }
     confirmar(`¿Seguro que deseas eliminar la carpeta "${folder.name}"? Los vínculos y notas no se borrarán pero quedarán sin carpeta.${pdfWarning}`, () => {
-      StorageService.deleteFolder(profileId, folder.id);
-      if (pdfCount > 0) void deleteFolderFiles(profileId, folder.id).catch(() => {}).then(loadFiles);
+      if (StorageService.deleteFolder(profileId, folder.id) === false) return;
+      if (filesStatus !== 'error') {
+        void deleteFolderFiles(profileId, folder.id)
+          .then(loadFiles)
+          .catch((err) => {
+            sileo.error({ title: 'No se pudieron eliminar los PDF de la carpeta', description: (err as Error).message });
+          });
+      }
       try {
         sileo.info({ title: 'Carpeta eliminada', description: `Se eliminó la carpeta ${folder.name}.` });
       } catch {
@@ -394,7 +407,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         ...editingLink,
         ...data,
       };
-      StorageService.saveLink(updated);
+      if (StorageService.saveLink(updated) === false) return false;
       try {
         sileo.success({ title: 'Vínculo actualizado', description: 'El enlace se ha modificado.' });
       } catch {
@@ -410,7 +423,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         folderId: data.folderId || activeFolder?.id,
         createdAt: new Date().toISOString(),
       };
-      StorageService.saveLink(newLink);
+      if (StorageService.saveLink(newLink) === false) return false;
       try {
         sileo.success({ title: 'Vínculo guardado', description: 'Enlace web registrado.' });
       } catch {
@@ -418,11 +431,12 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
       }
     }
     loadData();
+    return true;
   };
 
   const handleDeleteLink = (link: LinkItem) => {
     confirmar(`¿Deseas eliminar el vínculo "${link.title}"?`, () => {
-      StorageService.deleteLink(profileId, link.id);
+      if (StorageService.deleteLink(profileId, link.id) === false) return;
       try {
         sileo.info({ title: 'Vínculo eliminado', description: 'Enlace borrado correctamente.' });
       } catch {
@@ -432,24 +446,29 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
     });
   };
 
-  const handleQuickCapture = (e: React.FormEvent) => {
+  const handleQuickCapture = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!quickUrl.trim()) return;
+    const normalizedUrl = normalizeWebUrl(quickUrl);
+    if (!normalizedUrl) {
+      sileo.error({ title: 'Solo se permiten enlaces web http o https' });
+      return;
+    }
 
     // Sin carpetas el enlace se guarda sin carpeta, nunca con un id inventado.
     const targetFolderId = quickFolderId || folders[0]?.id;
 
-    const cleanTitle = quickUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const cleanTitle = normalizedUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
     const newLink: LinkItem = {
       id: `link-${Date.now()}`,
       profileId,
       title: cleanTitle,
-      url: quickUrl.startsWith('http') ? quickUrl : `https://${quickUrl}`,
+      url: normalizedUrl,
       description: 'Enlace archivado velozmente desde portapapeles.',
       folderId: targetFolderId,
       createdAt: new Date().toISOString(),
     };
-    StorageService.saveLink(newLink);
+    if (StorageService.saveLink(newLink) === false) return;
     setQuickUrl('');
     loadData();
     try {
@@ -461,7 +480,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
 
   const handleDeleteNote = (note: Note) => {
     confirmar(`¿Eliminar la nota "${note.title}"? No se puede deshacer.`, () => {
-      StorageService.deleteNote(profileId, note.id);
+      if (StorageService.deleteNote(profileId, note.id) === false) return;
       sileo.info({ title: 'Nota eliminada', description: `Se eliminó la nota ${note.title}.` });
       loadData();
     });
@@ -551,6 +570,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                     type="button"
                     role="tab"
                     aria-selected={isActive}
+                    aria-label={df.name}
                     className={`${styles.flatFolderTab} ${isActive ? styles.flatFolderActive : ''}`}
                     onClick={() => setUserSelectedFolderId(df.id)}
                     style={{ '--folder-color': fill, '--folder-ink': ink, color: ink } as React.CSSProperties}
@@ -653,12 +673,12 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                           <td colSpan={5} className={styles.emptyTableTd}>
                             <div className={styles.emptyTableBox}>
                               {filesStatus === 'loading' ? (
-                                <div className={styles.cargaPdf} role="status" aria-busy="true">
+                                <output className={styles.cargaPdf} aria-busy="true">
                                   <span className="visually-hidden">Cargando los PDF de esta carpeta…</span>
                                   <Esqueleto ancho="100%" alto="2.25rem" />
                                   <Esqueleto ancho="100%" alto="2.25rem" />
                                   <Esqueleto ancho="70%" alto="2.25rem" />
-                                </div>
+                                </output>
                               ) : (
                                 <p className={styles.emptyTableText}>Esta carpeta no contiene notas, enlaces ni PDF todavía.</p>
                               )}
@@ -698,11 +718,13 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                             </td>
                             <td className={styles.ledgerTd}>
                               <div className={styles.docTitleBox}>
-                                {item.type === 'note' ? (
+                                {item.type === 'note' && (
                                   <FileText size={18} color="var(--color-text-primary)" aria-hidden="true" />
-                                ) : item.type === 'file' ? (
+                                )}
+                                {item.type === 'file' && (
                                   <FileUp size={18} color="var(--color-text-error)" aria-hidden="true" />
-                                ) : (
+                                )}
+                                {item.type === 'link' && (
                                   <ExternalLink size={18} color="var(--color-accent-teal, #5db8a6)" aria-hidden="true" />
                                 )}
                                 <span className={styles.docTitle}>{item.title}</span>
@@ -713,7 +735,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                             </td>
                             <td className={`${styles.ledgerTd} ${styles.docDate}`}>{item.date}</td>
                             <td className={styles.ledgerTd} style={{ textAlign: 'right' }}>
-                              {item.type === 'file' ? (
+                              {item.type === 'file' && (
                                 <div className={styles.fileActions}>
                                   <button type="button" className={styles.btnActionTable} onClick={() => void handleOpenFile(item.file)} aria-label={`Abrir ${item.title}`}>
                                     Abrir
@@ -721,11 +743,12 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                                   <button type="button" className={styles.btnActionTable} onClick={() => void handleDownloadFile(item.file)} aria-label={`Descargar ${item.title}`}>
                                     Descargar
                                   </button>
-                                  <button type="button" className={styles.btnActionTable} onClick={() => void handleDeleteFile(item.file)} aria-label={`Eliminar ${item.title}`}>
+                                  <button type="button" className={styles.btnActionTable} onClick={() => handleDeleteFile(item.file)} aria-label={`Eliminar ${item.title}`}>
                                     Eliminar
                                   </button>
                                 </div>
-                              ) : item.type === 'note' ? (
+                              )}
+                              {item.type === 'note' && (
                                 <div className={styles.fileActions}>
                                   <button type="button" className={styles.btnActionTable} onClick={() => handleOpenViewNote(item.note)} aria-label={`Ver ficha ${item.title}`}>
                                     Ver Ficha
@@ -734,7 +757,8 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                                     Eliminar
                                   </button>
                                 </div>
-                              ) : (
+                              )}
+                              {item.type === 'link' && (
                                 <button
                                   type="button"
                                   className={styles.btnActionTable}
@@ -797,18 +821,11 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
               .filter((f) => f.id !== selectedFolderId)
               .slice(0, 3)
               .map((df) => (
-                <div
+                <button
                   key={df.id}
+                  type="button"
                   className={styles.miniFolderCard}
                   onClick={() => setUserSelectedFolderId(df.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setUserSelectedFolderId(df.id);
-                    }
-                  }}
                   aria-label={`Seleccionar carpeta ${df.name}`}
                 >
                   <span className={styles.miniWatermark} aria-hidden="true">{df.num}</span>
@@ -821,7 +838,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                   <div className={styles.miniFooter}>
                     <span>{df.specs}</span>
                   </div>
-                </div>
+                </button>
               ))}
           </div>
             </>
@@ -856,7 +873,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
               <p className={styles.quickCaptureDesc}>
                 Pega una URL y elige la carpeta donde guardarla.
               </p>
-              <form onSubmit={handleQuickCapture} className={styles.quickCaptureForm}>
+              <form noValidate onSubmit={handleQuickCapture} className={styles.quickCaptureForm}>
                 <input
                   type="url"
                   className={styles.inputUrl}

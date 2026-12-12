@@ -172,6 +172,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  background-image: var(--superficie-turquesa);
 }
 
 @media (min-width: 768px) {
@@ -395,7 +396,9 @@
   gap: 0.5rem;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(20, 20, 19, 0.08);
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .btnPrimary:hover {
@@ -416,6 +419,9 @@
 
 /* Dropzone B */
 .dropzone {
+  width: 100%;
+  font: inherit;
+  color: inherit;
   border: 2px dashed var(--border-hairline);
   background: var(--bg-card);
   border-radius: 0.75rem;
@@ -521,7 +527,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  transition: all 0.12s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.12s;
+  transition-timing-function: ease;
   white-space: nowrap;
 }
 
@@ -630,7 +638,9 @@
   color: var(--color-ink);
   text-decoration: none;
   box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
-  transition: all 0.12s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.12s;
+  transition-timing-function: ease;
 }
 
 .btnFullWidth:hover {
@@ -652,7 +662,9 @@
   gap: 0.5rem;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
-  transition: all 0.12s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.12s;
+  transition-timing-function: ease;
 }
 
 .btnDownloadFullVault:hover {
@@ -696,7 +708,13 @@
 }
 
 /* Degradado por tinte (mock aprobado el 2026-10-25): el aviso de privacidad lleva el turquesa de Integraciones. */
-.privacyBanner {
-  background-image: var(--superficie-turquesa);
-}
 
+@media (prefers-reduced-motion: reduce) {
+  .sovereigntyPostit,
+  .btnPrimary,
+  .btnSecondaryAction,
+  .btnFullWidth,
+  .btnDownloadFullVault {
+    transition: none;
+  }
+}

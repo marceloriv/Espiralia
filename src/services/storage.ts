@@ -9,7 +9,13 @@ const getScopedKey = (profileId: string, domain: string) => `espiralia_${profile
 /** Semana de un bloque del Planner. Los guardados antes de que existiera `weekKey` cuentan como de la semana en curso. */
 export const blockWeekKey = (block: PlannerBlock): string => block.weekKey ?? isoWeekKey(new Date());
 
-const SEMANA_SIN_MARCAS = (): boolean[] => Array(7).fill(false);
+const SEMANA_SIN_MARCAS = (): boolean[] => Array<boolean>(7).fill(false);
+
+const readPrimitiveString = (value: unknown, fallback: string): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  return fallback;
+};
 
 export const STORAGE_ERROR_EVENT = 'espiralia:storage-error';
 
@@ -31,13 +37,15 @@ function writeItem(key: string, value: string): boolean {
 function getScopedList<T>(key: string): T[] {
   try {
     const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : [];
+    if (!data) return [];
+    const parsed: unknown = JSON.parse(data);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
     return [];
   }
 }
 
-function saveScopedItem<T extends { id: string }>(key: string, item: T): void {
+function saveScopedItem<T extends { id: string }>(key: string, item: T): boolean {
   const list = getScopedList<T>(key);
   const existingIndex = list.findIndex(i => i.id === item.id);
   if (existingIndex >= 0) {
@@ -45,18 +53,18 @@ function saveScopedItem<T extends { id: string }>(key: string, item: T): void {
   } else {
     list.push(item);
   }
-  writeItem(key, JSON.stringify(list));
+  return writeItem(key, JSON.stringify(list));
 }
 
-function deleteScopedItem<T extends { id: string }>(key: string, id: string): void {
+function deleteScopedItem<T extends { id: string }>(key: string, id: string): boolean {
   const list = getScopedList<T>(key).filter(i => i.id !== id);
-  writeItem(key, JSON.stringify(list));
+  return writeItem(key, JSON.stringify(list));
 }
 
 function getScopedData<T>(key: string, fallback: T): T {
   try {
     const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : fallback;
+    return data ? (JSON.parse(data) as T) : fallback;
   } catch {
     return fallback;
   }
@@ -75,12 +83,12 @@ export const StorageService = {
     return getScopedList<Profile>(PROFILES_KEY);
   },
 
-  saveProfile(profile: Profile): void {
-    saveScopedItem(PROFILES_KEY, profile);
+  saveProfile(profile: Profile): boolean {
+    return saveScopedItem(PROFILES_KEY, profile);
   },
 
-  deleteProfile(id: string): void {
-    deleteScopedItem<Profile>(PROFILES_KEY, id);
+  deleteProfile(id: string): boolean {
+    if (!deleteScopedItem<Profile>(PROFILES_KEY, id)) return false;
 
     // Cascade delete profile data
     const domains = ['events', 'planner', 'goals', 'todos', 'areas', 'notes', 'folders', 'links', 'habits', 'moods', 'distractions', 'daily_energy', 'daily_focus'];
@@ -93,6 +101,7 @@ export const StorageService = {
     if (this.getActiveProfileId() === id) {
       this.clearActiveProfileId();
     }
+    return true;
   },
 
   /** Bytes que ocupa un perfil en localStorage (UTF-16: 2 bytes por carácter de clave y valor). */
@@ -110,8 +119,8 @@ export const StorageService = {
     return localStorage.getItem(ACTIVE_PROFILE_KEY);
   },
 
-  setActiveProfileId(id: string): void {
-    writeItem(ACTIVE_PROFILE_KEY, id);
+  setActiveProfileId(id: string): boolean {
+    return writeItem(ACTIVE_PROFILE_KEY, id);
   },
 
   clearActiveProfileId(): void {
@@ -123,12 +132,12 @@ export const StorageService = {
     return getScopedList<AgendaEvent>(getScopedKey(profileId, 'events'));
   },
 
-  saveEvent(event: AgendaEvent): void {
-    saveScopedItem(getScopedKey(event.profileId, 'events'), event);
+  saveEvent(event: AgendaEvent): boolean {
+    return saveScopedItem(getScopedKey(event.profileId, 'events'), event);
   },
 
-  deleteEvent(profileId: string, eventId: string): void {
-    deleteScopedItem<AgendaEvent>(getScopedKey(profileId, 'events'), eventId);
+  deleteEvent(profileId: string, eventId: string): boolean {
+    return deleteScopedItem<AgendaEvent>(getScopedKey(profileId, 'events'), eventId);
   },
 
   // Planner
@@ -136,19 +145,19 @@ export const StorageService = {
     return getScopedList<PlannerBlock>(getScopedKey(profileId, 'planner'));
   },
 
-  savePlanner(block: PlannerBlock): void {
-    saveScopedItem(getScopedKey(block.profileId, 'planner'), block);
+  savePlanner(block: PlannerBlock): boolean {
+    return saveScopedItem(getScopedKey(block.profileId, 'planner'), block);
   },
 
-  deletePlanner(profileId: string, blockId: string): void {
-    deleteScopedItem<PlannerBlock>(getScopedKey(profileId, 'planner'), blockId);
+  deletePlanner(profileId: string, blockId: string): boolean {
+    return deleteScopedItem<PlannerBlock>(getScopedKey(profileId, 'planner'), blockId);
   },
   /** Borra los bloques semanales de una semana ISO y devuelve cuántos borró; las demás semanas y periodos se conservan. */
   clearWeeklyPlanner(profileId: string, weekKey: string = isoWeekKey(new Date())): number {
     const key = getScopedKey(profileId, 'planner');
     const list = getScopedList<PlannerBlock>(key);
     const kept = list.filter(b => b.period !== 'semanal' || blockWeekKey(b) !== weekKey);
-    writeItem(key, JSON.stringify(kept));
+    if (!writeItem(key, JSON.stringify(kept))) return 0;
     return list.length - kept.length;
   },
 
@@ -157,12 +166,12 @@ export const StorageService = {
     return getScopedList<Goal>(getScopedKey(profileId, 'goals'));
   },
 
-  saveGoal(goal: Goal): void {
-    saveScopedItem(getScopedKey(goal.profileId, 'goals'), goal);
+  saveGoal(goal: Goal): boolean {
+    return saveScopedItem(getScopedKey(goal.profileId, 'goals'), goal);
   },
 
-  deleteGoal(profileId: string, goalId: string): void {
-    deleteScopedItem<Goal>(getScopedKey(profileId, 'goals'), goalId);
+  deleteGoal(profileId: string, goalId: string): boolean {
+    return deleteScopedItem<Goal>(getScopedKey(profileId, 'goals'), goalId);
   },
 
   // Areas
@@ -170,8 +179,8 @@ export const StorageService = {
     try {
       const data = localStorage.getItem(getScopedKey(profileId, 'areas'));
       if (data) {
-        const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        const parsed: unknown = JSON.parse(data);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed as Area[];
       }
       const seeded: Area[] = DEFAULT_AREAS.map((def, idx) => ({
         id: `area-${idx + 1}-${Date.now()}`,
@@ -187,13 +196,13 @@ export const StorageService = {
     }
   },
 
-  saveArea(area: Area): void {
-    saveScopedItem(getScopedKey(area.profileId, 'areas'), area);
+  saveArea(area: Area): boolean {
+    return saveScopedItem(getScopedKey(area.profileId, 'areas'), area);
   },
 
-  deleteArea(profileId: string, areaId: string): void {
+  deleteArea(profileId: string, areaId: string): boolean {
     const list = this.getAreas(profileId).filter(a => a.id !== areaId);
-    writeItem(getScopedKey(profileId, 'areas'), JSON.stringify(list));
+    if (!writeItem(getScopedKey(profileId, 'areas'), JSON.stringify(list))) return false;
 
     // Reasignar tareas huérfanas al área General o la primera disponible
     const fallbackArea = list.find(a => a.name.toLowerCase() === 'general') ?? list[0];
@@ -218,14 +227,16 @@ export const StorageService = {
         writeItem(getScopedKey(profileId, domain), JSON.stringify(items.map(i => (i.areaId === areaId ? { ...i, areaId: undefined } : i))));
       }
     }
+    return true;
   },
 
   // Todos
   getTodos(profileId: string): TodoItem[] {
     try {
       const data = localStorage.getItem(getScopedKey(profileId, 'todos'));
-      const rawList: Array<Record<string, unknown>> = data ? JSON.parse(data) : [];
-      if (!Array.isArray(rawList)) return [];
+      const parsed: unknown = data ? JSON.parse(data) : [];
+      if (!Array.isArray(parsed)) return [];
+      const rawList = parsed as Array<Record<string, unknown>>;
 
       const areas = this.getAreas(profileId);
       const defaultArea = areas.find(a => a.name.toLowerCase() === 'general') ?? areas[0];
@@ -233,8 +244,8 @@ export const StorageService = {
       return rawList.map(raw => {
         const status: TaskStatus = (raw.status as TaskStatus) ?? (raw.completed ? 'completada' : 'pendiente');
         let areaId = typeof raw.areaId === 'string' ? raw.areaId : undefined;
-        if (!areaId && raw.category) {
-          const match = areas.find(a => a.name.toLowerCase() === String(raw.category).toLowerCase());
+        if (!areaId && typeof raw.category === 'string') {
+          const match = areas.find(a => a.name.toLowerCase() === (raw.category as string).toLowerCase());
           areaId = match ? match.id : defaultArea?.id;
         }
         if (!areaId && defaultArea) {
@@ -242,11 +253,11 @@ export const StorageService = {
         }
 
         return {
-          id: String(raw.id ?? `todo-${Date.now()}`),
-          profileId: String(raw.profileId ?? profileId),
-          title: String(raw.title ?? ''),
+          id: readPrimitiveString(raw.id, `todo-${Date.now()}`),
+          profileId: readPrimitiveString(raw.profileId, profileId),
+          title: readPrimitiveString(raw.title, ''),
           priority: (raw.priority as Priority) ?? 'media',
-          createdAt: String(raw.createdAt ?? new Date().toISOString()),
+          createdAt: readPrimitiveString(raw.createdAt, new Date().toISOString()),
           dueDate: typeof raw.dueDate === 'string' ? raw.dueDate : undefined,
           status,
           completed: status === 'completada',
@@ -258,7 +269,7 @@ export const StorageService = {
     }
   },
 
-  saveTodo(todo: TodoItem): void {
+  saveTodo(todo: TodoItem): boolean {
     const list = this.getTodos(todo.profileId);
     const status: TaskStatus = todo.status ?? (todo.completed ? 'completada' : 'pendiente');
     const normalized: TodoItem = {
@@ -272,14 +283,14 @@ export const StorageService = {
     } else {
       list.push(normalized);
     }
-    writeItem(getScopedKey(todo.profileId, 'todos'), JSON.stringify(list));
+    return writeItem(getScopedKey(todo.profileId, 'todos'), JSON.stringify(list));
   },
 
-  deleteTodo(profileId: string, todoId: string): void {
-    deleteScopedItem<TodoItem>(getScopedKey(profileId, 'todos'), todoId);
+  deleteTodo(profileId: string, todoId: string): boolean {
+    return deleteScopedItem<TodoItem>(getScopedKey(profileId, 'todos'), todoId);
   },
 
-  toggleTodo(profileId: string, todoId: string): void {
+  toggleTodo(profileId: string, todoId: string): boolean {
     const list = this.getTodos(profileId);
     const todo = list.find(t => t.id === todoId);
     if (todo) {
@@ -290,18 +301,20 @@ export const StorageService = {
         todo.status = 'completada';
         todo.completed = true;
       }
-      writeItem(getScopedKey(profileId, 'todos'), JSON.stringify(list));
+      return writeItem(getScopedKey(profileId, 'todos'), JSON.stringify(list));
     }
+    return false;
   },
 
-  setTodoStatus(profileId: string, todoId: string, status: TaskStatus): void {
+  setTodoStatus(profileId: string, todoId: string, status: TaskStatus): boolean {
     const list = this.getTodos(profileId);
     const todo = list.find(t => t.id === todoId);
     if (todo) {
       todo.status = status;
       todo.completed = status === 'completada';
-      writeItem(getScopedKey(profileId, 'todos'), JSON.stringify(list));
+      return writeItem(getScopedKey(profileId, 'todos'), JSON.stringify(list));
     }
+    return false;
   },
 
   // Notes
@@ -309,12 +322,12 @@ export const StorageService = {
     return getScopedList<Note>(getScopedKey(profileId, 'notes'));
   },
 
-  saveNote(note: Note): void {
-    saveScopedItem(getScopedKey(note.profileId, 'notes'), note);
+  saveNote(note: Note): boolean {
+    return saveScopedItem(getScopedKey(note.profileId, 'notes'), note);
   },
 
-  deleteNote(profileId: string, noteId: string): void {
-    deleteScopedItem<Note>(getScopedKey(profileId, 'notes'), noteId);
+  deleteNote(profileId: string, noteId: string): boolean {
+    return deleteScopedItem<Note>(getScopedKey(profileId, 'notes'), noteId);
   },
 
   // Folders
@@ -322,12 +335,12 @@ export const StorageService = {
     return getScopedList<Folder>(getScopedKey(profileId, 'folders'));
   },
 
-  saveFolder(folder: Folder): void {
-    saveScopedItem(getScopedKey(folder.profileId, 'folders'), folder);
+  saveFolder(folder: Folder): boolean {
+    return saveScopedItem(getScopedKey(folder.profileId, 'folders'), folder);
   },
 
-  deleteFolder(profileId: string, folderId: string): void {
-    deleteScopedItem<Folder>(getScopedKey(profileId, 'folders'), folderId);
+  deleteFolder(profileId: string, folderId: string): boolean {
+    if (!deleteScopedItem<Folder>(getScopedKey(profileId, 'folders'), folderId)) return false;
     // Sus notas y vínculos quedan sin carpeta, como avisa la confirmación; los tomos de Notas ('tomo-0X') no se tocan.
     for (const domain of ['notes', 'links']) {
       const items = getScopedList<{ folderId?: string }>(getScopedKey(profileId, domain));
@@ -335,6 +348,7 @@ export const StorageService = {
         writeItem(getScopedKey(profileId, domain), JSON.stringify(items.map(i => (i.folderId === folderId ? { ...i, folderId: undefined } : i))));
       }
     }
+    return true;
   },
 
   // Links
@@ -342,12 +356,12 @@ export const StorageService = {
     return getScopedList<LinkItem>(getScopedKey(profileId, 'links'));
   },
 
-  saveLink(link: LinkItem): void {
-    saveScopedItem(getScopedKey(link.profileId, 'links'), link);
+  saveLink(link: LinkItem): boolean {
+    return saveScopedItem(getScopedKey(link.profileId, 'links'), link);
   },
 
-  deleteLink(profileId: string, linkId: string): void {
-    deleteScopedItem<LinkItem>(getScopedKey(profileId, 'links'), linkId);
+  deleteLink(profileId: string, linkId: string): boolean {
+    return deleteScopedItem<LinkItem>(getScopedKey(profileId, 'links'), linkId);
   },
 
   // Habits
@@ -361,25 +375,25 @@ export const StorageService = {
     );
   },
 
-  saveHabit(habit: HabitTrackerItem): void {
-    saveScopedItem(getScopedKey(habit.profileId, 'habits'), habit);
+  saveHabit(habit: HabitTrackerItem): boolean {
+    return saveScopedItem(getScopedKey(habit.profileId, 'habits'), habit);
   },
 
-  deleteHabit(profileId: string, habitId: string): void {
-    deleteScopedItem<HabitTrackerItem>(getScopedKey(profileId, 'habits'), habitId);
+  deleteHabit(profileId: string, habitId: string): boolean {
+    return deleteScopedItem<HabitTrackerItem>(getScopedKey(profileId, 'habits'), habitId);
   },
 
-  toggleHabitDay(profileId: string, habitId: string, dayIndex: number, weekKey: string = isoWeekKey(new Date())): void {
+  toggleHabitDay(profileId: string, habitId: string, dayIndex: number, weekKey: string = isoWeekKey(new Date())): boolean {
     const habits = this.getHabits(profileId, weekKey);
     const habit = habits.find(h => h.id === habitId);
-    if (!habit) return;
+    if (!habit) return false;
 
     const days = [...(habit.daysCompleted ?? SEMANA_SIN_MARCAS())];
     while (days.length < 7) {
       days.push(false);
     }
     days[dayIndex] = !days[dayIndex];
-    this.saveHabit({ ...habit, daysCompleted: days, weekKey });
+    return this.saveHabit({ ...habit, daysCompleted: days, weekKey });
   },
 
   // Distractions
@@ -387,8 +401,8 @@ export const StorageService = {
     return getScopedData<string[]>(getScopedKey(profileId, 'distractions'), []);
   },
 
-  saveDistractions(profileId: string, items: string[]): void {
-    writeItem(getScopedKey(profileId, 'distractions'), JSON.stringify(items));
+  saveDistractions(profileId: string, items: string[]): boolean {
+    return writeItem(getScopedKey(profileId, 'distractions'), JSON.stringify(items));
   },
 
   // Moods
@@ -396,8 +410,8 @@ export const StorageService = {
     return getScopedList<MoodEntry>(getScopedKey(profileId, 'moods'));
   },
 
-  saveMood(mood: MoodEntry): void {
-    saveScopedItem(getScopedKey(mood.profileId, 'moods'), mood);
+  saveMood(mood: MoodEntry): boolean {
+    return saveScopedItem(getScopedKey(mood.profileId, 'moods'), mood);
   },
 
   getTodayMood(profileId: string, dateStr: string): string | undefined {
@@ -405,20 +419,20 @@ export const StorageService = {
     return data[dateStr];
   },
 
-  setTodayMood(profileId: string, dateStr: string, energy: string): void {
+  setTodayMood(profileId: string, dateStr: string, energy: string): boolean {
     const key = getScopedKey(profileId, 'daily_energy');
     const data = getScopedData<Record<string, string>>(key, {});
     data[dateStr] = energy;
-    writeItem(key, JSON.stringify(data));
+    return writeItem(key, JSON.stringify(data));
   },
 
   getTodayDisposition(profileId: string, dateStr: string): Disposition | undefined {
     return this.getMoods(profileId).find(m => m.date === dateStr)?.disposition;
   },
 
-  setTodayDisposition(profileId: string, dateStr: string, disposition: Disposition): void {
+  setTodayDisposition(profileId: string, dateStr: string, disposition: Disposition): boolean {
     const existing = this.getMoods(profileId).find(m => m.date === dateStr);
-    this.saveMood({ ...(existing ?? { id: `mood-${dateStr}`, profileId, date: dateStr }), disposition });
+    return this.saveMood({ ...(existing ?? { id: `mood-${dateStr}`, profileId, date: dateStr }), disposition });
   },
 
   /** Foco fijado del Dashboard: fecha local -> id de la tarea. */
@@ -426,12 +440,12 @@ export const StorageService = {
     return getScopedData<Record<string, string>>(getScopedKey(profileId, 'daily_focus'), {})[dateStr];
   },
 
-  setTodayFocus(profileId: string, dateStr: string, todoId: string | null): void {
+  setTodayFocus(profileId: string, dateStr: string, todoId: string | null): boolean {
     const key = getScopedKey(profileId, 'daily_focus');
     const data = getScopedData<Record<string, string>>(key, {});
     if (todoId) data[dateStr] = todoId;
     else delete data[dateStr];
-    writeItem(key, JSON.stringify(data));
+    return writeItem(key, JSON.stringify(data));
   },
 
   /** Un dominio del perfil tal como está guardado, sin normalizar (respaldos). */
@@ -440,150 +454,7 @@ export const StorageService = {
   },
 
   /** Reemplaza un dominio completo del perfil (restauración de respaldos). */
-  replaceDomain(profileId: string, domain: string, value: unknown): void {
-    writeItem(getScopedKey(profileId, domain), JSON.stringify(value));
-  },
-
-  seedInitialProfileData(profileId: string): void {
-    const areas = this.getAreas(profileId);
-    const estudiosArea = areas.find(a => a.name.toLowerCase().startsWith('estudio')) ?? areas[0];
-    const personalArea = areas.find(a => a.name.toLowerCase() === 'personal') ?? areas[0];
-    const universidadArea = areas.find(a => a.name.toLowerCase() === 'universidad') ?? areas[0];
-
-    const currentTodos = this.getTodos(profileId);
-    if (currentTodos.length === 0) {
-      const initialTodos: TodoItem[] = [
-        {
-          id: `todo-seed-1`,
-          profileId,
-          title: 'Preparación teórica licencia Clase B: Banco de preguntas Conaset',
-          areaId: estudiosArea.id,
-          category: estudiosArea.name,
-          priority: 'alta',
-          status: 'pendiente',
-          completed: false,
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: `todo-seed-2`,
-          profileId,
-          title: 'Simulacro de examen y práctica de manejo',
-          areaId: estudiosArea.id,
-          category: estudiosArea.name,
-          priority: 'media',
-          status: 'pendiente',
-          completed: false,
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: `todo-seed-3`,
-          profileId,
-          title: 'Escritura de bitácora semanal y proceso terapéutico',
-          areaId: personalArea.id,
-          category: personalArea.name,
-          priority: 'media',
-          status: 'pendiente',
-          completed: false,
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: `todo-seed-4`,
-          profileId,
-          title: 'Postulaciones semestre 2026-II: Entrega de portafolio y becas',
-          areaId: universidadArea.id,
-          category: universidadArea.name,
-          priority: 'alta',
-          status: 'pendiente',
-          completed: false,
-          createdAt: new Date().toISOString(),
-        },
-      ];
-      for (const t of initialTodos) {
-        this.saveTodo(t);
-      }
-    }
-
-    const currentLinks = this.getLinks(profileId);
-    if (currentLinks.length === 0) {
-      const initialLinks: LinkItem[] = [
-        {
-          id: `link-seed-1`,
-          profileId,
-          areaId: estudiosArea.id,
-          title: 'Simulador Oficial Conaset',
-          url: 'https://conaset.cl/simulador',
-          description: 'Práctica teórica y banco de preguntas de tránsito Clase B',
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: `link-seed-2`,
-          profileId,
-          areaId: universidadArea.id,
-          title: 'Portal de Postulaciones Semestre 2026-II',
-          url: 'https://universidad.edu/postulaciones',
-          description: 'Envío de portafolio, cartas de recomendación y becas',
-          createdAt: new Date().toISOString(),
-        },
-      ];
-      for (const l of initialLinks) {
-        this.saveLink(l);
-      }
-    }
-
-    const currentNotes = this.getNotes(profileId);
-    if (currentNotes.length === 0) {
-      const initialNote: Note = {
-        id: `note-seed-1`,
-        profileId,
-        areaId: personalArea.id,
-        title: 'Espacio de Bitácora y Proceso Terapéutico',
-        content: 'Espacio de introspección para el proceso terapéutico con escritura de bitácora y reflexiones extendidas sin límite de espacio.',
-        isReflection: true,
-        tags: ['terapia', 'introspección', 'personal'],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      this.saveNote(initialNote);
-    }
-
-    const currentHabits = this.getHabits(profileId);
-    if (currentHabits.length === 0) {
-      const initialHabits: HabitTrackerItem[] = [
-        {
-          id: `habit-seed-1`,
-          profileId,
-          name: 'Lectura diaria (20 min)',
-          category: estudiosArea.name,
-          daysCompleted: [true, true, false, true, false, false, false],
-        },
-        {
-          id: `habit-seed-2`,
-          profileId,
-          name: 'Práctica de enfoque / Pomodoro',
-          category: estudiosArea.name,
-          daysCompleted: [true, false, true, true, false, false, false],
-        },
-        {
-          id: `habit-seed-3`,
-          profileId,
-          name: 'Caminata y desconexión',
-          category: personalArea.name,
-          daysCompleted: [false, true, true, true, false, false, false],
-        },
-      ];
-      for (const h of initialHabits) {
-        this.saveHabit(h);
-      }
-    }
-
-    const currentDistractions = this.getDistractions(profileId);
-    if (currentDistractions.length === 0) {
-      const initialDistractions = [
-        'Teléfono en otra habitación durante bloques de enfoque',
-        'Cerrar pestañas secundarias y redes sociales',
-        'Silenciar notificaciones innecesarias',
-      ];
-      this.saveDistractions(profileId, initialDistractions);
-    }
+  replaceDomain(profileId: string, domain: string, value: unknown): boolean {
+    return writeItem(getScopedKey(profileId, domain), JSON.stringify(value));
   },
 };

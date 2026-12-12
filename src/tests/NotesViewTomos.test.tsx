@@ -172,5 +172,44 @@ describe('NotesView - Tomos y Carpetas', () => {
 
     expect(screen.queryByRole('option', { name: 'Apuntes reales' })).not.toBeInTheDocument();
   });
+
+  it('muestra contadores de pestañas acotados al tomo activo y permite desasignar carpeta a Sin carpeta', async () => {
+    const user = userEvent.setup();
+    StorageService.saveFolder({ id: 'f-real', profileId, name: 'Carpeta Curso', createdAt: '2026-11-01' });
+    StorageService.saveNote({
+      id: 'n-t1-carpeta',
+      profileId,
+      folderId: 'f-real',
+      title: 'Nota con carpeta',
+      content: 'Texto 1',
+      isReflection: true,
+      createdAt: '2026-11-01',
+      updatedAt: '2026-11-01',
+    });
+    StorageService.saveNote({
+      id: 'n-t2',
+      profileId,
+      folderId: 'tomo-02',
+      title: 'Idea en Tomo 2',
+      content: 'Texto 2',
+      isReflection: false,
+      createdAt: '2026-11-01',
+      updatedAt: '2026-11-01',
+    });
+
+    render(<NotesView profileId={profileId} />);
+
+    // En Tomo 01 solo hay 1 nota (reflexión), no las 2 del perfil completo
+    expect(screen.getByRole('button', { name: /todas \(1\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /reflexiones & diario \(1\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /notas rápidas \(0\)/i })).toBeInTheDocument();
+
+    // Editar nota con carpeta real y pasarla a "Sin carpeta"
+    await user.click(screen.getByRole('button', { name: /editar nota nota con carpeta/i }));
+    await user.selectOptions(screen.getByLabelText(/carpeta temática/i), '');
+    await user.click(screen.getByRole('button', { name: /guardar cambios|guardar nota/i }));
+
+    expect(StorageService.getNotes(profileId).find(n => n.id === 'n-t1-carpeta')?.folderId).toBeUndefined();
+  });
 });
 

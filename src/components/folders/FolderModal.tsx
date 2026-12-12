@@ -1,18 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import type { Folder } from '../../types';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import styles from './FolderModal.module.css';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 
 const DEFAULT_COLORS = ['#7b8c9e', '#5a826d', '#8e1ea2', '#e8a55a', '#9c4a3b', '#8e8b82'];
 
 interface FolderModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { name: string; color?: string }) => void;
+  onSave: (data: { name: string; color?: string }) => boolean | void;
   initialFolder?: Folder | null;
 }
 
-const FolderModalContent: React.FC<FolderModalProps> = ({
+const FolderModalContent: React.FC<Omit<FolderModalProps, 'isOpen'>> = ({
   onClose,
   onSave,
   initialFolder,
@@ -21,37 +22,25 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
   const [color, setColor] = useState(() => initialFolder?.color || DEFAULT_COLORS[0]);
 
   const dialogRef = useDialogFocus();
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  useEscapeKey(onClose);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onSave({
+    const ok = onSave({
       name: name.trim(),
       color,
     });
-    onClose();
+    if (ok !== false) onClose();
   };
 
   return (
-    <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}
-        onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="folder-modal-title"
@@ -77,6 +66,7 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
             />
           </div>
 
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de paleta de colores en modal sin bordes de fieldset */}
           <div className={styles.formGroup} role="group" aria-labelledby="folder-color-label">
             <span id="folder-color-label" className={styles.label}>Color identificador</span>
             <div className={styles.colorPickerRow}>
@@ -110,5 +100,5 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
 
 export const FolderModal: React.FC<FolderModalProps> = (props) => {
   if (!props.isOpen) return null;
-  return <FolderModalContent {...props} key={props.initialFolder?.id || 'new'} />;
+  return <FolderModalContent key={props.initialFolder?.id || 'new'} {...props} />;
 };

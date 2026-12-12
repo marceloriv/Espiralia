@@ -3,6 +3,7 @@ import styles from './LandingHeroCard.module.css';
 
 export const LandingHeroCard: React.FC = () => {
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Composición visual interactiva de tarjetas apiladas */
     <div
       className={styles.heroVignetteContainer}
       data-interactive-stack="true"

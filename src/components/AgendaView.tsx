@@ -14,7 +14,7 @@ import { Pencil, Repeat, Trash2, BookOpen, Download, Sun, Moon, CalendarMinus } 
 import { DISPOSITIONS, ENERGY_LEVELS, dispositionLabel, energyLabel } from '../utils/energyLevels';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { AgendaEvent, Disposition, Profile, ViewType } from '../types';
+import type { AgendaEvent, Disposition, Profile } from '../types';
 import { StorageService } from '../services/storage';
 import { IcsService } from '../services/icsService';
 import { downloadFile } from '../utils/downloadFile';
@@ -43,7 +43,6 @@ import styles from './AgendaView.module.css';
 interface AgendaViewProps {
   profileId?: string;
   profile?: Profile;
-  onNavigate?: (view: ViewType) => void;
 }
 
 const NARROW_QUERY = '(max-width: 767px)';
@@ -62,12 +61,12 @@ const MONTH_NAMES = [
 ];
 
 // La key fuerza un remontaje limpio al cambiar de perfil: sin estado ni calendario residual.
-export const AgendaView: React.FC<AgendaViewProps> = ({ profileId: propProfileId, profile, onNavigate }) => {
+export const AgendaView: React.FC<AgendaViewProps> = ({ profileId: propProfileId, profile }) => {
   const resolvedProfileId = profile?.id ?? propProfileId ?? '';
-  return <AgendaBoard key={resolvedProfileId} profileId={resolvedProfileId} profile={profile} onNavigate={onNavigate} />;
+  return <AgendaBoard key={resolvedProfileId} profileId={resolvedProfileId} />;
 };
 
-const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
+const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   const hoy = useHoy();
   const activeProfileId = profileId || 'default';
   const calendarRef = useRef<CalendarRef>(null);
@@ -84,15 +83,21 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
   const todayStr = toLocalDateStr(hoy);
   const [energyLevel, setEnergyLevel] = useState(() => StorageService.getTodayMood(activeProfileId, todayStr) ?? '');
   const [disposition, setDisposition] = useState(() => StorageService.getTodayDisposition(activeProfileId, todayStr));
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setEnergyLevel(StorageService.getTodayMood(activeProfileId, todayStr) ?? '');
+    setDisposition(StorageService.getTodayDisposition(activeProfileId, todayStr));
+  }
 
   const handleSelectEnergy = (value: string) => {
+    if (StorageService.setTodayMood(activeProfileId, todayStr, value) === false) return;
     setEnergyLevel(value);
-    StorageService.setTodayMood(activeProfileId, todayStr, value);
   };
 
   const handleSelectDisposition = (value: Disposition) => {
+    if (StorageService.setTodayDisposition(activeProfileId, todayStr, value) === false) return;
     setDisposition(value);
-    StorageService.setTodayDisposition(activeProfileId, todayStr, value);
   };
 
   const reload = () => setEvents(StorageService.getEvents(activeProfileId));
@@ -115,7 +120,12 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
   const selectDay = (date: string, patch: Partial<EventFormState> = {}) => {
     setSelectedDate(date);
     setGotoValue(date);
-    setForm(f => (f.editingId ? f : { ...f, date, ...patch }));
+    setForm(f => {
+      if (!f.editingId) return { ...f, date, ...patch };
+      if (!f.soloDia) return f;
+      const serie = events.find(e => e.id === f.editingId);
+      return { ...f, soloDia: serie && occursOn(serie, date) ? date : undefined };
+    });
   };
 
   const handleDateClick = (info: DateClickInfo) => {
@@ -177,7 +187,7 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
     }, 'Quitar');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (form.editingId && form.soloDia) {
       const serie = events.find(ev => ev.id === form.editingId);
@@ -255,6 +265,7 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
 
         {/* Controles de Calendario y Categorías */}
         <div className={styles.ribbonRight}>
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Barra segmentada de botones de filtro sin bordes de fieldset */}
           <div className={styles.filterGroup} role="group" aria-label="Filtrar por categoría">
             {FILTERS.map(f => (
               <button
@@ -294,7 +305,8 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
               <span className={styles.sheetTitle}>Almanaque de Mesa</span>
             </div>
 
-            <div className={styles.toolbarLegend} role="group" aria-label="Colores por categoría">
+            {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Leyenda visual de categorías sin controles de formulario */}
+        <div className={styles.toolbarLegend} role="group" aria-label="Colores por categoría">
               {CATEGORIES.map(c => (
                 <span key={c} className={styles.legendItem}>
                   <span className={styles.legendDot} style={{ backgroundColor: CATEGORY_COLORS[c].color }} aria-hidden="true" />
@@ -442,7 +454,11 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
             update={update}
             onSubmit={handleSubmit}
             onCancel={() => resetForm(selectedDate)}
-            selectedDate={selectedDate}
+            selectedDate={
+              !form.editingId || events.some(e => e.id === form.editingId && occursOn(e, selectedDate))
+                ? selectedDate
+                : undefined
+            }
           />
 
           {/* 3.4 Tracker de Energía y Ánimo (Energy & Mood Rhythm Tracker) */}
@@ -463,7 +479,8 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
                 <span className={styles.vitalLabel}>NIVEL DE ENERGÍA VITAL</span>
                 <span className={styles.vitalStatus}>{energyLabel(energyLevel)}</span>
               </div>
-              <div className={styles.energyButtonsGrid} role="group" aria-label="Nivel de energía">
+              {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Grupo de botones de energía sin semántica de fieldset */}
+          <div className={styles.energyButtonsGrid} role="group" aria-label="Nivel de energía">
                 {ENERGY_LEVELS.map(({ value, label, icon: Icon }) => (
                   <button
                     key={value}
@@ -486,7 +503,8 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
                 <span className={styles.vitalLabel}>DISPOSICIÓN EMOCIONAL</span>
                 <span className={styles.moodStatusText}>{dispositionLabel(disposition)}</span>
               </div>
-              <div className={styles.moodButtonsGrid} role="group" aria-label="Disposición emocional">
+              {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Grupo de botones de disposición emocional sin semántica de fieldset */}
+          <div className={styles.moodButtonsGrid} role="group" aria-label="Disposición emocional">
                 {DISPOSITIONS.map(({ value, label, icon: Icon }) => (
                   <button
                     key={value}

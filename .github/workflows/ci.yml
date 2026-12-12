@@ -59,12 +59,16 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Ejecutar ESLint
-        run: pnpm exec eslint .
-
-      # Con las reglas de React: pureza del render y setState dentro de efectos, que ESLint no revisa.
+      # Orden fail-fast (de más rápido a más lento): oxlint -> Stylelint -> ESLint.
+      # Oxlint revisa pureza del render y setState dentro de efectos, que ESLint no cubre.
       - name: Ejecutar oxlint
         run: pnpm exec oxlint
+
+      - name: Ejecutar Stylelint
+        run: pnpm exec stylelint "src/**/*.css"
+
+      - name: Ejecutar ESLint
+        run: pnpm exec eslint .
 
   tipos:
     name: Tipos
@@ -144,6 +148,38 @@ jobs:
           name: cobertura
           path: coverage/lcov.info
           retention-days: 7
+
+  sonarqube:
+    name: SonarQube
+    needs: [pruebas]
+    # Check independiente del agregador "CI" para poder activarlo en Branch Protection tras cargar SONAR_TOKEN
+    # y fijar la variable SONAR_ENABLED=true. Omitido en forks donde no existen secretos.
+    if: >-
+      github.event_name != 'schedule' &&
+      vars.SONAR_ENABLED == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Descargar reporte de cobertura
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cobertura
+          path: coverage
+
+      - name: Analizar en SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'espiralia' }}
 
   build:
     name: Build

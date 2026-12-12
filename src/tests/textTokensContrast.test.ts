@@ -135,9 +135,11 @@ describe('Tokens de texto con contraste AA', () => {
   it('ningún módulo CSS usa tokens decorativos como color de texto', () => {
     const componentsDir = path.resolve('src/components');
     const walk = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap(e =>
-        e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.module.css') ? [path.join(dir, e.name)] : [],
-      );
+      readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) return walk(full);
+        return e.name.endsWith('.module.css') ? [full] : [];
+      });
     // Auditoría 002, hallazgo 23: --color-error (4.01:1 sobre las tarjetas) es para fondos y bordes; el texto rojo usa --color-text-error.
     // Hallazgo 24: --color-hairline es para divisores; un separador «•» escrito como texto quedaba en 1.2:1.
     const decorative = /(^|[;{\s])color:\s*var\(--color-(muted-soft|accent-teal|success|accent-amber|primary-active|tertiary|secondary|error|hairline)\b/m;
@@ -209,9 +211,11 @@ describe('Borde de controles y margen del texto secundario', () => {
   it('ningún botón, campo ni selector dibuja su borde con --color-hairline (queda para divisores)', () => {
     const componentsDir = path.resolve('src/components');
     const walk = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap(e =>
-        e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.module.css') && !/landing|LandingView/i.test(e.name) ? [path.join(dir, e.name)] : [],
-      );
+      readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) return walk(full);
+        return e.name.endsWith('.module.css') && !/landing|LandingView/i.test(e.name) ? [full] : [];
+      });
     const control = /btn|button|input|select|field|textarea|search|quick|energy|toggle|trigger|opt|tab|switch|mood|scale|picker|date/i;
     // No son controles: contenedores, divisores y etiquetas de solo lectura.
     const noControl = /moodTrackerCard|docFormatPill|priorityPill|statusPill|dayChip|repeatFieldset|ledgerTableWrapper|distractionBox|moodCard|energyMeterBox|\.actions\b|searchHeader|localDbBadge|searchShortcut|monogram|moreMenu\b|priorityCheckbox|moodSelector|folderTabCount|folderTabTop|chip\b|[Bb]adge/;
@@ -240,7 +244,7 @@ describe('Tema oscuro (DESIGN.md §7.4)', () => {
   const inicioSistema = tokensCss.indexOf('@media (prefers-color-scheme: dark)');
   const manual = tokensCss.slice(inicioManual, inicioSistema);
   const sistema = tokensCss.slice(inicioSistema, tokensCss.indexOf('*, *::before, *::after {'));
-  const declaraciones = (bloque: string) => [...bloque.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => `${m[1]}: ${m[2].trim()}`).sort();
+  const declaraciones = (bloque: string) => [...bloque.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => `${m[1]}: ${m[2].trim()}`).sort((a, b) => a.localeCompare(b));
   const oscuro = (name: string): string => {
     const m = manual.match(new RegExp(String.raw`--${name}:\s*(#[0-9a-fA-F]{6})`));
     if (!m) throw new Error(`token oscuro --${name} no encontrado`);
@@ -316,7 +320,14 @@ describe('Tema oscuro (DESIGN.md §7.4)', () => {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
     const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
     const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-    const h = d === 0 ? 0 : (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    let h = 0;
+    if (d !== 0) {
+      let sector: number;
+      if (max === r) sector = ((g - b) / d + 6) % 6;
+      else if (max === g) sector = (b - r) / d + 2;
+      else sector = (r - g) / d + 4;
+      h = sector * 60;
+    }
     return { h, s, l };
   };
   it.each(['pizarra', 'salvia', 'terracota', 'ambar', 'rosa', 'turquesa'])(

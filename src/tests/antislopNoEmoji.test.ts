@@ -10,7 +10,8 @@ const COMPONENTS_DIR = path.resolve('src/components');
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const full = path.join(dir, e.name);
-    return e.isDirectory() ? walk(full) : e.name.endsWith('.tsx') ? [full] : [];
+    if (e.isDirectory()) return walk(full);
+    return e.name.endsWith('.tsx') ? [full] : [];
   });
 
 const visible = (file: string): string =>

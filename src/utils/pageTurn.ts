@@ -14,6 +14,7 @@ export function turnPage(update: () => void): void {
     return;
   }
   document.startViewTransition(() => {
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- Requerido por View Transitions API para capturar el nuevo DOM dentro del callback.
     flushSync(() => {
       startTransition(update);
     });

@@ -120,7 +120,9 @@
   padding: 0 10px;
   cursor: pointer;
   user-select: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.15);
   display: flex;
   align-items: center;
@@ -275,7 +277,9 @@
   font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   min-height: var(--tap-min);
 }
 
@@ -444,7 +448,9 @@
   border-radius: var(--radius-md, 8px);
   padding: 10px 14px;
   box-sizing: border-box;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .pliegoTitleInput:focus {
@@ -466,7 +472,9 @@
   padding: 14px 16px;
   resize: vertical;
   box-sizing: border-box;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .pliegoContentTextarea:focus {
@@ -671,6 +679,7 @@
   flex-direction: column;
   gap: 14px;
   box-shadow: 0 1px 3px rgba(20, 20, 19, 0.03);
+  background-image: var(--superficie-salvia);
 }
 
 .moodHeader {
@@ -727,7 +736,9 @@
   background-color: var(--color-background);
   border: 1px solid var(--color-border-control);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   font-size: 0.85rem;
 }
 
@@ -803,7 +814,9 @@
   font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .btnEditPliego:hover {
@@ -822,7 +835,9 @@
   font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .btnSavePliego:hover {
@@ -866,7 +881,9 @@
   font-family: var(--font-family-2);
   font-size: var(--text-caption);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .tabBtn:hover {
@@ -915,6 +932,7 @@
   border-radius: var(--radius-xl);
   border: 1px dashed var(--color-hairline);
   gap: 8px;
+  background-image: var(--superficie-ambar);
 }
 
 .emptyTitle {
@@ -962,7 +980,9 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .card:hover {
@@ -1020,6 +1040,7 @@
   white-space: pre-wrap;
   display: -webkit-box;
   -webkit-line-clamp: 4;
+  line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -1066,7 +1087,9 @@
   color: var(--color-muted);
   cursor: pointer;
   border-radius: 4px;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .iconBtn:hover {
@@ -1076,10 +1099,20 @@
 
 /* Degradados por tinte (mock aprobado el 2026-10-25): la energía es el cierre del día (salvia)
    y el vacío de notas cede el ámbar de Notas. */
-.moodTrackerCard {
-  background-image: var(--superficie-salvia);
-}
 
-.emptyState {
-  background-image: var(--superficie-ambar);
+@media (prefers-reduced-motion: reduce) {
+  .binderSpineBtn,
+  .flatFolderTab,
+  .btnAddNoteHeader,
+  .pliegoTitleInput,
+  .pliegoContentTextarea,
+  .stickyPostItCard,
+  .scaleBtn,
+  .btnEditPliego,
+  .btnSavePliego,
+  .tabBtn,
+  .card,
+  .iconBtn {
+    transition: none;
+  }
 }

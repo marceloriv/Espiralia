@@ -479,5 +479,24 @@ describe('TodoView', () => {
       expect(stamp).toHaveAttribute('aria-hidden', 'true');
       expect(stamp).toHaveTextContent('HECHO');
     });
+
+    it('conserva el borrador y no muestra éxito si localStorage falla por cuota al crear tarea', async () => {
+      const user = userEvent.setup();
+      render(<TodoView profileId={profileId} />);
+      const successSpy = vi.spyOn(sileo, 'success');
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+
+      try {
+        const input = screen.getByPlaceholderText(/¿qué tienes pendiente\?/i);
+        await user.type(input, 'Tarea sin espacio{enter}');
+
+        expect(successSpy).not.toHaveBeenCalled();
+        expect(input).toHaveValue('Tarea sin espacio');
+      } finally {
+        setItemSpy.mockRestore();
+      }
+    });
   });
 });

@@ -1,11 +1,50 @@
 import type { Profile } from '../types';
+import { toLocalDateStr } from '../utils/localDate';
 import { StorageService } from './storage';
 import type { ProfileBackup } from './vaultCrypto';
+
+/** Normaliza un enlace web de usuario a http(s)://... o devuelve null si está vacío o usa otro esquema (javascript:, data:, etc.). */
+export function normalizeWebUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^[a-z0-9.-]+:\d+([/?#]|$)/i.test(trimmed)) {
+    return null;
+  }
+  return `https://${trimmed}`;
+}
+
+const REQUIRED_BACKUP_ARRAYS = ['events', 'planner', 'goals', 'todos', 'areas', 'notes', 'folders', 'links'] as const;
+const OPTIONAL_BACKUP_ARRAYS = ['files', 'habits', 'distractions', 'moods'] as const;
+const OPTIONAL_BACKUP_MAPS = ['dailyEnergy', 'dailyFocus'] as const;
+
+const isValidBackupProfile = (profile: unknown): boolean => {
+  if (!profile || typeof profile !== 'object') return false;
+  const candidate = profile as Record<string, unknown>;
+  return typeof candidate.id === 'string' && typeof candidate.name === 'string';
+};
+
+const hasRequiredBackupArrays = (candidate: Record<string, unknown>): boolean =>
+  REQUIRED_BACKUP_ARRAYS.every(key => Array.isArray(candidate[key]));
+
+const hasValidBackupLinks = (links: unknown[]): boolean =>
+  links.every(item => {
+    if (!item || typeof item !== 'object') return false;
+    const url = (item as Record<string, unknown>).url;
+    return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+  });
+
+const isOptionalRecord = (value: unknown): boolean =>
+  value === undefined || (typeof value === 'object' && value !== null && !Array.isArray(value));
+
+const hasValidOptionalBackupFields = (candidate: Record<string, unknown>): boolean =>
+  OPTIONAL_BACKUP_ARRAYS.every(key => candidate[key] === undefined || Array.isArray(candidate[key])) &&
+  OPTIONAL_BACKUP_MAPS.every(key => isOptionalRecord(candidate[key]));
 
 export class VaultService {
   /** Nombre del archivo de respaldo: `espiralia-<nombre>-<fecha>.<ext>`; la bóveda del cuaderno importa el mismo formato. */
   public static backupFilename(profileName: string, ext: 'json' | 'vault'): string {
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = toLocalDateStr(new Date());
     const safeName = profileName.toLowerCase().replace(/[^a-z0-9]/g, '-');
     return `espiralia-${safeName}-${dateStr}.${ext}`;
   }
@@ -62,31 +101,11 @@ export class VaultService {
     if (!data || typeof data !== 'object') return false;
     const candidate = data as Record<string, unknown>;
 
-    if (candidate.version !== 1) return false;
-    if (typeof candidate.createdAt !== 'string') return false;
-
-    if (!candidate.profile || typeof candidate.profile !== 'object') return false;
-    const profile = candidate.profile as Record<string, unknown>;
-    if (typeof profile.id !== 'string' || typeof profile.name !== 'string') return false;
-
-    if (!Array.isArray(candidate.events)) return false;
-    if (!Array.isArray(candidate.planner)) return false;
-    if (!Array.isArray(candidate.goals)) return false;
-    if (!Array.isArray(candidate.todos)) return false;
-    if (!Array.isArray(candidate.areas)) return false;
-    if (!Array.isArray(candidate.notes)) return false;
-    if (!Array.isArray(candidate.folders)) return false;
-    if (!Array.isArray(candidate.links)) return false;
-    if (candidate.files !== undefined && !Array.isArray(candidate.files)) return false;
-    for (const lista of ['habits', 'distractions', 'moods']) {
-      if (candidate[lista] !== undefined && !Array.isArray(candidate[lista])) return false;
-    }
-    for (const mapa of ['dailyEnergy', 'dailyFocus']) {
-      const valor = candidate[mapa];
-      if (valor !== undefined && (typeof valor !== 'object' || valor === null || Array.isArray(valor))) return false;
-    }
-
-    return true;
+    if (candidate.version !== 1 || typeof candidate.createdAt !== 'string') return false;
+    if (!isValidBackupProfile(candidate.profile)) return false;
+    if (!hasRequiredBackupArrays(candidate)) return false;
+    if (!hasValidBackupLinks(candidate.links as unknown[])) return false;
+    return hasValidOptionalBackupFields(candidate);
   }
 
   /**
@@ -114,7 +133,9 @@ export class VaultService {
       createdAt: mode === 'new_profile' ? new Date().toISOString() : backup.profile.createdAt,
     };
 
-    StorageService.saveProfile(restoredProfile);
+    if (StorageService.saveProfile(restoredProfile) === false) {
+      throw new Error('No se pudo restaurar el respaldo: almacenamiento local lleno');
+    }
 
     // Cada colección del respaldo reemplaza la del perfil destino. Las que un respaldo antiguo no trae no se tocan.
     const conPerfil = <T extends { profileId: string }>(items: T[]): T[] =>
@@ -135,7 +156,9 @@ export class VaultService {
     if (backup.dailyEnergy) dominios.push(['daily_energy', backup.dailyEnergy]);
     if (backup.dailyFocus) dominios.push(['daily_focus', backup.dailyFocus]);
     for (const [dominio, valor] of dominios) {
-      StorageService.replaceDomain(destProfileId, dominio, valor);
+      if (StorageService.replaceDomain(destProfileId, dominio, valor) === false) {
+        throw new Error('No se pudo restaurar el respaldo: almacenamiento local lleno');
+      }
     }
 
     return {

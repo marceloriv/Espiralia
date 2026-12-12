@@ -2,7 +2,7 @@ import React from 'react';
 import { Calendar, Check, CheckCircle2, Clock, FolderPlus, Pencil, Star, Trash2, X } from 'lucide-react';
 import type { AgendaEvent, Area, Priority, TodoItem } from '../../types';
 import { ENERGY_LEVELS, energyLabel } from '../../utils/energyLevels';
-import { focusOnMount } from '../../utils/useDialogFocus';
+import { focusOnMount, useDialogFocus } from '../../utils/useDialogFocus';
 import { dueLabel } from '../dashboard/dashboardData';
 import { Papel } from '../common/Papel';
 import { TINTE_DE_MODULO } from '../common/tintes';
@@ -167,7 +167,7 @@ export const TodoAreaTabs: React.FC<TodoAreaTabsProps> = ({
           )}
         </div>
 
-        <div className={styles.filterBar} role="region" aria-label="Filtro de estados">
+        <section className={styles.filterBar} aria-label="Filtro de estados">
           <span className={styles.filterLabel}>Filtrar:</span>
           {filterButtons.map(({ id, label, count }) => (
             <button
@@ -181,7 +181,7 @@ export const TodoAreaTabs: React.FC<TodoAreaTabsProps> = ({
               <span className={styles.filterBadge}>{count}</span>
             </button>
           ))}
-        </div>
+        </section>
       </div>
     </section>
   );
@@ -474,7 +474,10 @@ export const TodoSidebar: React.FC<TodoSidebarProps> = ({
               const cat = event.category || 'personal';
               const categoryLabel = cat.charAt(0).toUpperCase() + cat.slice(1);
               const colors = getEventCategoryColors(cat);
-              const timeMeta = `${event.startTime ? `${event.startTime}${event.endTime ? ` - ${event.endTime}` : ''} hrs` : 'Todo el día'}${event.notes ? ` · ${event.notes}` : ''}`;
+              const endPart = event.endTime ? ` - ${event.endTime}` : '';
+              const timePart = event.startTime ? `${event.startTime}${endPart} hrs` : 'Todo el día';
+              const notesPart = event.notes ? ` · ${event.notes}` : '';
+              const timeMeta = `${timePart}${notesPart}`;
 
               return (
                 <div key={event.id} className={styles.eventItem} style={{ borderLeftColor: colors.border }}>
@@ -544,7 +547,7 @@ interface TodoAreaModalProps {
   onChangeName: (value: string) => void;
   onChangeColor: (color: string) => void;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onDelete: () => void;
 }
 
@@ -560,8 +563,12 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
   onClose,
   onSubmit,
   onDelete,
-}) => (
+}) => {
+  const dialogRef = useDialogFocus();
+  return (
+  /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
   <div
+    ref={dialogRef}
     className={styles.modalOverlay}
     role="dialog"
     aria-modal="true"
@@ -595,6 +602,7 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
           autoFocus
         />
 
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de paleta de colores en modal sin bordes de fieldset */}
         <div role="group" aria-labelledby="todo-color-label">
           <span id="todo-color-label" className={styles.formLabel}>Color identificador</span>
           <div className={styles.colorPalette}>
@@ -647,4 +655,5 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
       </form>
     </div>
   </div>
-);
+  );
+};

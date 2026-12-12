@@ -62,6 +62,7 @@ export function switchTheme(next: Theme, origin: { x: number; y: number }, onApp
 
   const root = document.documentElement;
   root.setAttribute('data-theme-switching', '');
+  // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- Requerido por View Transitions API para fijar el tema en el snapshot del DOM.
   const transition = document.startViewTransition(() => flushSync(apply));
   const radio = Math.hypot(Math.max(origin.x, window.innerWidth - origin.x), Math.max(origin.y, window.innerHeight - origin.y));
 

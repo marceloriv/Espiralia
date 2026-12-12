@@ -51,6 +51,32 @@ export const eventFormFromEvent = (ev: AgendaEvent): EventFormState => ({
   until: ev.recurrence?.until ?? '',
 });
 
+const validateEventTime = (form: EventFormState): string | null => {
+  if (form.allDay) return null;
+  if (!TIME_RE.test(form.startTime) || !TIME_RE.test(form.endTime)) {
+    return 'Las horas deben tener formato HH:mm';
+  }
+  if (form.endTime <= form.startTime) {
+    return 'La hora de término debe ser posterior a la de inicio';
+  }
+  return null;
+};
+
+const buildEventRecurrence = (form: EventFormState): { ok: true; recurrence?: EventRecurrence } | { ok: false; error: string } => {
+  if (!form.repeatWeekly) return { ok: true };
+  if (form.daysOfWeek.length === 0) return { ok: false, error: 'Elige al menos un día para repetir' };
+  if (form.until && (!DATE_RE.test(form.until) || form.until < form.date)) {
+    return { ok: false, error: 'La fecha de término de la repetición no puede ser anterior al inicio' };
+  }
+  return {
+    ok: true,
+    recurrence: {
+      daysOfWeek: [...form.daysOfWeek].sort((a, b) => a - b),
+      ...(form.until ? { until: form.until } : {}),
+    },
+  };
+};
+
 /** Valida el formulario (frontera de input del usuario) y arma el AgendaEvent a guardar. */
 export const validateEventForm = (
   form: EventFormState,
@@ -63,26 +89,12 @@ export const validateEventForm = (
     return { ok: false, error: `El título no puede superar ${MAX_TITLE_LENGTH} caracteres` };
   }
   if (!DATE_RE.test(form.date)) return { ok: false, error: 'La fecha no es válida' };
-  if (!form.allDay) {
-    if (!TIME_RE.test(form.startTime) || !TIME_RE.test(form.endTime)) {
-      return { ok: false, error: 'Las horas deben tener formato HH:mm' };
-    }
-    if (form.endTime <= form.startTime) {
-      return { ok: false, error: 'La hora de término debe ser posterior a la de inicio' };
-    }
-  }
 
-  let recurrence: EventRecurrence | undefined;
-  if (form.repeatWeekly) {
-    if (form.daysOfWeek.length === 0) return { ok: false, error: 'Elige al menos un día para repetir' };
-    if (form.until && (!DATE_RE.test(form.until) || form.until < form.date)) {
-      return { ok: false, error: 'La fecha de término de la repetición no puede ser anterior al inicio' };
-    }
-    recurrence = {
-      daysOfWeek: [...form.daysOfWeek].sort((a, b) => a - b),
-      ...(form.until ? { until: form.until } : {}),
-    };
-  }
+  const timeError = validateEventTime(form);
+  if (timeError) return { ok: false, error: timeError };
+
+  const recurrenceResult = buildEventRecurrence(form);
+  if (!recurrenceResult.ok) return recurrenceResult;
 
   const event: AgendaEvent = { id: form.editingId ?? newId(), profileId, title, date: form.date, category: form.category };
   if (!form.allDay) {
@@ -90,6 +102,6 @@ export const validateEventForm = (
     event.endTime = form.endTime;
   }
   if (form.notes) event.notes = form.notes;
-  if (recurrence) event.recurrence = recurrence;
+  if (recurrenceResult.recurrence) event.recurrence = recurrenceResult.recurrence;
   return { ok: true, event };
 };

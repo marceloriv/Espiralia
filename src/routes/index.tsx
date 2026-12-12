@@ -36,7 +36,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   const handleProfileSelected = (profile: Profile) => {
     reiniciarArranque();
     onSelectProfile(profile);
-    navigate('/dashboard');
+    void navigate('/dashboard');
   };
 
   return (
@@ -47,8 +47,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         element={
           <Suspense fallback={<RouteLoadingFallback />}>
             <LandingView
-              onNavigateLogin={() => navigate('/login')}
-              onNavigateDashboard={() => navigate('/dashboard')}
+              onNavigateLogin={() => { void navigate('/login'); }}
+              onNavigateDashboard={() => { void navigate('/dashboard'); }}
               hasActiveProfile={Boolean(activeProfile)}
             />
           </Suspense>
@@ -60,7 +60,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           <Suspense fallback={<RouteLoadingFallback />}>
             <ProfileGateView
               onSelectProfile={handleProfileSelected}
-              onNavigateLanding={() => navigate('/inicio')}
+              onNavigateLanding={() => { void navigate('/inicio'); }}
             />
           </Suspense>
         }
@@ -75,8 +75,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           ) : (
             <Suspense fallback={<RouteLoadingFallback />}>
               <LandingView
-                onNavigateLogin={() => navigate('/login')}
-                onNavigateDashboard={() => navigate('/dashboard')}
+                onNavigateLogin={() => { void navigate('/login'); }}
+                onNavigateDashboard={() => { void navigate('/dashboard'); }}
                 hasActiveProfile={false}
               />
             </Suspense>
@@ -101,7 +101,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Suspense fallback={<RouteLoadingFallback />}>
                 <DashboardView
                   profile={activeProfile}
-                  onNavigate={view => turnPage(() => navigate(`/${view}`))}
+                  onNavigate={view => turnPage(() => { void navigate(`/${view}`); })}
                 />
               </Suspense>
             ) : null
@@ -134,7 +134,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Suspense fallback={<RouteLoadingFallback />}>
                 <TodoView
                   profileId={activeProfile.id}
-                  onNavigate={view => turnPage(() => navigate(`/${view}`))}
+                  onNavigate={view => turnPage(() => { void navigate(`/${view}`); })}
                 />
               </Suspense>
             ) : null
@@ -179,7 +179,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           <Suspense fallback={<RouteLoadingFallback />}>
             <NotFoundView
               hasActiveProfile={Boolean(activeProfile)}
-              onNavigateHome={() => turnPage(() => navigate(activeProfile ? '/dashboard' : '/inicio'))}
+              onNavigateHome={() => turnPage(() => { void navigate(activeProfile ? '/dashboard' : '/inicio'); })}
             />
           </Suspense>
         }

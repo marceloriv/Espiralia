@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import type { DayOfWeek, TimeSlot, Priority, PlannerBlock } from '../../types';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import styles from './PlannerBlockModal.module.css';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 
 interface PlannerBlockModalProps {
   isOpen: boolean;
@@ -16,10 +17,10 @@ interface PlannerBlockModalProps {
     priority: Priority;
     time?: string;
     notes?: string;
-  }) => void;
+  }) => boolean | void;
 }
 
-const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
+const PlannerBlockModalContent: React.FC<Omit<PlannerBlockModalProps, 'isOpen'>> = ({
   initialDay,
   initialBlock,
   onClose,
@@ -36,26 +37,13 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
   const [notes, setNotes] = useState(initialBlock?.notes ?? '');
 
   const dialogRef = useDialogFocus();
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  useEscapeKey(onClose);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    onSave({
+    const ok = onSave({
       title: title.trim(),
       dayOfWeek: dayOfWeek === 'none' ? undefined : (Number(dayOfWeek) as DayOfWeek),
       timeSlot,
@@ -64,10 +52,11 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
       notes: notes.trim() || undefined,
     });
 
-    onClose();
+    if (ok !== false) onClose();
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
     <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-block-title">
       <div className={styles.modalBox}>
         <h3 id="modal-block-title" className={styles.modalTitle}>
@@ -180,5 +169,5 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
 export const PlannerBlockModal: React.FC<PlannerBlockModalProps> = (props) => {
   if (!props.isOpen) return null;
   const key = props.initialBlock?.id ?? (props.initialDay !== undefined ? String(props.initialDay) : 'none');
-  return <PlannerBlockModalContent {...props} key={key} />;
+  return <PlannerBlockModalContent key={key} {...props} />;
 };

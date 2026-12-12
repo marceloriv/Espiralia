@@ -60,3 +60,9 @@
 .btnSave {
   composes: btnPrimario from '../common/Dialogo.module.css';
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .colorOption {
+    transition: none;
+  }
+}

@@ -159,6 +159,25 @@ Cuerpo de la nota existente.
         },
       ]);
     });
+
+    it('conserva el resto de la nota cuando una etiqueta [caja:, [hito: o [callout: queda sin cerrar', () => {
+      const content = [
+        '[caja: Idea a medio escribir',
+        '',
+        '§ 1. Desarrollo posterior',
+        'Este párrafo importante no debe perderse.',
+        '',
+        '[hito: Meta cerrada | Detalle intacto]',
+      ].join('\n');
+
+      const blocks = parseBujoContent(content);
+      expect(blocks).toEqual([
+        { type: 'paragraph', text: '[caja: Idea a medio escribir' },
+        { type: 'heading', symbol: '§ 1.', title: 'Desarrollo posterior' },
+        { type: 'paragraph', text: 'Este párrafo importante no debe perderse.' },
+        { type: 'callout', icon: '🎯', title: 'Meta cerrada', text: 'Detalle intacto' },
+      ]);
+    });
   });
 
   describe('getCategoryRibbonColor', () => {

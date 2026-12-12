@@ -50,10 +50,9 @@ describe('validateEventForm', () => {
   it('ignora y no guarda horas en eventos de todo el día', () => {
     const r = validateEventForm(form({ allDay: true, startTime: 'xx', endTime: 'yy' }), 'p-1', newId);
     expect(r.ok).toBe(true);
-    if (r.ok) {
-      expect(r.event).not.toHaveProperty('startTime');
-      expect(r.event).not.toHaveProperty('endTime');
-    }
+    const event = r.ok ? r.event : undefined;
+    expect(event).not.toHaveProperty('startTime');
+    expect(event).not.toHaveProperty('endTime');
   });
 
   it('rechaza fecha vacía', () => {

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 import { Lock, Shield, ShieldAlert, ShieldCheck, Trash2, Unlock, X } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Profile } from '../../types';
@@ -15,8 +16,7 @@ export interface ProfileSettingsModalProps {
   onProfileDeleted?: () => void;
 }
 
-export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
-  isOpen,
+const ProfileSettingsModalContent: React.FC<Omit<ProfileSettingsModalProps, 'isOpen'>> = ({
   onClose,
   profile,
   onProfileUpdated,
@@ -33,28 +33,10 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   const [newName, setNewName] = useState(profile.name);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const dialogRef = useDialogFocus(isOpen);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  const dialogRef = useDialogFocus();
+  useEscapeKey(onClose);
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const handleRename = (e: React.FormEvent) => {
+  const handleRename = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const res = renameProfile(profile, newName);
     if (!res.success || !res.updated) {
@@ -65,7 +47,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
     onProfileUpdated(res.updated);
   };
 
-  const handleSetOrChangePin = async (e: React.FormEvent) => {
+  const handleSetOrChangePin = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!PIN_PATTERN.test(newPin)) {
       sileo.error({ title: 'El PIN debe tener entre 4 y 6 dígitos numéricos' });
@@ -99,7 +81,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
       });
   };
 
-  const handleRemovePin = async (e: React.FormEvent) => {
+  const handleRemovePin = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!removeCurrentPin) {
       sileo.error({ title: 'Ingresa tu PIN actual para confirmar' });
@@ -126,7 +108,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
       });
   };
 
-  const handleDeleteProfile = (e: React.FormEvent) => {
+  const handleDeleteProfile = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (confirmName.trim() !== profile.name) return;
 
@@ -150,9 +132,12 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div className={styles.backdrop} role="presentation" onClick={e => e.target === e.currentTarget && onClose()}>
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Contenedor interactivo de modal: role="presentation" evita rol interactivo en el wrapper */}
       <div className={styles.modalWrap} role="presentation" onClick={e => e.target === e.currentTarget && onClose()}>
         <div className={styles.washiTape} aria-hidden="true" />
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
         <div
           ref={dialogRef}
           className={styles.modal}
@@ -383,4 +368,9 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
     </div>
   </div>
 );
+};
+
+export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = (props) => {
+  if (!props.isOpen) return null;
+  return <ProfileSettingsModalContent key={`${props.profile.id}:${props.profile.name}`} {...props} />;
 };

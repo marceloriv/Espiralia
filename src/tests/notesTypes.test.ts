@@ -41,9 +41,8 @@ describe('Notes, Folders and Links Types', () => {
   });
 
   it('amplía ViewType para incluir notes y folders', () => {
-    const v1: ViewType = 'notes';
-    const v2: ViewType = 'folders';
-    expect(v1).toBe('notes');
-    expect(v2).toBe('folders');
+    const views: ViewType[] = ['notes', 'folders'];
+    expect(views).toContain('notes');
+    expect(views).toContain('folders');
   });
 });

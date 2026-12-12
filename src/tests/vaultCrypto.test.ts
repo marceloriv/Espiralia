@@ -43,6 +43,6 @@ describe('Vault Crypto (AES-GCM & PBKDF2)', () => {
       ...encrypted,
       ciphertext: encrypted.ciphertext.slice(0, -2) + (encrypted.ciphertext.endsWith('0') ? '1' : '0'),
     };
-    await expect(decryptBackup(tampered, 'mi-password')).rejects.toThrow();
+    await expect(decryptBackup(tampered, 'mi-password')).rejects.toThrow(/contraseña incorrecta|dañado/i);
   });
 });

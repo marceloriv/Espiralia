@@ -1,3 +1,4 @@
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -320,6 +321,57 @@ describe('AppLayout', () => {
     expect(screen.getByRole('button', { name: /\+ acción rápida/i })).toBeInTheDocument();
     expect(screen.getByText(/guardado en este navegador/i)).toBeInTheDocument();
     expect(screen.queryByText(/aes-256/i)).not.toBeInTheDocument();
+  });
+
+  it('refresca la vista abierta cuando Bóveda Offline restaura datos sobre el perfil actual', async () => {
+    localStorage.clear();
+    StorageService.saveProfile(freeProfile);
+    const user = userEvent.setup();
+
+    const ProbeView = () => {
+      const [snapshot] = [StorageService.getNotes(freeProfile.id).length];
+      return <div data-testid="notes-count">Notas montadas: {snapshot}</div>;
+    };
+    const MountCounter = () => {
+      const [initial] = [StorageService.getTodos(freeProfile.id).map((t) => t.title).join(',') || 'vacio'];
+      return <div>{initial}</div>;
+    };
+
+    const StatefulChild = () => {
+      const [captured] = React.useState(() => StorageService.getNotes(freeProfile.id).map((n) => n.title).join(',') || 'sin-notas');
+      return <div data-testid="captured-notes">{captured}</div>;
+    };
+
+    renderLayout(freeProfile, 'notes', (
+      <>
+        <ProbeView />
+        <MountCounter />
+        <StatefulChild />
+      </>
+    ));
+    expect(screen.getByTestId('captured-notes')).toHaveTextContent('sin-notas');
+
+    await user.click(screen.getByRole('button', { name: /bóveda offline/i }));
+    await user.click(screen.getByRole('button', { name: /restaurar \/ importar/i }));
+
+    const backup = {
+      version: 1,
+      createdAt: '2026-10-20T00:00:00.000Z',
+      profile: freeProfile,
+      events: [],
+      planner: [],
+      goals: [],
+      todos: [],
+      areas: [],
+      notes: [{ id: 'n-restored', profileId: freeProfile.id, title: 'Nota Restaurada', content: 'ok', createdAt: '2026-10-20', updatedAt: '2026-10-20' }],
+      folders: [],
+      links: [],
+    };
+    const file = new File([JSON.stringify(backup)], 'backup.json', { type: 'application/json' });
+    await user.upload(screen.getByLabelText(/seleccionar archivo de respaldo/i), file);
+    await user.click(await screen.findByRole('button', { name: /restaurar datos ahora/i }));
+
+    expect(screen.getByTestId('captured-notes')).toHaveTextContent('Nota Restaurada');
   });
 });
 

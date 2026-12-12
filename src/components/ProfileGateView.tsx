@@ -10,6 +10,7 @@ import { Pliego } from './common/Pliego';
 import { Papel } from './common/Papel';
 import { VentanaCarga } from './common/VentanaCarga';
 import { downloadFile } from '../utils/downloadFile';
+import { useDialogFocus } from '../utils/useDialogFocus';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { Marca } from './common/Marca';
 import styles from './ProfileGateView.module.css';
@@ -85,6 +86,8 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
   }, [selectedProfileForPin, profiles, busy, pinInput, onSelectProfile]);
 
   useEscapeKey(() => setSelectedProfileForPin(null), !!selectedProfileForPin && !isCreating);
+  const createDialogRef = useDialogFocus(isCreating);
+  const pinDialogRef = useDialogFocus(!!selectedProfileForPin && !isCreating);
 
   // Un archivo por perfil, en el mismo formato que importa la bóveda del cuaderno (VaultModal).
   const handleExportBackups = async () => {
@@ -103,12 +106,12 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
     sileo.success({ title: 'Respaldo exportado', description: 'Restáuralo desde dentro del cuaderno, en Bóveda Offline.' });
   };
 
-  const handleVerifyPin = async (e?: React.FormEvent) => {
+  const handleVerifyPin = async (e?: React.SyntheticEvent) => {
     if (e) e.preventDefault();
     await executeVerify();
   };
 
-  const handleCreateProfile = async (e: React.FormEvent) => {
+  const handleCreateProfile = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedName = name.trim();
     const trimmedPin = pin.trim();
@@ -226,19 +229,19 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
 
             <Papel as="div" forma="pieza" tinte="pizarra" className={styles.datoA}>
               <p className={styles.dato}>
-                <strong>Todo queda en este navegador</strong>
+                <strong>Todo queda en este navegador</strong>{' '}
                 Tus perfiles, notas y tareas no salen de tu equipo.
               </p>
             </Papel>
             <Papel as="div" forma="pieza" tinte="rosa" className={styles.datoB}>
               <p className={styles.dato}>
-                <strong>PIN opcional por perfil</strong>
+                <strong>PIN opcional por perfil</strong>{' '}
                 Se guarda como hash con sal, nunca en texto plano.
               </p>
             </Papel>
             <Papel as="div" forma="pieza" tinte="salvia" className={styles.datoC}>
               <p className={styles.dato}>
-                <strong>Respalda desde dentro del cuaderno</strong>
+                <strong>Respalda desde dentro del cuaderno</strong>{' '}
                 Con cifrado opcional, y restaura en otro equipo.
               </p>
             </Papel>
@@ -259,7 +262,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
         <button
           type="button"
           className={styles.footerTextBtn}
-          onClick={handleExportBackups}
+          onClick={() => { void handleExportBackups(); }}
         >
           Exportar respaldo (.json)
         </button>
@@ -280,8 +283,9 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
 
       {/* Modal crear perfil */}
       {isCreating && (
+        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
         <div
-          className={styles.modalBackdrop}
+          ref={createDialogRef}  className={styles.modalBackdrop}
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-profile-title"
@@ -350,8 +354,9 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
 
       {/* Modal PIN */}
       {selectedProfileForPin && (
+        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
         <div
-          className={styles.modalBackdrop}
+          ref={pinDialogRef}  className={styles.modalBackdrop}
           role="dialog"
           aria-modal="true"
           aria-labelledby="verify-pin-title"
@@ -375,7 +380,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
               <div className={styles.tumblerNotchBottom} />
             </div>
 
-            <form onSubmit={handleVerifyPin}>
+            <form onSubmit={e => { void handleVerifyPin(e); }}>
               <div className={styles.formGroup}>
                 <label htmlFor="verify-pin-input" className={styles.formLabel}>
                   PIN de acceso

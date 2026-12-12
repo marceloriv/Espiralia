@@ -63,7 +63,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   const [energyLevel, setEnergyLevel] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
   const [events, setEvents] = useState<AgendaEvent[]>(() => StorageService.getEvents(profileId));
 
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
 
   const loadData = useCallback(() => {
     setAreas(StorageService.getAreas(profileId));
@@ -72,14 +72,14 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   }, [profileId]);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     loadData();
   }, [loadData]);
 
-  const handleAddTodo = (e: React.FormEvent) => {
+  const handleAddTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!inputTitle.trim()) return;
 
@@ -96,7 +96,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       createdAt: new Date().toISOString(),
     };
 
-    StorageService.saveTodo(newTodo);
+    if (StorageService.saveTodo(newTodo) === false) return;
     setInputTitle('');
     setInputDueDate('');
     sileo.success({ title: 'Tarea agregada exitosamente' });
@@ -105,7 +105,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
 
   const handleToggleTodo = (id: string) => {
     const target = todos.find(t => t.id === id);
-    StorageService.toggleTodo(profileId, id);
+    if (StorageService.toggleTodo(profileId, id) === false) return;
     if (target) {
       const willBeCompleted = target.status !== 'completada';
       sileo.info({ title: willBeCompleted ? 'Tarea completada' : 'Tarea reabierta' });
@@ -117,7 +117,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     const target = todos.find(t => t.id === id);
     if (!target) return;
     const nextStatus: TaskStatus = target.status === 'en_progreso' ? 'pendiente' : 'en_progreso';
-    StorageService.setTodoStatus(profileId, id, nextStatus);
+    if (StorageService.setTodoStatus(profileId, id, nextStatus) === false) return;
     sileo.info({ title: nextStatus === 'en_progreso' ? 'Tarea en progreso' : 'Tarea pendiente' });
     loadData();
   };
@@ -125,14 +125,14 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   const handleDeleteTodo = (id: string) => {
     const target = todos.find(t => t.id === id);
     confirmar(`¿Eliminar la tarea "${target?.title ?? ''}"? No se puede deshacer.`, () => {
-      StorageService.deleteTodo(profileId, id);
+      if (StorageService.deleteTodo(profileId, id) === false) return;
       sileo.success({ title: 'Tarea eliminada' });
       loadData();
     });
   };
 
   const handleSaveTodoEdit = (updated: TodoItem) => {
-    StorageService.saveTodo(updated);
+    if (StorageService.saveTodo(updated) === false) return;
     setEditingTodo(null);
     sileo.success({ title: 'Tarea actualizada' });
     loadData();
@@ -141,17 +141,21 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   const handleSaveDueDate = (id: string, date: string) => {
     const target = todos.find(t => t.id === id);
     if (!target) return;
-    StorageService.saveTodo({
-      ...target,
-      dueDate: date || undefined,
-    });
+    if (
+      StorageService.saveTodo({
+        ...target,
+        dueDate: date || undefined,
+      }) === false
+    ) {
+      return;
+    }
     setEditingDueDateId(null);
     loadData();
   };
 
   const handleSelectEnergy = (icon: string) => {
+    if (StorageService.setTodayMood(profileId, todayStr, icon) === false) return;
     setEnergyLevel(icon);
-    StorageService.setTodayMood(profileId, todayStr, icon);
   };
 
   const upcomingEvents = upcomingOccurrences(events, todayStr);
@@ -163,21 +167,25 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     setIsAreaModalOpen(true);
   };
 
-  const handleSubmitArea = (e: React.FormEvent) => {
+  const handleSubmitArea = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newAreaName.trim()) return;
 
     if (editingArea) {
-      StorageService.saveArea({ ...editingArea, name: newAreaName.trim(), color: newAreaColor });
+      if (StorageService.saveArea({ ...editingArea, name: newAreaName.trim(), color: newAreaColor }) === false) return;
       sileo.success({ title: 'Área actualizada' });
     } else {
-      StorageService.saveArea({
-        id: `area-${Date.now()}`,
-        profileId,
-        name: newAreaName.trim(),
-        color: newAreaColor,
-        createdAt: new Date().toISOString(),
-      });
+      if (
+        StorageService.saveArea({
+          id: `area-${Date.now()}`,
+          profileId,
+          name: newAreaName.trim(),
+          color: newAreaColor,
+          createdAt: new Date().toISOString(),
+        }) === false
+      ) {
+        return;
+      }
       sileo.success({ title: 'Área temática creada' });
     }
     setNewAreaName('');
@@ -191,10 +199,15 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     const restantes = areas.filter(a => a.id !== editingArea.id);
     const destino = restantes.find(a => a.name.toLowerCase() === 'general') ?? restantes[0];
     const cantidad = todos.filter(t => t.areaId === editingArea.id).length;
-    const aviso = cantidad > 0 ? ` ${cantidad === 1 ? 'Su tarea pasa' : `Sus ${cantidad} tareas pasan`} a "${destino.name}".` : '';
+    let aviso = '';
+    if (cantidad === 1) {
+      aviso = ` Su tarea pasa a "${destino.name}".`;
+    } else if (cantidad > 1) {
+      aviso = ` Sus ${cantidad} tareas pasan a "${destino.name}".`;
+    }
     const area = editingArea;
     confirmar(`¿Eliminar el área "${area.name}"?${aviso}`, () => {
-      StorageService.deleteArea(profileId, area.id);
+      if (StorageService.deleteArea(profileId, area.id) === false) return;
       setSelectedAreaId(actual => (actual === area.id ? 'todas' : actual));
       setSelectedAreaForNew(actual => (actual === area.id ? destino.id : actual));
       setIsAreaModalOpen(false);
@@ -422,7 +435,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       <footer className={styles.editorialFooter}>
         <div className={styles.footerMeta}>
           <span className={styles.footerPill}>
-            <span className={styles.footerGreenDot} />
+            <span className={styles.footerGreenDot} />{' '}
             100% en tu navegador
           </span>
           <span className={styles.bullet}>·</span>

@@ -36,7 +36,9 @@ export async function createNewProfile(name: string, pin: string): Promise<Creat
       ...pinData,
     };
 
-    StorageService.saveProfile(newProfile);
+    if (StorageService.saveProfile(newProfile) === false) {
+      return { success: false, error: 'No se pudo crear el perfil: almacenamiento lleno' };
+    }
     StorageService.setActiveProfileId(newProfile.id);
     return { success: true, profile: newProfile };
   } catch {
@@ -54,7 +56,9 @@ export function renameProfile(profile: Profile, name: string): UpdateProfilePinR
     return { success: false, error: 'El nombre es obligatorio' };
   }
   const updated: Profile = { ...profile, name: trimmed, avatar: trimmed.charAt(0).toUpperCase() };
-  StorageService.saveProfile(updated);
+  if (StorageService.saveProfile(updated) === false) {
+    return { success: false, error: 'No se pudo guardar: almacenamiento lleno' };
+  }
   return { success: true, updated };
 }
 
@@ -83,7 +87,9 @@ export async function updateProfilePin(
     };
     delete updated.pin;
 
-    StorageService.saveProfile(updated);
+    if (StorageService.saveProfile(updated) === false) {
+      return { success: false, error: 'No se pudo guardar: almacenamiento lleno' };
+    }
     return { success: true, updated };
   } catch (err) {
     return {
@@ -113,7 +119,9 @@ export async function removeProfilePin(
     };
     delete updated.pin;
 
-    StorageService.saveProfile(updated);
+    if (StorageService.saveProfile(updated) === false) {
+      return { success: false, error: 'No se pudo guardar: almacenamiento lleno' };
+    }
     return { success: true, updated };
   } catch (err) {
     return {
@@ -134,7 +142,9 @@ export async function deleteProfileData(profile: Profile, pin?: string): Promise
       }
     }
 
-    StorageService.deleteProfile(profile.id);
+    if (StorageService.deleteProfile(profile.id) === false) {
+      return { success: false, error: 'No se pudo eliminar el perfil: almacenamiento lleno' };
+    }
     return { success: true };
   } catch {
     return { success: false, error: 'Error al eliminar el perfil' };

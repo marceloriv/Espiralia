@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import type { Area, Priority, TodoItem } from '../../types';
+import { useDialogFocus } from '../../utils/useDialogFocus';
 import { useEscapeKey } from '../../utils/useEscapeKey';
 import styles from '../TodoView.module.css';
 
@@ -17,9 +18,10 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({ todo, areas, onClo
   const [areaId, setAreaId] = useState(todo.areaId);
   const [priority, setPriority] = useState<Priority>(todo.priority);
   const [dueDate, setDueDate] = useState(todo.dueDate ?? '');
+  const dialogRef = useDialogFocus();
   useEscapeKey(onClose, true);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;
@@ -27,7 +29,8 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({ todo, areas, onClo
   };
 
   return (
-    <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-label="Editar tarea">
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
+    <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-label="Editar tarea">
       <div className={styles.modalCard}>
         <div className={styles.modalHeader}>
           <h3 className={styles.modalTitle}>Editar tarea</h3>

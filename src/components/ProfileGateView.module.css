@@ -157,7 +157,9 @@
   background-color: var(--color-surface-soft);
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   width: 100%;
 }
 
@@ -282,7 +284,9 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .btnSubmit {
@@ -607,4 +611,11 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profileItem,
+  .btnPrimary {
+    transition: none;
+  }
 }

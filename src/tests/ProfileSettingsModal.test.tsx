@@ -166,10 +166,8 @@ describe('ProfileSettingsModal', () => {
 
     const backdrop = container.querySelector('div[class*="backdrop"]');
     expect(backdrop).toBeInTheDocument();
-    if (backdrop) {
-      await user.click(backdrop);
-      expect(onClose).toHaveBeenCalledTimes(1);
-    }
+    await user.click(backdrop!);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   describe('eliminar perfil', () => {
@@ -270,6 +268,28 @@ describe('ProfileSettingsModal', () => {
 
     expect(onProfileUpdated).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-settings', name: 'Valeria', avatar: 'V' }));
     expect(StorageService.getProfiles()[0].name).toBe('Valeria');
+  });
+
+  it('limpia borradores sensibles y sincroniza el nombre del perfil al cerrar, actualizar y reabrir', async () => {
+    const user = userEvent.setup();
+    const { pinHash, pinSalt } = await hashPin('1234');
+    const initial: Profile = { ...baseProfile, pinHash, pinSalt };
+
+    const { rerender } = render(
+      <ProfileSettingsModal isOpen={true} onClose={vi.fn()} profile={initial} onProfileUpdated={vi.fn()} />,
+    );
+
+    await user.type(screen.getByLabelText(/escribe el nombre del perfil/i), 'Valentina');
+    await user.type(screen.getByLabelText(/pin actual para eliminar/i), '9999');
+
+    // Cerrar modal y reabrir con perfil renombrado externamente
+    rerender(<ProfileSettingsModal isOpen={false} onClose={vi.fn()} profile={initial} onProfileUpdated={vi.fn()} />);
+    const renamed: Profile = { ...initial, name: 'Camila', avatar: 'C' };
+    rerender(<ProfileSettingsModal isOpen={true} onClose={vi.fn()} profile={renamed} onProfileUpdated={vi.fn()} />);
+
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Camila');
+    expect(screen.getByLabelText(/escribe el nombre del perfil/i)).toHaveValue('');
+    expect(screen.getByLabelText(/pin actual para eliminar/i)).toHaveValue('');
   });
 });
 

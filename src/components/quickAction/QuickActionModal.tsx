@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 import { CalendarPlus, CheckSquare, ListPlus, X, Zap } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Area, EventCategory, Priority, TaskStatus } from '../../types';
@@ -27,7 +28,7 @@ const CATEGORIAS_EVENTO: { value: EventCategory; label: string }[] = [
   { value: 'universidad', label: 'Universidad' },
 ];
 
-const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
+const QuickActionModalContent: React.FC<Omit<QuickActionModalProps, 'isOpen'>> = ({
   onClose,
   profileId,
   onItemCreated,
@@ -52,23 +53,9 @@ const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
   const [eventCategory, setEventCategory] = useState<EventCategory>('personal');
 
   const modalRef = useDialogFocus();
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  useEscapeKey(onClose);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const handleCreateTodo = (e: React.FormEvent) => {
+  const handleCreateTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = todoTitle.trim();
     if (!trimmed) return;
@@ -87,7 +74,7 @@ const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
       createdAt: new Date().toISOString(),
     };
 
-    StorageService.saveTodo(newTodo);
+    if (StorageService.saveTodo(newTodo) === false) return;
     sileo.success({ title: 'Tarea creada con éxito' });
     setTodoTitle('');
     setTodoDueDate('');
@@ -95,7 +82,7 @@ const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
     onClose();
   };
 
-  const handleCreateEvent = (e: React.FormEvent) => {
+  const handleCreateEvent = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!eventTitle.trim()) return;
 
@@ -117,7 +104,7 @@ const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
       return;
     }
     // Igual que la tarea: saveEvent no lanza; si el almacenamiento falla, App avisa con STORAGE_ERROR_EVENT.
-    StorageService.saveEvent(result.event);
+    if (StorageService.saveEvent(result.event) === false) return;
     sileo.success({ title: 'Evento creado con éxito' });
     setEventTitle('');
     setEventStartTime('');
@@ -127,7 +114,9 @@ const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div className={styles.backdrop} role="presentation" onClick={e => e.target === e.currentTarget && onClose()}>
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={modalRef}
         className={styles.modal}

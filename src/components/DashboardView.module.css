@@ -25,6 +25,24 @@
   --faceta-luz: color-mix(in srgb, var(--color-surface-bright) 50%, transparent);
   --pliegue-sombra: color-mix(in srgb, var(--color-ink) 12%, transparent);
   --pliegue-luz: color-mix(in srgb, var(--color-surface-bright) 45%, transparent);
+  background-image:
+    var(--fibra),
+    conic-gradient(
+      from 10deg at calc(100% - 172px) 42%,
+      var(--faceta-luz) 0 38deg,
+      transparent 38deg 70deg,
+      var(--faceta-sombra) 70deg 118deg,
+      var(--faceta-sombra-fuerte) 118deg 150deg,
+      var(--faceta-luz) 150deg 205deg,
+      var(--faceta-sombra) 205deg 245deg,
+      transparent 245deg 288deg,
+      var(--faceta-sombra-fuerte) 288deg 318deg,
+      var(--faceta-sombra) 318deg 360deg
+    ),
+    conic-gradient(from 30deg at 0% 100%, transparent 0 18deg, var(--faceta-sombra) 18deg 34deg, transparent 34deg),
+    var(--dashboard-hero-bg);
+  background-size: 240px 240px, auto, auto, auto;
+  border-color: var(--papel-arena-fuerte);
 }
 
 .heroGrid {
@@ -301,18 +319,26 @@
 
 .quickBtnTask {
   border-left: 3.5px solid var(--color-primary);
+  border-left-color: var(--color-accent-terracotta);
+  --tinte-acceso: var(--papel-terracota);
 }
 
 .quickBtnEvent {
   border-left: 3.5px solid var(--color-accent-amber);
+  border-left-color: var(--color-accent-slate);
+  --tinte-acceso: var(--papel-pizarra);
 }
 
 .quickBtnNote {
   border-left: 3.5px solid var(--color-secondary);
+  border-left-color: var(--color-accent-amber);
+  --tinte-acceso: var(--papel-ambar);
 }
 
 .quickBtnLink {
   border-left: 3.5px solid var(--color-tertiary);
+  border-left-color: var(--color-primary);
+  --tinte-acceso: var(--papel-rosa);
 }
 
 .quickBtnTask:hover,
@@ -405,15 +431,28 @@
 }
 
 .metricTileBar {
+  display: block;
+  width: 100%;
   height: 6px;
   margin: 6px 0 2px;
+  border: 0;
   border-radius: var(--radius-pill);
   background-color: var(--color-hairline);
   overflow: hidden;
+  appearance: none;
 }
 
-.metricTileBarFill {
-  height: 100%;
+.metricTileBar::-webkit-progress-bar {
+  border-radius: var(--radius-pill);
+  background-color: var(--color-hairline);
+}
+
+.metricTileBar::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+}
+
+.metricTileBar::-moz-progress-bar {
   border-radius: var(--radius-pill);
   background-color: var(--color-primary);
 }
@@ -553,7 +592,9 @@
   height: 22px;
   color: var(--color-muted);
   cursor: default;
-  transition: all 0.2s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
 }
 
 .moonVectorActive {
@@ -587,7 +628,9 @@
   background-color: var(--color-surface-soft);
   border: 1px solid var(--color-border-control);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .energyBtn:hover {
@@ -809,7 +852,9 @@
   border-radius: 4px;
   padding: 3px 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   min-height: var(--tap-min);
   display: inline-flex;
   align-items: center;
@@ -874,12 +919,14 @@
 /* Today's Main Focus Slate Card */
 .focusBanner {
   position: relative;
-  background-color: var(--color-surface-slate);
   border: 1px solid #d6dbe0;
   border-radius: var(--radius-xl);
   padding: 20px;
   box-shadow: var(--shadow-paper);
   overflow: hidden;
+  background-color: var(--papel-terracota);
+  background-image: linear-gradient(130deg, color-mix(in srgb, var(--papel-terracota) 65%, var(--bg-card)), var(--bg-card));
+  border-color: var(--papel-terracota-fuerte);
 }
 
 /* Rótulo de ficha (DESIGN.md §0.6): era una cinta washi girada; en el Dashboard la única firma es la hoja del hero. */
@@ -996,7 +1043,9 @@
   border-radius: var(--radius-xs);
   padding: 3px 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   min-height: var(--tap-min);
   display: inline-flex;
   align-items: center;
@@ -1112,7 +1161,9 @@
   font-size: 0.9rem;
   color: var(--color-ink);
   text-align: left;
-  transition: all 0.12s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.12s;
+  transition-timing-function: ease;
   min-height: 44px;
 }
 
@@ -1311,6 +1362,7 @@
   border-radius: var(--radius-xl);
   padding: 20px 24px;
   box-shadow: var(--shadow-paper);
+  background-image: var(--superficie-terracota);
 }
 
 .distractionHeader {
@@ -1480,7 +1532,9 @@
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   font-size: var(--text-body-sm);
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .routineSlotPending:hover {
@@ -1606,9 +1660,6 @@
   border-radius: var(--radius-md);
   background-color: var(--color-surface-soft);
   border: 1px solid var(--color-hairline);
-}
-
-.plannerRow {
   gap: 10px;
 }
 
@@ -1651,6 +1702,8 @@
   box-shadow: var(--shadow-paper);
   /* Como en el Papel (DESIGN.md §0.4): sobre un tinte el texto secundario usa la variante más oscura. */
   --color-muted: var(--papel-texto-suave);
+  background-image: var(--fibra), var(--contenedor-rosa);
+  background-size: 240px 240px, auto;
 }
 
 .areasHeader {
@@ -1742,6 +1795,8 @@
   justify-content: space-between;
   padding: 30px 22px 18px;
   transition: border-color var(--duration-fast) ease, transform var(--duration-fast) ease;
+  background-image: var(--fibra), linear-gradient(145deg, var(--carpeta), var(--bg-card));
+  background-size: 240px 240px, auto;
 }
 
 @media (hover: hover) {
@@ -1967,6 +2022,7 @@
   padding: 26px 28px;
   box-shadow: var(--shadow-paper);
   overflow: hidden;
+  background-image: var(--superficie-ambar);
 }
 
 
@@ -2010,11 +2066,13 @@
   border-radius: var(--radius-lg);
   background-color: var(--color-surface-soft);
   border: 1px solid var(--color-hairline);
-  background-image: linear-gradient(to right, var(--color-grid-bujo) 1px, transparent 1px),
-                    linear-gradient(to bottom, var(--color-grid-bujo) 1px, transparent 1px);
-  background-size: 16px 16px;
   min-height: 140px;
   position: relative;
+  background-image:
+    linear-gradient(to right, var(--color-grid-bujo) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid-bujo) 1px, transparent 1px),
+    var(--superficie-ambar);
+  background-size: 16px 16px, 16px 16px, auto;
 }
 
 .notesHandwriting {
@@ -2038,7 +2096,9 @@
   color: var(--color-text-primary);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .notesCardBtn:hover {
@@ -2057,6 +2117,7 @@
   border-radius: var(--radius-xl);
   padding: 28px;
   box-shadow: var(--shadow-paper);
+  background-image: var(--superficie-salvia);
 }
 
 .reflectionHeader {
@@ -2196,6 +2257,7 @@
   border-radius: var(--radius-xl);
   padding: 24px;
   box-shadow: var(--shadow-paper);
+  background-image: var(--contenedor-turquesa);
 }
 
 .metricsGrid {
@@ -2332,26 +2394,6 @@
 /* Origami facetado (DESIGN.md §0.5, decisión de la persona dueña, 2026-11-16): el hero es una hoja a medio plegar.
    Las caras salen del centro del Nautilus (columna derecha) con aristas nítidas, como pliegues de papel; un segundo
    pliegue cruza desde la esquina inferior izquierda. Solo fondos: sin capas mezcladas ni movimiento. */
-.heroCard {
-  background-image:
-    var(--fibra),
-    conic-gradient(
-      from 10deg at calc(100% - 172px) 42%,
-      var(--faceta-luz) 0 38deg,
-      transparent 38deg 70deg,
-      var(--faceta-sombra) 70deg 118deg,
-      var(--faceta-sombra-fuerte) 118deg 150deg,
-      var(--faceta-luz) 150deg 205deg,
-      var(--faceta-sombra) 205deg 245deg,
-      transparent 245deg 288deg,
-      var(--faceta-sombra-fuerte) 288deg 318deg,
-      var(--faceta-sombra) 318deg 360deg
-    ),
-    conic-gradient(from 30deg at 0% 100%, transparent 0 18deg, var(--faceta-sombra) 18deg 34deg, transparent 34deg),
-    var(--dashboard-hero-bg);
-  background-size: 240px 240px, auto, auto, auto;
-  border-color: var(--papel-arena-fuerte);
-}
 
 /* El segundo pliegue es la línea de «A un solo clic»: arista oscura, filo de luz debajo y la sombra del doblez.
    Solo en escritorio, donde existe la hoja. */
@@ -2425,22 +2467,6 @@
 .kpiStrip > :nth-child(4) { --tinte-metrica: var(--papel-ambar); }
 
 /* Cada acceso apunta a un módulo; el tinte ayuda a reconocer el destino. */
-.quickBtnTask {
-  border-left-color: var(--color-accent-terracotta);
-  --tinte-acceso: var(--papel-terracota);
-}
-.quickBtnEvent {
-  border-left-color: var(--color-accent-slate);
-  --tinte-acceso: var(--papel-pizarra);
-}
-.quickBtnNote {
-  border-left-color: var(--color-accent-amber);
-  --tinte-acceso: var(--papel-ambar);
-}
-.quickBtnLink {
-  border-left-color: var(--color-primary);
-  --tinte-acceso: var(--papel-rosa);
-}
 .quickGrid > button {
   background-image: var(--fibra), linear-gradient(125deg, color-mix(in srgb, var(--tinte-acceso) 62%, var(--bg-card)), var(--bg-card));
   background-size: 240px 240px, auto;
@@ -2453,26 +2479,10 @@
 }
 
 /* El foco pertenece a To-Do: terracota en el marco, cartulina clara al escribir. */
-.focusBanner {
-  background-color: var(--papel-terracota);
-  background-image: linear-gradient(130deg, color-mix(in srgb, var(--papel-terracota) 65%, var(--bg-card)), var(--bg-card));
-  border-color: var(--papel-terracota-fuerte);
-}
 
 /* El compromiso comparte el tono cálido de To-Do con el foco. */
-.distractionBox {
-  background-image: var(--superficie-terracota);
-}
 
 /* Las áreas son carpetas: el contenedor cede el rosa a sus fichas sin teñir los datos. Los dos llevan fibra de papel (§0.3). */
-.areasSection {
-  background-image: var(--fibra), var(--contenedor-rosa);
-  background-size: 240px 240px, auto;
-}
-.areaFolderCard {
-  background-image: var(--fibra), linear-gradient(145deg, var(--carpeta), var(--bg-card));
-  background-size: 240px 240px, auto;
-}
 
 @media (forced-colors: active) {
   .areasSection,
@@ -2483,22 +2493,6 @@
 }
 
 /* Ámbar para escribir, salvia para cerrar el día y turquesa para leer métricas. */
-.notesSection {
-  background-image: var(--superficie-ambar);
-}
-.paperGridContainer {
-  background-image:
-    linear-gradient(to right, var(--color-grid-bujo) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-grid-bujo) 1px, transparent 1px),
-    var(--superficie-ambar);
-  background-size: 16px 16px, 16px 16px, auto;
-}
-.reflectionSection {
-  background-image: var(--superficie-salvia);
-}
-.metricsSection {
-  background-image: var(--contenedor-turquesa);
-}
 
 /* =========================================================================
    11. ARRANCAR LA HOJA DEL DÍA (entrada única, DESIGN.md §0.5)
@@ -2775,5 +2769,22 @@
 @media (forced-colors: active) {
   .mainLeftCol {
     background-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickBtn,
+  .moonVector,
+  .energyBtn,
+  .habitPillChecked,
+  .habitPillEmpty,
+  .addHabitBtn,
+  .changeFocusBtn,
+  .focusModalItem,
+  .routineSlotPending,
+  .areaFolderCard,
+  .progressBarFill,
+  .notesCardBtn {
+    transition: none;
   }
 }

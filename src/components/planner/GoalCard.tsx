@@ -50,9 +50,12 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onToggleSubItem, onDel
             {completed} / {total} ({percentage}%)
           </span>
         </div>
-        <div className={styles.progressBarBg} role="progressbar" aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100}>
-          <div className={styles.progressBarFill} style={{ width: `${percentage}%` }} />
-        </div>
+        <progress
+          className={styles.progressBarBg}
+          aria-label={`Progreso de ${goal.title}`}
+          value={percentage}
+          max={100}
+        />
       </div>
 
       {total > 0 && (

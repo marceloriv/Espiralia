@@ -343,3 +343,9 @@
     transition: none !important;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .progressBarFill {
+    transition: none;
+  }
+}

@@ -109,7 +109,9 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .quickActionButton:hover {
@@ -215,7 +217,9 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .settingsButton:hover {
@@ -243,7 +247,9 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .vaultButton:hover {
@@ -353,7 +359,9 @@
   color: var(--color-muted);
   font-size: var(--text-body-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .searchTrigger:hover {
@@ -425,7 +433,9 @@
   font-size: var(--text-body-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .newNoteButton:hover {
@@ -715,5 +725,16 @@
   .contentArea {
     padding: 16px;
     padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skipLink,
+  .quickActionButton,
+  .settingsButton,
+  .vaultButton,
+  .searchTrigger,
+  .newNoteButton {
+    transition: none;
   }
 }

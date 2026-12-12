@@ -173,8 +173,19 @@
 
 /* Sin movimiento: no hay pliegue; se ve el Nautilus ya formado, con el mismo retraso de 300ms. */
 @media (prefers-reduced-motion: reduce) {
+  .ventana {
+    animation-duration: 0.01ms;
+  }
+
   .hoja {
     display: none;
+    animation: none;
+  }
+
+  .movil,
+  .movil::after,
+  .solapa {
+    animation: none;
   }
 
   .nautilo {

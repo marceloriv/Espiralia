@@ -20,8 +20,13 @@ export interface FileBackup extends StoredFile {
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
+let cachedIdb: IDBFactory | undefined;
 
 const openDb = (): Promise<IDBDatabase> => {
+  if (cachedIdb !== globalThis.indexedDB) {
+    dbPromise = null;
+    cachedIdb = globalThis.indexedDB;
+  }
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
@@ -119,13 +124,20 @@ export const deleteProfileFiles = (profileId: string) => deleteWhere(profileId, 
 const blobToBase64 = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      resolve(result.split(',')[1] ?? '');
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('No se pudo leer el archivo PDF'));
     reader.readAsDataURL(blob);
   });
 
 const base64ToBlob = (data: string): Blob => {
-  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
   return new Blob([bytes], { type: 'application/pdf' });
 };
 

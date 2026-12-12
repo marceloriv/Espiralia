@@ -242,7 +242,8 @@ export const TaskCompletionChart: React.FC<TaskCompletionChartProps> = ({ todos,
           />
         </div>
 
-        <div className={styles.legend} role="group" aria-label="Elegir área">
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Leyenda interactiva del gráfico de áreas sin semántica de fieldset */}
+      <div className={styles.legend} role="group" aria-label="Elegir área">
           {rows.map(row => (
             <button
               key={row.id}

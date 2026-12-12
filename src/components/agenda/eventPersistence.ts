@@ -16,7 +16,10 @@ export interface TimeChange {
 /** Guarda sin propagar excepciones (QuotaExceededError incluido); la vista nunca queda en blanco. */
 export const safeSaveEvent = (ev: AgendaEvent): boolean => {
   try {
-    StorageService.saveEvent(ev);
+    if (StorageService.saveEvent(ev) === false) {
+      sileo.error({ title: SAVE_ERROR });
+      return false;
+    }
     return true;
   } catch {
     sileo.error({ title: SAVE_ERROR });
@@ -26,7 +29,10 @@ export const safeSaveEvent = (ev: AgendaEvent): boolean => {
 
 export const safeDeleteEvent = (profileId: string, id: string): boolean => {
   try {
-    StorageService.deleteEvent(profileId, id);
+    if (StorageService.deleteEvent(profileId, id) === false) {
+      sileo.error({ title: SAVE_ERROR });
+      return false;
+    }
     return true;
   } catch {
     sileo.error({ title: SAVE_ERROR });

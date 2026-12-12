@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { VaultService } from '../services/vaultService';
 import { StorageService } from '../services/storage';
+import { toLocalDateStr } from '../utils/localDate';
 
 describe('VaultService', () => {
   const profileId = 'p-vault-source';
@@ -10,6 +11,10 @@ describe('VaultService', () => {
     StorageService.saveProfile({ id: profileId, name: 'Perfil Origen', avatar: 'O', createdAt: '2026-10-15' });
     StorageService.saveTodo({ id: 't-src', profileId, areaId: 'area-1', title: 'Comprar libro', priority: 'media', status: 'pendiente', createdAt: '2026-10-15' });
     StorageService.saveNote({ id: 'n-src', profileId, title: 'Nota fuente', content: 'Info', createdAt: '2026-10-15', updatedAt: '2026-10-15' });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('exporta todos los datos del perfil activo en un objeto estructurado', () => {
@@ -101,5 +106,36 @@ describe('VaultService', () => {
 
     VaultService.restoreProfile(backup, 'overwrite', profileId);
     expect(StorageService.getAreas(profileId).map(a => a.name)).not.toContain('Creada después');
+  });
+
+  it('validateBackup rechaza links con esquemas no http/https como javascript: o data:', () => {
+    const valid = VaultService.exportProfile(profileId);
+    expect(
+      VaultService.validateBackup({
+        ...valid,
+        links: [{ id: 'l-1', profileId, title: 'Docs', url: 'https://espiralia.cl', createdAt: '2026-10-15' }],
+      }),
+    ).toBe(true);
+    expect(
+      VaultService.validateBackup({
+        ...valid,
+        links: [{ id: 'l-bad', profileId, title: 'XSS', url: 'javascript:alert(1)', createdAt: '2026-10-15' }],
+      }),
+    ).toBe(false);
+    expect(
+      VaultService.validateBackup({
+        ...valid,
+        links: [{ id: 'l-data', profileId, title: 'Data', url: 'data:text/html,<script>alert(1)</script>', createdAt: '2026-10-15' }],
+      }),
+    ).toBe(false);
+  });
+
+  it('backupFilename usa la fecha calendario local en vez de la fecha UTC', () => {
+    vi.useFakeTimers();
+    // 23:30 hora local: en zonas UTC- (como Chile UTC-3) toISOString() ya saltó al día siguiente en UTC.
+    const lateLocal = new Date(2026, 9, 15, 23, 30, 0);
+    vi.setSystemTime(lateLocal);
+
+    expect(VaultService.backupFilename('Ana', 'json')).toBe(`espiralia-ana-${toLocalDateStr(lateLocal)}.json`);
   });
 });

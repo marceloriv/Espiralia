@@ -113,9 +113,9 @@ export const decryptBackup = async (
 
     const key = await deriveKey(passphrase, salt, envelope.iterations || 100000);
     const decryptedBuf = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: iv as BufferSource },
+      { name: 'AES-GCM', iv },
       key,
-      ciphertext as BufferSource,
+      ciphertext,
     );
 
     const jsonStr = new TextDecoder().decode(decryptedBuf);

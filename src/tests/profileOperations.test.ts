@@ -25,7 +25,7 @@ describe('profileOperations — desacoplamiento de lógica async para React Comp
     const res = await createNewProfile('Lucía', '');
     expect(res.success).toBe(true);
     expect(res.profile?.name).toBe('Lucía');
-    expect(StorageService.getProfiles().length).toBe(1);
+    expect(StorageService.getProfiles()).toHaveLength(1);
   });
 
   it('createNewProfile crea un perfil con PIN cifrado', async () => {

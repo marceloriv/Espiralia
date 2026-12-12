@@ -19,9 +19,6 @@ import styles from './AreaIntegratedWorkspace.module.css';
 export interface AreaIntegratedWorkspaceProps {
   area: Area;
   profileId: string;
-  onNavigateAgenda?: () => void;
-  onNavigateNotes?: () => void;
-  onNavigateFolders?: () => void;
   onDataChanged?: () => void;
 }
 
@@ -73,7 +70,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
     loadData();
   }
 
-  const handleAddTodo = (e: React.FormEvent) => {
+  const handleAddTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = inputTitle.trim();
     if (!trimmed) return;
@@ -90,7 +87,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
       createdAt: new Date().toISOString(),
     };
 
-    StorageService.saveTodo(newTodo);
+    if (StorageService.saveTodo(newTodo) === false) return;
     setInputTitle('');
     sileo.success({ title: `Tarea agregada a ${area.name}` });
     loadData();
@@ -98,7 +95,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
   };
 
   const handleToggleTodo = (id: string) => {
-    StorageService.toggleTodo(profileId, id);
+    if (StorageService.toggleTodo(profileId, id) === false) return;
     loadData();
     onDataChanged?.();
   };
@@ -106,21 +103,23 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
   const handleDeleteTodo = (id: string) => {
     const target = todos.find(t => t.id === id);
     confirmar(`¿Eliminar la tarea "${target?.title ?? ''}"? No se puede deshacer.`, () => {
-      StorageService.deleteTodo(profileId, id);
+      if (StorageService.deleteTodo(profileId, id) === false) return;
       sileo.info({ title: 'Tarea eliminada' });
       loadData();
       onDataChanged?.();
     });
   };
 
-  const handleQuickAddEvent = (e: React.FormEvent) => {
+  const handleQuickAddEvent = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = quickEventTitle.trim();
     if (!trimmed) return;
 
+    const areaName = area.name.trim().toLowerCase();
     let cat: EventCategory = 'estudio';
-    if (area.name.toLowerCase() === 'personal') cat = 'personal';
-    else if (area.name.toLowerCase() === 'universidad') cat = 'universidad';
+    if (areaName === 'trabajo' || areaName === 'personal' || areaName === 'urgente' || areaName === 'universidad') {
+      cat = areaName;
+    }
 
     const newEvent: AgendaEvent = {
       id: `ev-${Date.now()}`,
@@ -132,7 +131,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
       category: cat,
     };
 
-    StorageService.saveEvent(newEvent);
+    if (StorageService.saveEvent(newEvent) === false) return;
     setQuickEventTitle('');
     setIsAddingEvent(false);
     sileo.success({ title: `Evento agendado para ${area.name}` });
