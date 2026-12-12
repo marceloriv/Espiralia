@@ -40,6 +40,7 @@ export default defineConfig([
       'sonarjs/cognitive-complexity': ['error', 15],
       'sonarjs/no-nested-conditional': 'error',
       '@typescript-eslint/no-deprecated': 'error',
+      '@typescript-eslint/no-floating-promises': 'error',
       'react/no-unused-prop-types': 'error',
       'jsx-a11y/prefer-tag-over-role': 'error',
       // Espaciado ambiguo en JSX: solo advertencia para no chocar con el formato existente.
