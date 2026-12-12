@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useDialogFocus } from '../../utils/useDialogFocus';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 import { CheckCircle2, Trash2, X } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../../utils/confirmar';
@@ -33,10 +35,8 @@ export const HabitModal: React.FC<HabitModalProps> = ({
   const [category, setCategory] = useState('General');
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  const dialogRef = useDialogFocus(isOpen);
+  useEscapeKey(onClose, isOpen);
 
   // Al abrir el modal o cambiar de hábito se vuelven a cargar los campos. Se ajusta durante el render (patrón de React)
   // y no en un efecto.
@@ -57,19 +57,6 @@ export const HabitModal: React.FC<HabitModalProps> = ({
     }, 50);
     return () => clearTimeout(focusTimer);
   }, [isOpen, habit]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -108,6 +95,7 @@ export const HabitModal: React.FC<HabitModalProps> = ({
       <div className={styles.modalWrap}>
         <div className={styles.washiTape} aria-hidden="true" />
         <div
+          ref={dialogRef}
           className={styles.modal}
           role="dialog"
           aria-modal="true"

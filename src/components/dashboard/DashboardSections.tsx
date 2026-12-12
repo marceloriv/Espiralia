@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Bell, Check, CheckCircle, Clock, Compass, Target, X } from 'lucide-react';
 import type { Area, PlannerBlock, TodoItem, ViewType } from '../../types';
+import { useDialogFocus } from '../../utils/useDialogFocus';
 import { dueLabel } from './dashboardData';
 import type { AreaSummary } from './dashboardData';
 import styles from '../DashboardView.module.css';
@@ -311,6 +312,7 @@ export const FocusSelectModal: React.FC<FocusSelectModalProps> = ({
   onSelect,
   onClose,
 }) => {
+  const dialogRef = useDialogFocus(isOpen);
   if (!isOpen) return null;
 
   return (
@@ -321,7 +323,7 @@ export const FocusSelectModal: React.FC<FocusSelectModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={styles.focusModalCard} role="dialog" aria-modal="true" aria-labelledby="focus-select-title">
+      <div ref={dialogRef} className={styles.focusModalCard} role="dialog" aria-modal="true" aria-labelledby="focus-select-title">
         <div className={styles.focusModalHeader}>
           <h3 id="focus-select-title" className={styles.focusModalTitle}>Seleccionar Foco del Día</h3>
           <button

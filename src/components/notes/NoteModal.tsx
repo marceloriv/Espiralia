@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import type { Note, Folder } from '../../types';
 import { countWords, getCategoryRibbonColor } from '../../utils/bujoFormatter';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import styles from './NoteModal.module.css';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 
 interface NoteModalProps {
   isOpen: boolean;
@@ -13,7 +14,7 @@ interface NoteModalProps {
     isReflection: boolean;
     folderId?: string;
     tags: string[];
-  }) => void;
+  }) => boolean | void;
   initialNote?: Note | null;
   folders?: Folder[];
 }
@@ -32,20 +33,7 @@ const NoteModalContent: React.FC<NoteModalProps> = ({
 
   const dialogRef = useDialogFocus();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useEscapeKey(onClose);
 
   const tags = tagsStr
     .split(',')
@@ -96,14 +84,14 @@ const NoteModalContent: React.FC<NoteModalProps> = ({
     e.preventDefault();
     if (!title.trim()) return;
 
-    onSave({
+    const ok = onSave({
       title: title.trim(),
       content,
       isReflection,
       folderId: folderId || undefined,
       tags,
     });
-    onClose();
+    if (ok !== false) onClose();
   };
 
   return (

@@ -14,7 +14,7 @@ import {
   Edit,
   X,
 } from 'lucide-react';
-import type { Profile, AgendaEvent, PlannerBlock, TodoItem, Area, ViewType, HabitTrackerItem, Note, DayOfWeek, Disposition } from '../types';
+import type { Profile, AgendaEvent, PlannerBlock, TodoItem, Area, ViewType, Note, DayOfWeek, Disposition } from '../types';
 import { StorageService, blockWeekKey } from '../services/storage';
 import { DISPOSITIONS, dispositionLabel } from '../utils/energyLevels';
 import { moonPhase, type IconoLunar } from '../utils/moonPhase';
@@ -42,6 +42,8 @@ import { HabitModal } from './habits/HabitModal';
 import { Papel } from './common/Papel';
 import { OrigamiNautilus } from './common/OrigamiNautilus';
 import { FocusBanner, MetricsStrip } from './dashboard/DashboardParts';
+import { useHoy } from '../utils/useHoy';
+import { useHabitTracker } from '../utils/useHabitTracker';
 import { AreasProgressSection, FocusSelectModal, ScheduleSidebar, type ScheduleItem } from './dashboard/DashboardSections';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { focusOnMount } from '../utils/useDialogFocus';
@@ -51,8 +53,6 @@ import styles from './DashboardView.module.css';
 interface DashboardViewProps {
   profile: Profile;
   onNavigate: (view: ViewType) => void;
-  onOpenReflection?: () => void;
-  onOpenLink?: () => void;
 }
 
 const getHabitIcon = (category?: string) => {
@@ -114,16 +114,15 @@ const energyBtnClass = (isActive: boolean) => (isActive ? `${styles.energyBtn} $
 export const DashboardView: React.FC<DashboardViewProps> = ({
   profile,
   onNavigate,
-  onOpenReflection,
-  onOpenLink,
 }) => {
   const [events, setEvents] = useState<AgendaEvent[]>(() => StorageService.getEvents(profile.id));
   const [planner, setPlanner] = useState<PlannerBlock[]>(() => StorageService.getPlanner(profile.id));
   const [todos, setTodos] = useState<TodoItem[]>(() => StorageService.getTodos(profile.id));
   const [areas, setAreas] = useState<Area[]>(() => StorageService.getAreas(profile.id));
-  const [habits, setHabits] = useState<HabitTrackerItem[]>(() => StorageService.getHabits(profile.id));
-  const [isHabitModalOpen, setIsHabitModalOpen] = useState(false);
-  const [editingHabit, setEditingHabit] = useState<HabitTrackerItem | null>(null);
+  const {
+    habits, reloadHabits, isHabitModalOpen, editingHabit, closeHabitModal,
+    handleToggleHabitDay, handleOpenHabit, handleSaveHabit, handleDeleteHabit,
+  } = useHabitTracker(profile.id);
   // El foco fijado y el ánimo valen para el día: se guardan con la fecha local.
   const [pinnedFocusTodoId, setPinnedFocusTodoId] = useState<string | null>(
     () => StorageService.getTodayFocus(profile.id, toLocalDateStr(new Date())) ?? null,
@@ -143,7 +142,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [editingDistractionIdx, setEditingDistractionIdx] = useState<number | null>(null);
   const [editingDistractionText, setEditingDistractionText] = useState('');
   const [notes, setNotes] = useState<Note[]>(() => StorageService.getNotes(profile.id));
-  const [now] = useState(() => new Date());
+  const now = useHoy();
   const [reflection1, setReflection1] = useState('');
   const [reflection2, setReflection2] = useState('');
   const [reflection3, setReflection3] = useState('');
@@ -154,10 +153,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setPlanner(StorageService.getPlanner(profile.id));
     setTodos(StorageService.getTodos(profile.id));
     setAreas(StorageService.getAreas(profile.id));
-    setHabits(StorageService.getHabits(profile.id));
+    reloadHabits();
     setDistractions(StorageService.getDistractions(profile.id));
     setNotes(StorageService.getNotes(profile.id));
-  }, [profile.id]);
+  }, [profile.id, reloadHabits]);
 
   useEffect(() => {
     if (isFirstMount.current) {
@@ -168,17 +167,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [loadData]);
 
   const todayStr = toLocalDateStr(now);
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setPinnedFocusTodoId(StorageService.getTodayFocus(profile.id, todayStr) ?? null);
+    setDisposition(StorageService.getTodayDisposition(profile.id, todayStr));
+  }
   const faseLunar = moonPhase(now);
   const todayEvents = todayEventsSorted(events, todayStr);
 
   const fijarFoco = (todoId: string | null) => {
+    if (StorageService.setTodayFocus(profile.id, todayStr, todoId) === false) return;
     setPinnedFocusTodoId(todoId);
-    StorageService.setTodayFocus(profile.id, todayStr, todoId);
   };
 
   const handleSelectDisposition = (value: Disposition) => {
+    if (StorageService.setTodayDisposition(profile.id, todayStr, value) === false) return;
     setDisposition(value);
-    StorageService.setTodayDisposition(profile.id, todayStr, value);
   };
   const pendingCount = todos.filter(t => (t.status ? t.status !== 'completada' : !t.completed)).length;
   const criticalCount = todos.filter(isCritical).length;
@@ -240,7 +245,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const storageBytes = StorageService.getProfileStorageBytes(profile.id);
 
   const handleToggleTodo = (id: string) => {
-    StorageService.toggleTodo(profile.id, id);
+    if (StorageService.toggleTodo(profile.id, id) === false) return;
     loadData();
   };
 
@@ -253,7 +258,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       return;
     }
     const updated = [...distractions, trimmed];
-    StorageService.saveDistractions(profile.id, updated);
+    if (StorageService.saveDistractions(profile.id, updated) === false) return;
     setDistractions(updated);
     setNewDistractionText('');
   };
@@ -264,7 +269,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     // Vaciar el texto no borra el compromiso: para eso está la X.
     if (trimmed) {
       const updated = distractions.map((item, idx) => (idx === editingDistractionIdx ? trimmed : item));
-      StorageService.saveDistractions(profile.id, updated);
+      if (StorageService.saveDistractions(profile.id, updated) === false) return;
       setDistractions(updated);
     }
     setEditingDistractionIdx(null);
@@ -277,10 +282,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       const actual = StorageService.getDistractions(profile.id);
       const posicion = actual.indexOf(texto);
       if (posicion < 0) return;
+      const updated = actual.filter((_, idx) => idx !== posicion);
+      if (StorageService.saveDistractions(profile.id, updated) === false) return;
       // La edición se ubica por índice (los compromisos son strings sin id): borrar desplaza los índices, así que se cierra.
       setEditingDistractionIdx(null);
-      const updated = actual.filter((_, idx) => idx !== posicion);
-      StorageService.saveDistractions(profile.id, updated);
       setDistractions(updated);
       sileo.success({ title: 'Compromiso eliminado' });
     });
@@ -318,7 +323,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       updatedAt: new Date().toISOString(),
     };
 
-    StorageService.saveNote(newNote);
+    if (StorageService.saveNote(newNote) === false) return;
     setNotes(StorageService.getNotes(profile.id));
     setReflection1('');
     setReflection2('');
@@ -327,47 +332,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   const habitsComplianceRate = computeHabitsCompliance(habits);
-
-  const handleToggleHabitDay = (habitId: string, dayIndex: number) => {
-    StorageService.toggleHabitDay(profile.id, habitId, dayIndex);
-    setHabits(StorageService.getHabits(profile.id));
-  };
-
-  const handleOpenAddHabit = () => {
-    setEditingHabit(null);
-    setIsHabitModalOpen(true);
-  };
-
-  const handleOpenEditHabit = (h: HabitTrackerItem) => {
-    setEditingHabit(h);
-    setIsHabitModalOpen(true);
-  };
-
-  const handleSaveHabit = (data: { id?: string; name: string; category?: string }) => {
-    if (data.id) {
-      const existing = habits.find(h => h.id === data.id);
-      if (existing) {
-        StorageService.saveHabit({ ...existing, name: data.name, category: data.category });
-      }
-    } else {
-      const newHabit: HabitTrackerItem = {
-        id: `habit-${Date.now()}`,
-        profileId: profile.id,
-        name: data.name,
-        category: data.category || 'General',
-        daysCompleted: [false, false, false, false, false, false, false],
-      };
-      StorageService.saveHabit(newHabit);
-    }
-    setHabits(StorageService.getHabits(profile.id));
-    setIsHabitModalOpen(false);
-  };
-
-  const handleDeleteHabit = (habitId: string) => {
-    StorageService.deleteHabit(profile.id, habitId);
-    setHabits(StorageService.getHabits(profile.id));
-    setIsHabitModalOpen(false);
-  };
 
   return (
     <div className={styles.dashboardContainer}>
@@ -447,7 +411,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               className={`${styles.quickBtn} ${styles.quickBtnNote}`}
-              onClick={() => (onOpenReflection ? onOpenReflection() : onNavigate('notes'))}
+              onClick={() => onNavigate('notes')}
             >
               <div className={`${styles.quickIconBox} ${styles.quickIconNote}`} aria-hidden="true">
                 <BookOpen size={20} />
@@ -461,7 +425,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               className={`${styles.quickBtn} ${styles.quickBtnLink}`}
-              onClick={() => (onOpenLink ? onOpenLink() : onNavigate('folders'))}
+              onClick={() => onNavigate('folders')}
             >
               <div className={`${styles.quickIconBox} ${styles.quickIconLink}`} aria-hidden="true">
                 <LinkIcon size={20} />
@@ -716,7 +680,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 className={styles.addHabitBtn}
-                onClick={handleOpenAddHabit}
+                onClick={() => handleOpenHabit(null)}
                 aria-label="Añadir nuevo hábito"
               >
                 + Hábito
@@ -731,7 +695,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   className={styles.addHabitBtn}
-                  onClick={handleOpenAddHabit}
+                  onClick={() => handleOpenHabit(null)}
                   aria-label="Añadir primer hábito"
                 >
                   + Añadir primer hábito
@@ -746,7 +710,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <button
                         type="button"
                         className={styles.habitEditBtn}
-                        onClick={() => handleOpenEditHabit(h)}
+                        onClick={() => handleOpenHabit(h)}
                         title="Editar hábito"
                         aria-label={`Editar hábito ${h.name}`}
                       >
@@ -828,7 +792,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <button
           type="button"
           className={styles.notesCardBtn}
-          onClick={() => (onOpenReflection ? onOpenReflection() : onNavigate('notes'))}
+          onClick={() => onNavigate('notes')}
         >
           + Nueva Anotación Rápida
         </button>
@@ -914,14 +878,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </h3>
         <div className={styles.metricsGrid}>
           <TaskCompletionChart todos={todos} areas={areas} />
-          <CategoryDistributionChart todos={todos} planner={planner} />
+          <CategoryDistributionChart todos={todos} planner={planner} areas={areas} />
         </div>
       </section>
 
       <HabitModal
         isOpen={isHabitModalOpen}
         habit={editingHabit}
-        onClose={() => setIsHabitModalOpen(false)}
+        onClose={closeHabitModal}
         onSave={handleSaveHabit}
         onDelete={handleDeleteHabit}
       />

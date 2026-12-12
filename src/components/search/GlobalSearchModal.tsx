@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useDialogFocus } from '../../utils/useDialogFocus';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 import {
   Search,
   CheckSquare,
@@ -41,27 +43,14 @@ const GlobalSearchModalContent: React.FC<GlobalSearchModalProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const getItemId = (item: SearchResultItem) => `search-opt-${item.type}-${item.id}`;
 
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  const dialogRef = useDialogFocus();
+  useEscapeKey(onClose);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
     return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
   // Async effect: perform search when query/profileId change
@@ -198,6 +187,7 @@ const GlobalSearchModalContent: React.FC<GlobalSearchModalProps> = ({
       role="presentation"
     >
       <div
+        ref={dialogRef}
         className={styles.modal}
         role="dialog"
         aria-modal="true"

@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import type { DayOfWeek, TimeSlot, Priority, PlannerBlock } from '../../types';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import styles from './PlannerBlockModal.module.css';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 
 interface PlannerBlockModalProps {
   isOpen: boolean;
@@ -16,7 +17,7 @@ interface PlannerBlockModalProps {
     priority: Priority;
     time?: string;
     notes?: string;
-  }) => void;
+  }) => boolean | void;
 }
 
 const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
@@ -36,26 +37,13 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
   const [notes, setNotes] = useState(initialBlock?.notes ?? '');
 
   const dialogRef = useDialogFocus();
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useEscapeKey(onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    onSave({
+    const ok = onSave({
       title: title.trim(),
       dayOfWeek: dayOfWeek === 'none' ? undefined : (Number(dayOfWeek) as DayOfWeek),
       timeSlot,
@@ -64,7 +52,7 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
       notes: notes.trim() || undefined,
     });
 
-    onClose();
+    if (ok !== false) onClose();
   };
 
   return (
