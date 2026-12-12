@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useHoy } from '../utils/useHoy';
+import { useHabitTracker } from '../utils/useHabitTracker';
 import { Eraser, Plus } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { PlannerBlock, DayOfWeek, TimeSlot, Priority, Profile, ViewType, HabitTrackerItem } from '../types';
+import type { PlannerBlock, DayOfWeek, TimeSlot, Priority, Profile, ViewType } from '../types';
 import { StorageService, blockWeekKey } from '../services/storage';
 import { PlannerDayColumn } from './planner/PlannerDayColumn';
 import { PlannerBlockModal } from './planner/PlannerBlockModal';
@@ -50,13 +51,16 @@ interface PlannerViewProps {
   onNavigate?: (view: ViewType) => void;
 }
 
+const loadWeekPriorities = (profileId: string) =>
+  StorageService.getTodos(profileId)
+    .filter(t => t.status !== 'completada' && t.priority === 'alta')
+    .slice(0, 3);
+
 export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfileId, profile }) => {
   const hoy = useHoy();
   const profileId = profile?.id ?? propProfileId ?? '';
   const [blocks, setBlocks] = useState<PlannerBlock[]>(() => StorageService.getPlanner(profileId));
-  const weekPriorities = StorageService.getTodos(profileId)
-    .filter(t => t.status !== 'completada' && t.priority === 'alta')
-    .slice(0, 3);
+  const [weekPriorities, setWeekPriorities] = useState(() => loadWeekPriorities(profileId));
   const [weekOffset, setWeekOffset] = useState(0);
   const [priorityFilter, setPriorityFilter] = useState<'todas' | Priority>('todas');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -64,51 +68,25 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
   const isFirstMount = useRef(true);
   const todayStr = toLocalDateStr(hoy);
   const [energyLevel, setEnergyLevel] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
-  const [habits, setHabits] = useState<HabitTrackerItem[]>(() => StorageService.getHabits(profileId));
-  const [isHabitModalOpen, setIsHabitModalOpen] = useState(false);
-  const [editingHabit, setEditingHabit] = useState<HabitTrackerItem | null>(null);
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setEnergyLevel(StorageService.getTodayMood(profileId, todayStr) ?? '');
+  }
+  const {
+    habits, reloadHabits, isHabitModalOpen, editingHabit, closeHabitModal,
+    handleToggleHabitDay, handleOpenHabit, handleSaveHabit, handleDeleteHabit,
+  } = useHabitTracker(profileId);
 
   const loadBlocks = useCallback(() => {
     setBlocks(StorageService.getPlanner(profileId));
-    setHabits(StorageService.getHabits(profileId));
-  }, [profileId]);
-
-  const handleToggleHabitDay = (habitId: string, dayIndex: number) => {
-    StorageService.toggleHabitDay(profileId, habitId, dayIndex);
-    setHabits(StorageService.getHabits(profileId));
-  };
-
-  const handleOpenHabit = (habit: HabitTrackerItem | null) => {
-    setEditingHabit(habit);
-    setIsHabitModalOpen(true);
-  };
-
-  const handleSaveHabit = (data: { id?: string; name: string; category?: string }) => {
-    const existing = data.id ? habits.find(h => h.id === data.id) : undefined;
-    if (existing) {
-      StorageService.saveHabit({ ...existing, name: data.name, category: data.category });
-    } else {
-      StorageService.saveHabit({
-        id: `habit-${Date.now()}`,
-        profileId,
-        name: data.name,
-        category: data.category || 'General',
-        daysCompleted: [false, false, false, false, false, false, false],
-      });
-    }
-    setHabits(StorageService.getHabits(profileId));
-    setIsHabitModalOpen(false);
-  };
-
-  const handleDeleteHabit = (habitId: string) => {
-    StorageService.deleteHabit(profileId, habitId);
-    setHabits(StorageService.getHabits(profileId));
-    setIsHabitModalOpen(false);
-  };
+    setWeekPriorities(loadWeekPriorities(profileId));
+    reloadHabits();
+  }, [profileId, reloadHabits]);
 
   const handleSelectEnergy = (value: string) => {
+    if (StorageService.setTodayMood(profileId, todayStr, value) === false) return;
     setEnergyLevel(value);
-    StorageService.setTodayMood(profileId, todayStr, value);
   };
 
   useEffect(() => {
@@ -155,11 +133,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
   }) => {
     if (editingBlock) {
       // Editar conserva id, semana y estado; solo cambia lo que se ve en el formulario.
-      StorageService.savePlanner({ ...editingBlock, ...data, weekKey: blockWeekKey(editingBlock) });
+      if (StorageService.savePlanner({ ...editingBlock, ...data, weekKey: blockWeekKey(editingBlock) }) === false) return false;
       sileo.success({ title: 'Bloque actualizado' });
       setEditingBlock(undefined);
       loadBlocks();
-      return;
+      return true;
     }
     const newBlock: PlannerBlock = {
       id: `pb-${Date.now()}`,
@@ -175,17 +153,22 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
       weekKey,
     };
 
-    StorageService.savePlanner(newBlock);
+    if (StorageService.savePlanner(newBlock) === false) return false;
     sileo.success({ title: 'Bloque de enfoque guardado' });
     loadBlocks();
+    return true;
   };
 
   const handleToggleBlock = (block: PlannerBlock) => {
-    StorageService.savePlanner({
-      ...block,
-      completed: !block.completed,
-      weekKey: blockWeekKey(block),
-    });
+    if (
+      StorageService.savePlanner({
+        ...block,
+        completed: !block.completed,
+        weekKey: blockWeekKey(block),
+      }) === false
+    ) {
+      return;
+    }
     sileo.info({ title: block.completed ? 'Bloque reabierto' : 'Bloque completado' });
     loadBlocks();
   };
@@ -193,7 +176,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
   const handleDeleteBlock = (id: string) => {
     const target = blocks.find(b => b.id === id);
     confirmar(`¿Eliminar el bloque "${target?.title ?? ''}"?`, () => {
-      StorageService.deletePlanner(profileId, id);
+      if (StorageService.deletePlanner(profileId, id) === false) return;
       sileo.success({ title: 'Bloque eliminado' });
       loadBlocks();
     });
@@ -206,7 +189,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
       return;
     }
     confirmar(`Se borrarán los ${weeklyCount} bloques de la semana.`, () => {
-      StorageService.clearWeeklyPlanner(profileId, weekKey);
+      if (StorageService.clearWeeklyPlanner(profileId, weekKey) === 0) return;
       sileo.success({ title: 'Semana limpia' });
       loadBlocks();
     }, 'Borrar');
@@ -316,7 +299,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
       <HabitModal
         isOpen={isHabitModalOpen}
         habit={editingHabit}
-        onClose={() => setIsHabitModalOpen(false)}
+        onClose={closeHabitModal}
         onSave={handleSaveHabit}
         onDelete={handleDeleteHabit}
       />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Download, Upload, X, Lock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Profile } from '../../types';
@@ -7,6 +7,7 @@ import { downloadFile } from '../../utils/downloadFile';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import { encryptBackup, decryptBackup, isVaultEnvelope, type ProfileBackup, type EncryptedVaultEnvelope } from '../../services/vaultCrypto';
 import styles from './VaultModal.module.css';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 
 interface VaultModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
   const [isEncrypted, setIsEncrypted] = useState(false);
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassphrase, setConfirmPassphrase] = useState('');
+  const [exportError, setExportError] = useState<string | null>(null);
   const [exportStats] = useState<ProfileBackup | null>(() => {
     try {
       return VaultService.exportProfile(profile.id);
@@ -44,24 +46,23 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
   const [importError, setImportError] = useState<string | null>(null);
 
   const dialogRef = useDialogFocus();
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useEscapeKey(onClose);
 
   const handleExport = async (e: React.FormEvent) => {
     e.preventDefault();
+    setExportError(null);
     if (!exportStats) return;
+
+    if (isEncrypted) {
+      if (passphrase.length < 6) {
+        setExportError('La contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (passphrase !== confirmPassphrase) {
+        setExportError('Las contraseñas no coinciden.');
+        return;
+      }
+    }
 
     // Los PDF de Carpetas se leen al exportar (IndexedDB es asíncrono); si fallan, el respaldo sale sin ellos y se avisa.
     let backup: ProfileBackup = exportStats;
@@ -72,15 +73,6 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
     }
 
     if (isEncrypted) {
-      if (passphrase.length < 6) {
-        alert('La contraseña debe tener al menos 6 caracteres');
-        return;
-      }
-      if (passphrase !== confirmPassphrase) {
-        alert('Las contraseñas no coinciden');
-        return;
-      }
-
       try {
         const envelope = await encryptBackup(backup, passphrase);
         const filename = VaultService.backupFilename(profile.name, 'vault');
@@ -88,7 +80,7 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
         sileo.success({ title: 'Respaldo cifrado descargado', description: filename });
         onClose();
       } catch (err) {
-        alert('Error al cifrar el respaldo: ' + (err as Error).message);
+        setExportError('Error al cifrar el respaldo: ' + (err as Error).message);
       }
     } else {
       const filename = VaultService.backupFilename(profile.name, 'json');
@@ -146,19 +138,26 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
     try {
       const result = VaultService.restoreProfile(loadedBackup, restoreMode, profile.id);
       let pdfNote = '';
-      if (loadedBackup.files?.length) {
+      const hasBackupFiles = Boolean(loadedBackup.files?.length);
+      if (restoreMode === 'overwrite' || hasBackupFiles) {
         try {
           const restored = await VaultService.restoreFiles(loadedBackup, result.profile.id, restoreMode);
-          pdfNote = ` ${restored} de ${loadedBackup.files.length} PDF restaurados.`;
+          if (hasBackupFiles) {
+            pdfNote = ` ${restored} de ${loadedBackup.files!.length} PDF restaurados.`;
+          }
         } catch (err) {
-          pdfNote = ` Los PDF no se pudieron restaurar: ${(err as Error).message}`;
+          if (hasBackupFiles || typeof indexedDB !== 'undefined') {
+            pdfNote = ` Los PDF no se pudieron restaurar: ${(err as Error).message}`;
+          }
         }
       }
       sileo.success({
         title: 'Restauración completada',
         description: `Se importaron datos para ${result.profile.name}.${pdfNote}`,
       });
-      onProfileRestored?.(result.profile);
+      if (restoreMode === 'overwrite') {
+        onProfileRestored?.(result.profile);
+      }
       onClose();
     } catch (err) {
       setImportError((err as Error).message);
@@ -268,12 +267,22 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
                     type="password"
                     className={styles.input}
                     value={confirmPassphrase}
-                    onChange={(e) => setConfirmPassphrase(e.target.value)}
+                    onChange={(e) => {
+                      setConfirmPassphrase(e.target.value);
+                      setExportError(null);
+                    }}
                     placeholder="Repite la contraseña..."
                     required
                   />
                 </div>
               </>
+            )}
+
+            {exportError && (
+              <div className={styles.alertBox} role="alert">
+                <AlertTriangle size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                <span>{exportError}</span>
+              </div>
             )}
 
             <button type="submit" className={styles.btnPrimary}>
@@ -297,8 +306,8 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
             </div>
 
             {importError && (
-              <div className={styles.alertBox}>
-                <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+              <div className={styles.alertBox} role="alert">
+                <AlertTriangle size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 6 }} />
                 <span>{importError}</span>
               </div>
             )}

@@ -21,7 +21,7 @@ import { folderTabColors } from '../utils/folderTabColors';
 import { Esqueleto } from './common/Esqueleto';
 import { downloadFile } from '../utils/downloadFile';
 import { textOnColor } from '../utils/textOnColor';
-import { VaultService } from '../services/vaultService';
+import { VaultService, normalizeWebUrl } from '../services/vaultService';
 import { FolderModal } from './folders/FolderModal';
 import { LinkModal } from './folders/LinkModal';
 import { NoteModal } from './notes/NoteModal';
@@ -243,15 +243,14 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
       }
     });
 
-  const handleDownloadFile = (file: StoredFile) =>
-    withFileBlob(file, (url) => {
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = file.name;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-    });
+  const handleDownloadFile = async (file: StoredFile) => {
+    const blob = await getFileBlob(profileId, file.id).catch(() => null);
+    if (!blob) {
+      sileo.error({ title: 'No se encontró el PDF', description: 'Puede que se haya borrado. Recarga la página.' });
+      return;
+    }
+    downloadFile(blob, file.name, 'application/pdf');
+  };
 
   const handleDeleteFile = async (file: StoredFile) => {
     confirmar(`¿Eliminar el PDF "${file.name}"? No se puede deshacer.`, async () => {
@@ -294,7 +293,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         ...noteData,
         updatedAt: new Date().toISOString(),
       };
-      StorageService.saveNote(updated);
+      if (StorageService.saveNote(updated) === false) return false;
       try {
         sileo.success({ title: 'Nota actualizada', description: `Se guardaron los cambios en ${noteData.title}` });
       } catch { /* el aviso es opcional: la nota ya se guardó */ }
@@ -307,13 +306,14 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      StorageService.saveNote(newNote);
+      if (StorageService.saveNote(newNote) === false) return false;
       try {
         sileo.success({ title: 'Nota creada', description: `Se creó la nota ${noteData.title}` });
       } catch { /* el aviso es opcional: la nota ya se guardó */ }
     }
     setIsNoteModalOpen(false);
     loadData();
+    return true;
   };
 
   // Handlers para carpetas
@@ -335,7 +335,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         name: data.name,
         color: data.color,
       };
-      StorageService.saveFolder(updated);
+      if (StorageService.saveFolder(updated) === false) return false;
       try {
         sileo.success({ title: 'Carpeta actualizada', description: `Se guardaron los cambios de ${data.name}.` });
       } catch {
@@ -349,7 +349,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         color: data.color,
         createdAt: new Date().toISOString(),
       };
-      StorageService.saveFolder(newFolder);
+      if (StorageService.saveFolder(newFolder) === false) return false;
       setUserSelectedFolderId(newFolder.id);
       try {
         sileo.success({ title: 'Carpeta creada', description: `Se creó la carpeta ${data.name}.` });
@@ -358,6 +358,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
       }
     }
     loadData();
+    return true;
   };
 
   const handleDeleteFolder = (folder: Folder, e: React.MouseEvent) => {
@@ -366,8 +367,14 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
     const pdfCount = files.filter((f) => f.folderId === folder.id).length;
     const pdfWarning = pdfCount > 0 ? ` ${pdfCount === 1 ? 'Su PDF sí se borrará.' : `Sus ${pdfCount} PDF sí se borrarán.`}` : '';
     confirmar(`¿Seguro que deseas eliminar la carpeta "${folder.name}"? Los vínculos y notas no se borrarán pero quedarán sin carpeta.${pdfWarning}`, () => {
-      StorageService.deleteFolder(profileId, folder.id);
-      if (pdfCount > 0) void deleteFolderFiles(profileId, folder.id).catch(() => {}).then(loadFiles);
+      if (StorageService.deleteFolder(profileId, folder.id) === false) return;
+      if (filesStatus !== 'error') {
+        void deleteFolderFiles(profileId, folder.id)
+          .then(loadFiles)
+          .catch((err) => {
+            sileo.error({ title: 'No se pudieron eliminar los PDF de la carpeta', description: (err as Error).message });
+          });
+      }
       try {
         sileo.info({ title: 'Carpeta eliminada', description: `Se eliminó la carpeta ${folder.name}.` });
       } catch {
@@ -394,7 +401,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         ...editingLink,
         ...data,
       };
-      StorageService.saveLink(updated);
+      if (StorageService.saveLink(updated) === false) return false;
       try {
         sileo.success({ title: 'Vínculo actualizado', description: 'El enlace se ha modificado.' });
       } catch {
@@ -410,7 +417,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         folderId: data.folderId || activeFolder?.id,
         createdAt: new Date().toISOString(),
       };
-      StorageService.saveLink(newLink);
+      if (StorageService.saveLink(newLink) === false) return false;
       try {
         sileo.success({ title: 'Vínculo guardado', description: 'Enlace web registrado.' });
       } catch {
@@ -418,11 +425,12 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
       }
     }
     loadData();
+    return true;
   };
 
   const handleDeleteLink = (link: LinkItem) => {
     confirmar(`¿Deseas eliminar el vínculo "${link.title}"?`, () => {
-      StorageService.deleteLink(profileId, link.id);
+      if (StorageService.deleteLink(profileId, link.id) === false) return;
       try {
         sileo.info({ title: 'Vínculo eliminado', description: 'Enlace borrado correctamente.' });
       } catch {
@@ -435,21 +443,26 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const handleQuickCapture = (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickUrl.trim()) return;
+    const normalizedUrl = normalizeWebUrl(quickUrl);
+    if (!normalizedUrl) {
+      sileo.error({ title: 'Solo se permiten enlaces web http o https' });
+      return;
+    }
 
     // Sin carpetas el enlace se guarda sin carpeta, nunca con un id inventado.
     const targetFolderId = quickFolderId || folders[0]?.id;
 
-    const cleanTitle = quickUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const cleanTitle = normalizedUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
     const newLink: LinkItem = {
       id: `link-${Date.now()}`,
       profileId,
       title: cleanTitle,
-      url: quickUrl.startsWith('http') ? quickUrl : `https://${quickUrl}`,
+      url: normalizedUrl,
       description: 'Enlace archivado velozmente desde portapapeles.',
       folderId: targetFolderId,
       createdAt: new Date().toISOString(),
     };
-    StorageService.saveLink(newLink);
+    if (StorageService.saveLink(newLink) === false) return;
     setQuickUrl('');
     loadData();
     try {
@@ -461,7 +474,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
 
   const handleDeleteNote = (note: Note) => {
     confirmar(`¿Eliminar la nota "${note.title}"? No se puede deshacer.`, () => {
-      StorageService.deleteNote(profileId, note.id);
+      if (StorageService.deleteNote(profileId, note.id) === false) return;
       sileo.info({ title: 'Nota eliminada', description: `Se eliminó la nota ${note.title}.` });
       loadData();
     });
@@ -856,7 +869,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
               <p className={styles.quickCaptureDesc}>
                 Pega una URL y elige la carpeta donde guardarla.
               </p>
-              <form onSubmit={handleQuickCapture} className={styles.quickCaptureForm}>
+              <form noValidate onSubmit={handleQuickCapture} className={styles.quickCaptureForm}>
                 <input
                   type="url"
                   className={styles.inputUrl}

@@ -1,11 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { sileo } from 'sileo';
 import type { LinkItem, Folder } from '../../types';
+import { normalizeWebUrl } from '../../services/vaultService';
 import styles from './FolderModal.module.css';
+import { useDialogFocus } from '../../utils/useDialogFocus';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 
 interface LinkModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { title: string; url: string; description?: string; folderId?: string }) => void;
+  onSave: (data: { title: string; url: string; description?: string; folderId?: string }) => boolean | void;
   initialLink?: LinkItem | null;
   defaultFolderId?: string;
   folders?: Folder[];
@@ -25,42 +29,32 @@ const LinkModalContent: React.FC<LinkModalProps> = ({
     () => initialLink?.folderId || defaultFolderId || ''
   );
 
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  const dialogRef = useDialogFocus();
+  useEscapeKey(onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !url.trim()) return;
 
-    let sanitizedUrl = url.trim();
-    if (!/^https?:\/\//i.test(sanitizedUrl)) {
-      sanitizedUrl = `https://${sanitizedUrl}`;
+    const sanitizedUrl = normalizeWebUrl(url);
+    if (!sanitizedUrl) {
+      sileo.error({ title: 'Solo se permiten enlaces web http o https' });
+      return;
     }
 
-    onSave({
+    const ok = onSave({
       title: title.trim(),
       url: sanitizedUrl,
       description: description.trim() || undefined,
       folderId: folderId || undefined,
     });
-    onClose();
+    if (ok !== false) onClose();
   };
 
   return (
     <div className={styles.modalOverlay} onClick={onClose} role="presentation">
       <div
+        ref={dialogRef}
         className={styles.modalBox}
         onClick={(e) => e.stopPropagation()}
         role="dialog"

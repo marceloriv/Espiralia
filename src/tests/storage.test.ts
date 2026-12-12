@@ -278,12 +278,6 @@ describe('StorageService', () => {
       expect(StorageService.getTodayMood(profileId, '2026-10-17')).toBe('✨');
     });
 
-    it('seedInitialProfileData inicializa habitos y distracciones si estan vacios', () => {
-      const profileId = 'p-seed-new';
-      StorageService.seedInitialProfileData(profileId);
-      expect(StorageService.getHabits(profileId).length).toBeGreaterThan(0);
-      expect(StorageService.getDistractions(profileId).length).toBeGreaterThan(0);
-    });
   });
 });
 

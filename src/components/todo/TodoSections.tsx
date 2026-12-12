@@ -2,7 +2,7 @@ import React from 'react';
 import { Calendar, Check, CheckCircle2, Clock, FolderPlus, Pencil, Star, Trash2, X } from 'lucide-react';
 import type { AgendaEvent, Area, Priority, TodoItem } from '../../types';
 import { ENERGY_LEVELS, energyLabel } from '../../utils/energyLevels';
-import { focusOnMount } from '../../utils/useDialogFocus';
+import { focusOnMount, useDialogFocus } from '../../utils/useDialogFocus';
 import { dueLabel } from '../dashboard/dashboardData';
 import { Papel } from '../common/Papel';
 import { TINTE_DE_MODULO } from '../common/tintes';
@@ -560,8 +560,11 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
   onClose,
   onSubmit,
   onDelete,
-}) => (
+}) => {
+  const dialogRef = useDialogFocus();
+  return (
   <div
+    ref={dialogRef}
     className={styles.modalOverlay}
     role="dialog"
     aria-modal="true"
@@ -647,4 +650,5 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
       </form>
     </div>
   </div>
-);
+  );
+};

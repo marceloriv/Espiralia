@@ -112,8 +112,8 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
 
   // La energía del día es la misma que usan To-Do y Planner (clave `daily_energy`).
   const handleSelectEnergy = (value: string) => {
+    if (StorageService.setTodayMood(profileId, todayStr, value) === false) return;
     setBasalEnergy(value);
-    StorageService.setTodayMood(profileId, todayStr, value);
   };
 
   const handleOpenNew = () => {
@@ -142,11 +142,11 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       const updated: Note = {
         ...editingNote,
         ...noteData,
-        folderId: noteData.folderId || editingNote.folderId || targetFolderId,
+        folderId: editingNote.folderId && esTomo(editingNote.folderId) ? editingNote.folderId : noteData.folderId,
         tags: targetTags,
         updatedAt: now,
       };
-      StorageService.saveNote(updated);
+      if (StorageService.saveNote(updated) === false) return false;
       try {
         sileo.success({ title: 'Nota actualizada', description: 'Los cambios se han guardado.' });
       } catch {
@@ -162,7 +162,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         createdAt: now,
         updatedAt: now,
       };
-      StorageService.saveNote(newNote);
+      if (StorageService.saveNote(newNote) === false) return false;
       try {
         sileo.success({ title: 'Nota creada', description: 'La nota se guardó correctamente.' });
       } catch {
@@ -170,11 +170,12 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       }
     }
     loadData();
+    return true;
   };
 
   const handleDeleteNote = (note: Note) => {
     confirmar(`¿Seguro que deseas eliminar "${note.title}"?`, () => {
-      StorageService.deleteNote(profileId, note.id);
+      if (StorageService.deleteNote(profileId, note.id) === false) return;
       if (activeNoteId === note.id) {
         setActiveNoteId(null);
         setIsEditingPliego(false);
@@ -269,7 +270,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         content: contentToSave,
         updatedAt: now,
       };
-      StorageService.saveNote(updatedNote);
+      if (StorageService.saveNote(updatedNote) === false) return;
       try {
         sileo.success({ title: 'Pliego Guardado', description: 'Se guardó en este navegador.' });
       } catch {
@@ -288,7 +289,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         createdAt: now,
         updatedAt: now,
       };
-      StorageService.saveNote(newNote);
+      if (StorageService.saveNote(newNote) === false) return;
       setActiveNoteId(newNote.id);
       try {
         sileo.success({ title: 'Pliego Guardado', description: 'Se guardó en este navegador.' });
@@ -319,11 +320,13 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     return counts;
   }, [notes]);
 
-  const filteredNotes = useMemo(() => {
-    return notes.filter((n) => {
-      // Tomo filter (aislamiento estricto por carpeta sin pérdida de datos)
-      if (getNoteTomo(n) !== activeTomo) return false;
+  const tomoNotes = useMemo(
+    () => notes.filter((n) => getNoteTomo(n) === activeTomo),
+    [notes, activeTomo],
+  );
 
+  const filteredNotes = useMemo(() => {
+    return tomoNotes.filter((n) => {
       // Tab filter
       if (activeTab === 'reflections' && !n.isReflection) return false;
       if (activeTab === 'quick' && n.isReflection) return false;
@@ -339,7 +342,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
 
       return true;
     });
-  }, [notes, activeTomo, activeTab, searchQuery]);
+  }, [tomoNotes, activeTab, searchQuery]);
 
   return (
     <div className={styles.notesContainer}>
@@ -567,7 +570,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
               className={tabClass(activeTab === 'all')}
               onClick={() => setActiveTab('all')}
             >
-              Todas ({notes.length})
+              Todas ({tomoNotes.length})
             </button>
             <button
               type="button"
@@ -575,7 +578,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
               onClick={() => setActiveTab('reflections')}
             >
               <BookOpen size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              Reflexiones &amp; Diario ({notes.filter((n) => n.isReflection).length})
+              Reflexiones &amp; Diario ({tomoNotes.filter((n) => n.isReflection).length})
             </button>
             <button
               type="button"
@@ -583,7 +586,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
               onClick={() => setActiveTab('quick')}
             >
               <FileText size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              Notas Rápidas ({notes.filter((n) => !n.isReflection).length})
+              Notas Rápidas ({tomoNotes.filter((n) => !n.isReflection).length})
             </button>
           </div>
 

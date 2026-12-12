@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import type { Folder } from '../../types';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import styles from './FolderModal.module.css';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 
 const DEFAULT_COLORS = ['#7b8c9e', '#5a826d', '#8e1ea2', '#e8a55a', '#9c4a3b', '#8e8b82'];
 
 interface FolderModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { name: string; color?: string }) => void;
+  onSave: (data: { name: string; color?: string }) => boolean | void;
   initialFolder?: Folder | null;
 }
 
@@ -21,29 +22,16 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
   const [color, setColor] = useState(() => initialFolder?.color || DEFAULT_COLORS[0]);
 
   const dialogRef = useDialogFocus();
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useEscapeKey(onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onSave({
+    const ok = onSave({
       name: name.trim(),
       color,
     });
-    onClose();
+    if (ok !== false) onClose();
   };
 
   return (

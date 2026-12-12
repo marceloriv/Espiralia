@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Target, Plus, X } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../../utils/confirmar';
+import { useDialogFocus } from '../../utils/useDialogFocus';
 import { useEscapeKey } from '../../utils/useEscapeKey';
 import type { Goal, GoalSubItem, PlannerPeriod } from '../../types';
 import { StorageService } from '../../services/storage';
@@ -18,6 +19,7 @@ interface GoalsDrawerProps {
 export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChange }) => {
   const [goals, setGoals] = useState<Goal[]>(() => StorageService.getGoals(profileId));
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const dialogRef = useDialogFocus(isModalOpen);
   useEscapeKey(() => setIsModalOpen(false), isModalOpen);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Metas Académicas');
@@ -66,14 +68,14 @@ export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChan
       ),
     };
 
-    StorageService.saveGoal(updatedGoal);
+    if (StorageService.saveGoal(updatedGoal) === false) return;
     loadGoals();
   };
 
   const handleDeleteGoal = (goalId: string) => {
     const target = goals.find(g => g.id === goalId);
     confirmar(`¿Eliminar la meta "${target?.title ?? ''}" y sus sub-tareas?`, () => {
-      StorageService.deleteGoal(profileId, goalId);
+      if (StorageService.deleteGoal(profileId, goalId) === false) return;
       sileo.info({ title: 'Meta eliminada' });
       loadGoals();
     });
@@ -110,10 +112,10 @@ export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChan
       items: subItems,
     };
     if (editingGoal) {
-      StorageService.saveGoal({ ...editingGoal, ...campos });
+      if (StorageService.saveGoal({ ...editingGoal, ...campos }) === false) return;
       sileo.success({ title: 'Meta actualizada' });
     } else {
-      StorageService.saveGoal({ id: `goal-${Date.now()}`, profileId, createdAt: new Date().toISOString(), ...campos });
+      if (StorageService.saveGoal({ id: `goal-${Date.now()}`, profileId, createdAt: new Date().toISOString(), ...campos }) === false) return;
       sileo.success({ title: period === 'mensual' ? 'Meta mensual guardada' : 'Meta semanal guardada' });
     }
     setEditingGoal(null);
@@ -164,7 +166,7 @@ export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChan
       </Papel>
 
       {isModalOpen && (
-        <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-goal-title">
+        <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-goal-title">
           <div className={styles.modalBox}>
             <h3 id="modal-goal-title" className={styles.modalTitle}>{editingGoal ? 'Editar Meta' : 'Nueva Meta'}</h3>
             <form onSubmit={handleSaveGoal}>

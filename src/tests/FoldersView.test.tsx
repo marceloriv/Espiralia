@@ -256,4 +256,24 @@ describe('FoldersView', () => {
     expect(screen.getByRole('button', { name: /descargar copia completa/i })).toBeInTheDocument();
     expect(screen.queryByText(/hacer respaldo \.json/i)).not.toBeInTheDocument();
   });
+
+  it('normaliza mayúsculas, espacios y dominios que empiezan con http en captura veloz y rechaza esquemas peligrosos', async () => {
+    const user = userEvent.setup();
+    render(<FoldersView profileId="p-url-quick" />);
+    const input = screen.getByLabelText(/url para captura veloz/i);
+    const submit = screen.getByRole('button', { name: /archivar/i });
+
+    await user.type(input, '  HTTP://Ejemplo.cl/Guia/  ');
+    await user.click(submit);
+
+    await user.type(input, 'httpbin.org/get');
+    await user.click(submit);
+
+    await user.type(input, 'javascript:alert(1)');
+    await user.click(submit);
+
+    const saved = StorageService.getLinks('p-url-quick');
+    expect(saved.map((l) => l.url)).toEqual(['HTTP://Ejemplo.cl/Guia/', 'https://httpbin.org/get']);
+    expect(saved[0].title).toBe('Ejemplo.cl/Guia');
+  });
 });

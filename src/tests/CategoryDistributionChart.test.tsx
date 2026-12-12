@@ -5,7 +5,7 @@ import type { TodoItem, PlannerBlock } from '../types';
 
 describe('CategoryDistributionChart', () => {
   it('muestra estado vacío cuando no hay tareas ni bloques en el planner', () => {
-    render(<CategoryDistributionChart todos={[]} planner={[]} />);
+    render(<CategoryDistributionChart todos={[]} planner={[]} areas={[]} />);
     expect(screen.getByText(/sin actividades categorizadas/i)).toBeInTheDocument();
     expect(screen.getByText(/crea tareas o bloques en el planner/i)).toBeInTheDocument();
   });
@@ -19,7 +19,7 @@ describe('CategoryDistributionChart', () => {
       { id: 'b1', profileId: 'p1', period: 'semanal', timeSlot: 'mañana', title: 'B1', priority: 'alta', completed: false },
     ];
 
-    render(<CategoryDistributionChart todos={todos} planner={planner} />);
+    render(<CategoryDistributionChart todos={todos} planner={planner} areas={[]} />);
     expect(screen.getByLabelText(/distribución de actividades por categoría/i)).toBeInTheDocument();
     expect(screen.getByText(/3 actividades/i)).toBeInTheDocument();
     expect(document.querySelector('svg.ts-chart')).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe('CategoryDistributionChart', () => {
       { id: '1', profileId: 'p1', title: 'T1', areaId: 'area-1', category: 'Estudio', priority: 'alta', status: 'pendiente', completed: false, createdAt: '2026-10-09' },
     ];
 
-    render(<CategoryDistributionChart todos={todos} planner={[]} />);
+    render(<CategoryDistributionChart todos={todos} planner={[]} areas={[]} />);
     expect(screen.getByText(/1 actividad/i)).toBeInTheDocument();
   });
 });

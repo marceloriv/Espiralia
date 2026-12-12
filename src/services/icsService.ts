@@ -18,7 +18,7 @@ const escapeIcs = (str: string): string =>
     .replace(/\\/g, '\\\\')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
-    .replace(/\n/g, '\\n');
+    .replace(/\r\n|\r|\n/g, '\\n');
 
 const unescapeIcs = (str: string): string =>
   str
@@ -41,18 +41,32 @@ const formatIcsDateTime = (dateStr: string, timeStr?: string): string => {
  * ponytail: con TZID la hora se toma como local; acierta cuando el TZID es la zona del navegador, que es el caso
  * de un calendario personal. Convertir entre zonas pide la base de datos de husos (Temporal).
  */
-const parseIcsDateTime = (dtStr: string): { date: string; time?: string } => {
-  const val = dtStr.includes(':') ? dtStr.split(':').pop()! : dtStr;
-  const match = val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);
+const parseIcsDateTime = (dtStr: string): { date: string; time?: string } | null => {
+  const val = (dtStr.includes(':') ? dtStr.split(':').pop()! : dtStr).trim();
+  const match = val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
   if (!match) {
-    return { date: dtStr };
+    return null;
   }
   const [, y, mo, d, h, mi, s, utc] = match;
-  if (h && mi && utc) {
-    const local = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s ?? 0)));
-    return { date: toLocalDateStr(local), time: toLocalTimeStr(local) };
+  const yearNum = Number(y);
+  const monthNum = Number(mo);
+  const dayNum = Number(d);
+  const check = new Date(yearNum, monthNum - 1, dayNum);
+  if (check.getFullYear() !== yearNum || check.getMonth() !== monthNum - 1 || check.getDate() !== dayNum) {
+    return null;
   }
-  return { date: `${y}-${mo}-${d}`, time: h && mi ? `${h}:${mi}` : undefined };
+  if (h !== undefined && mi !== undefined) {
+    const hNum = Number(h);
+    const miNum = Number(mi);
+    const sNum = Number(s ?? 0);
+    if (hNum > 23 || miNum > 59 || sNum > 59) return null;
+    if (utc) {
+      const local = new Date(Date.UTC(yearNum, monthNum - 1, dayNum, hNum, miNum, sNum));
+      return { date: toLocalDateStr(local), time: toLocalTimeStr(local) };
+    }
+    return { date: `${y}-${mo}-${d}`, time: `${h}:${mi}` };
+  }
+  return { date: `${y}-${mo}-${d}` };
 };
 
 const rruleDe = (ev: AgendaEvent): string | null => {
@@ -80,7 +94,7 @@ const recurrenceDe = (rrule: string, date: string): EventRecurrence | undefined 
   }
   if (daysOfWeek.length === 0) return undefined;
 
-  const until = partes.UNTIL ? parseIcsDateTime(partes.UNTIL).date : undefined;
+  const until = partes.UNTIL ? parseIcsDateTime(partes.UNTIL)?.date : undefined;
   return { daysOfWeek: [...new Set(daysOfWeek)].sort((a, b) => a - b), ...(until ? { until } : {}) };
 };
 
@@ -156,20 +170,36 @@ export const IcsService = {
       const rawLines = content.replace(/\r\n[ \t]/g, '').split(/\r?\n/);
       const events: AgendaEvent[] = [];
       let inEvent = false;
+      let nestedDepth = 0;
       let currentEvent: Partial<AgendaEvent> = {};
       let rrule: string | undefined;
+      let rawDtEnd: string | undefined;
 
       for (const line of rawLines) {
         const trimmed = line.trim();
-        if (trimmed === 'BEGIN:VEVENT') {
+        if (!inEvent && trimmed === 'BEGIN:VEVENT') {
           inEvent = true;
+          nestedDepth = 0;
           currentEvent = { profileId };
           rrule = undefined;
+          rawDtEnd = undefined;
           continue;
         }
 
-        if (trimmed === 'END:VEVENT') {
-          if (inEvent && currentEvent.title && currentEvent.date) {
+        if (!inEvent) continue;
+
+        if (nestedDepth === 0 && trimmed === 'END:VEVENT') {
+          if (rawDtEnd && currentEvent.date && currentEvent.startTime) {
+            const endParsed = parseIcsDateTime(rawDtEnd);
+            if (endParsed?.time) {
+              if (endParsed.date > currentEvent.date) {
+                currentEvent.endTime = '23:59';
+              } else if (endParsed.date === currentEvent.date && endParsed.time > currentEvent.startTime) {
+                currentEvent.endTime = endParsed.time;
+              }
+            }
+          }
+          if (currentEvent.title && currentEvent.date) {
             const recurrence = rrule ? recurrenceDe(rrule, currentEvent.date) : undefined;
             events.push({
               ...currentEvent,
@@ -182,7 +212,14 @@ export const IcsService = {
           continue;
         }
 
-        if (!inEvent) continue;
+        if (trimmed.startsWith('BEGIN:')) {
+          nestedDepth++;
+          continue;
+        }
+        if (nestedDepth > 0) {
+          if (trimmed.startsWith('END:')) nestedDepth--;
+          continue;
+        }
 
         const colonIdx = trimmed.indexOf(':');
         if (colonIdx === -1) continue;
@@ -198,12 +235,13 @@ export const IcsService = {
         } else if (propName === 'DESCRIPTION') {
           currentEvent.notes = unescapeIcs(propValue);
         } else if (propName === 'DTSTART') {
-          const { date, time } = parseIcsDateTime(trimmed);
-          currentEvent.date = date;
-          if (time) currentEvent.startTime = time;
+          const parsedStart = parseIcsDateTime(trimmed);
+          if (parsedStart) {
+            currentEvent.date = parsedStart.date;
+            if (parsedStart.time) currentEvent.startTime = parsedStart.time;
+          }
         } else if (propName === 'DTEND') {
-          const { time } = parseIcsDateTime(trimmed);
-          if (time) currentEvent.endTime = time;
+          rawDtEnd = trimmed;
         } else if (propName === 'RRULE') {
           // ponytail: EXDATE no se lee; una serie con días quitados llega completa.
           rrule = propValue;

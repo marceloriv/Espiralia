@@ -18,7 +18,9 @@ import { CATEGORIES, FILTER_LABELS, categoryOf } from './agenda/eventMapping';
 import type { CategoryFilter } from './agenda/eventMapping';
 import { StorageService, LOCALSTORAGE_QUOTA_BYTES } from '../services/storage';
 import { formatBytes } from '../utils/formatBytes';
-import { toLocalDateStr } from '../utils/localDate';
+import { downloadFile } from '../utils/downloadFile';
+import { addDaysToDateStr, defaultEndTime, toLocalDateStr } from '../utils/localDate';
+import { upcomingOccurrences } from './dashboard/dashboardData';
 import { IcsService } from '../services/icsService';
 import { VaultService } from '../services/vaultService';
 import { Papel } from './common/Papel';
@@ -42,10 +44,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
   const storageBytes = StorageService.getProfileStorageBytes(profile.id);
   const todayStr = toLocalDateStr(hoy);
   const [events, setEvents] = useState<AgendaEvent[]>(() => StorageService.getEvents(profile.id));
-  const upcomingEvents = events
-    .filter(ev => ev.date >= todayStr)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 2);
+  const upcomingEvents = upcomingOccurrences(events, todayStr, 2);
   // El .ics se filtra por categoría de evento (las de la Agenda), no por área de tareas.
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('todas');
   const exportables = selectedCategory === 'todas' ? events : events.filter(ev => categoryOf(ev) === selectedCategory);
@@ -62,15 +61,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
 
   const handleExportIcs = () => {
     const icsContent = IcsService.exportToIcs(exportables);
-    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `espiralia-agenda-${profile.name.toLowerCase().replace(/\s+/g, '-')}.ics`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadFile(icsContent, `espiralia-agenda-${profile.name.toLowerCase().replace(/\s+/g, '-')}.ics`, 'text/calendar;charset=utf-8');
 
     try {
       sileo.success({ title: 'Archivo .ics generado y descargado con éxito' });
@@ -105,10 +96,13 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
         return;
       }
 
+      let savedCount = 0;
       for (const ev of parsed) {
-        StorageService.saveEvent(ev);
+        if (StorageService.saveEvent(ev) === false) break;
+        savedCount++;
       }
       setEvents(StorageService.getEvents(profile.id));
+      if (savedCount < parsed.length) return;
       try {
         sileo.success({
           title: 'Eventos importados con éxito',
@@ -140,15 +134,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
   const handleExportFullVault = async () => {
     // Con los PDF de Carpetas si IndexedDB responde; si no, la copia sale igual sin ellos.
     const backup = await VaultService.exportProfileWithFiles(profile.id).catch(() => VaultService.exportProfile(profile.id));
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = VaultService.backupFilename(profile.name, 'json');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadFile(JSON.stringify(backup, null, 2), VaultService.backupFilename(profile.name, 'json'), 'application/json');
     try {
       sileo.success({ title: 'Copia completa descargada', description: 'Restáurala desde Bóveda Offline.' });
     } catch {
@@ -156,18 +142,14 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
     }
   };
 
-  const formatGoogleCalendarUrl = (
-    title: string,
-    dateStr: string,
-    timeStr = '10:00',
-    details = ''
-  ) => {
-    const cleanDate = dateStr.replace(/-/g, '');
-    const cleanTime = timeStr.replace(/:/g, '') + '00';
-    const dates = `${cleanDate}T${cleanTime}/${cleanDate}T${cleanTime}`;
+  const formatGoogleCalendarUrl = (ev: AgendaEvent) => {
+    const cleanDate = ev.date.replace(/-/g, '');
+    const dates = ev.startTime
+      ? `${cleanDate}T${ev.startTime.replace(/:/g, '')}00/${cleanDate}T${(ev.endTime || defaultEndTime(ev.startTime)).replace(/:/g, '')}00`
+      : `${cleanDate}/${addDaysToDateStr(ev.date, 1).replace(/-/g, '')}`;
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
-      title
-    )}&dates=${dates}&details=${encodeURIComponent(details)}`;
+      ev.title
+    )}&dates=${dates}&details=${encodeURIComponent(ev.notes ?? '')}`;
   };
 
   return (
@@ -377,7 +359,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
                           </div>
                           <a
                             className={styles.btnSecondaryAction}
-                            href={formatGoogleCalendarUrl(ev.title, ev.date, ev.startTime ?? '09:00', ev.notes ?? '')}
+                            href={formatGoogleCalendarUrl(ev)}
                             target="_blank"
                             rel="noopener noreferrer"
                           >

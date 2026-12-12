@@ -1,11 +1,23 @@
 import type { Profile } from '../types';
+import { toLocalDateStr } from '../utils/localDate';
 import { StorageService } from './storage';
 import type { ProfileBackup } from './vaultCrypto';
+
+/** Normaliza un enlace web de usuario a http(s)://... o devuelve null si está vacío o usa otro esquema (javascript:, data:, etc.). */
+export function normalizeWebUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^[a-z0-9.-]+:\d+([/?#]|$)/i.test(trimmed)) {
+    return null;
+  }
+  return `https://${trimmed}`;
+}
 
 export class VaultService {
   /** Nombre del archivo de respaldo: `espiralia-<nombre>-<fecha>.<ext>`; la bóveda del cuaderno importa el mismo formato. */
   public static backupFilename(profileName: string, ext: 'json' | 'vault'): string {
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = toLocalDateStr(new Date());
     const safeName = profileName.toLowerCase().replace(/[^a-z0-9]/g, '-');
     return `espiralia-${safeName}-${dateStr}.${ext}`;
   }
@@ -77,6 +89,11 @@ export class VaultService {
     if (!Array.isArray(candidate.notes)) return false;
     if (!Array.isArray(candidate.folders)) return false;
     if (!Array.isArray(candidate.links)) return false;
+    for (const item of candidate.links) {
+      if (!item || typeof item !== 'object') return false;
+      const url = (item as Record<string, unknown>).url;
+      if (typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) return false;
+    }
     if (candidate.files !== undefined && !Array.isArray(candidate.files)) return false;
     for (const lista of ['habits', 'distractions', 'moods']) {
       if (candidate[lista] !== undefined && !Array.isArray(candidate[lista])) return false;
@@ -114,7 +131,9 @@ export class VaultService {
       createdAt: mode === 'new_profile' ? new Date().toISOString() : backup.profile.createdAt,
     };
 
-    StorageService.saveProfile(restoredProfile);
+    if (StorageService.saveProfile(restoredProfile) === false) {
+      throw new Error('No se pudo restaurar el respaldo: almacenamiento local lleno');
+    }
 
     // Cada colección del respaldo reemplaza la del perfil destino. Las que un respaldo antiguo no trae no se tocan.
     const conPerfil = <T extends { profileId: string }>(items: T[]): T[] =>
@@ -135,7 +154,9 @@ export class VaultService {
     if (backup.dailyEnergy) dominios.push(['daily_energy', backup.dailyEnergy]);
     if (backup.dailyFocus) dominios.push(['daily_focus', backup.dailyFocus]);
     for (const [dominio, valor] of dominios) {
-      StorageService.replaceDomain(destProfileId, dominio, valor);
+      if (StorageService.replaceDomain(destProfileId, dominio, valor) === false) {
+        throw new Error('No se pudo restaurar el respaldo: almacenamiento local lleno');
+      }
     }
 
     return {

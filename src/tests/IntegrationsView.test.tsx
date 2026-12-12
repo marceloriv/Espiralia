@@ -147,4 +147,22 @@ describe('IntegrationsView (Stitch screen)', () => {
     const link = screen.getByRole('link', { name: /redactar recordatorio/i });
     expect(link.getAttribute('href')).toBe('mailto:?subject=Recordatorio%20de%20Espiralia');
   });
+
+  it('incluye próximas ocurrencias de series recurrentes y rango inicio/fin real en atajos de Google Calendar', () => {
+    StorageService.saveEvent({
+      id: 'ev-serie-gcal',
+      profileId: profile.id,
+      title: 'Seminario Semanal',
+      date: '2020-01-01',
+      startTime: '10:00',
+      endTime: '11:30',
+      recurrence: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
+    });
+
+    render(<IntegrationsView profile={profile} />);
+    expect(screen.getByText('Seminario Semanal')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /añadir a google/i });
+    const href = link.getAttribute('href') ?? '';
+    expect(href).toMatch(/dates=\d{8}T100000\/\d{8}T113000/);
+  });
 });

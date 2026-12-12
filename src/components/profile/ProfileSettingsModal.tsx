@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 import { Lock, Shield, ShieldAlert, ShieldCheck, Trash2, Unlock, X } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Profile } from '../../types';
@@ -15,8 +16,7 @@ export interface ProfileSettingsModalProps {
   onProfileDeleted?: () => void;
 }
 
-export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
-  isOpen,
+const ProfileSettingsModalContent: React.FC<ProfileSettingsModalProps> = ({
   onClose,
   profile,
   onProfileUpdated,
@@ -33,26 +33,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   const [newName, setNewName] = useState(profile.name);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const dialogRef = useDialogFocus(isOpen);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+  const dialogRef = useDialogFocus();
+  useEscapeKey(onClose);
 
   const handleRename = (e: React.FormEvent) => {
     e.preventDefault();
@@ -383,4 +365,9 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
     </div>
   </div>
 );
+};
+
+export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = (props) => {
+  if (!props.isOpen) return null;
+  return <ProfileSettingsModalContent key={`${props.profile.id}:${props.profile.name}`} {...props} />;
 };

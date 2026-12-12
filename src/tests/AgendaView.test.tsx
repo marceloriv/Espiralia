@@ -444,5 +444,40 @@ describe('AgendaView', () => {
     expect(cal.queryByText(/lectura noche/i)).not.toBeInTheDocument();
     expect(cal.getByText(/\+1 más/i)).toBeInTheDocument();
   });
+
+  it('sincroniza soloDia y el campo Fecha al cambiar a otra repetición de una serie en edición', async () => {
+    // 2026-10-14 (miércoles) y 2026-10-16 (viernes)
+    const user = userEvent.setup();
+    StorageService.saveEvent({
+      id: 'e-serie-dias',
+      profileId,
+      title: 'Yoga',
+      date: '2026-10-14',
+      startTime: '08:00',
+      endTime: '09:00',
+      category: 'personal',
+      recurrence: { daysOfWeek: [3, 5] },
+    });
+
+    render(<AgendaView profileId={profileId} />);
+    fireEvent.change(screen.getByLabelText(/ir a fecha/i), { target: { value: '2026-10-14' } });
+
+    await user.click(screen.getByRole('button', { name: /editar yoga/i }));
+    await user.click(screen.getByRole('checkbox', { name: /cambiar solo el 2026-10-14/i }));
+    expect(screen.getByLabelText(/^fecha$/i)).toHaveValue('2026-10-14');
+
+    // Cambiar al viernes 2026-10-16 con soloDia activo debe mover también soloDia y el campo Fecha
+    fireEvent.change(screen.getByLabelText(/ir a fecha/i), { target: { value: '2026-10-16' } });
+    expect(screen.getByRole('checkbox', { name: /cambiar solo el 2026-10-16/i })).toBeChecked();
+    expect(screen.getByLabelText(/^fecha$/i)).toHaveValue('2026-10-16');
+
+    const titleInput = screen.getByLabelText(/^título$/i);
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Yoga Viernes Especial');
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+
+    const saved = StorageService.getEvents(profileId);
+    expect(saved.find(e => e.title === 'Yoga Viernes Especial')?.date).toBe('2026-10-16');
+  });
 });
 

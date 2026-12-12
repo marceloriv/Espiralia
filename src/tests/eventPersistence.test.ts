@@ -103,4 +103,25 @@ describe('eventPersistence', () => {
     expect(safeDeleteEvent('p-1', 'e1')).toBe(false);
     expect(error).toHaveBeenCalledWith({ title: SAVE_ERROR });
   });
+
+  it('revierte, avisa con error y no emite éxito cuando localStorage.setItem lanza QuotaExceededError real', () => {
+    StorageService.saveEvent(ev);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(quotaError);
+    const revert = vi.fn();
+    const error = vi.spyOn(sileo, 'error');
+    const success = vi.spyOn(sileo, 'success');
+
+    const ok = commitTimeChange(ev, {
+      start: new Date(2026, 9, 15, 11, 0),
+      end: new Date(2026, 9, 15, 12, 0),
+      allDay: false,
+      revert,
+    });
+
+    expect(ok).toBe(false);
+    expect(revert).toHaveBeenCalledOnce();
+    expect(error).toHaveBeenCalledWith({ title: SAVE_ERROR });
+    expect(success).not.toHaveBeenCalled();
+    expect(safeDeleteEvent('p-1', 'e1')).toBe(false);
+  });
 });

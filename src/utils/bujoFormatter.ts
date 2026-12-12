@@ -153,9 +153,14 @@ export function parseBujoContent(content: string, defaultTitle?: string): BujoBl
     if (trimmed.startsWith('[caja:') || trimmed.startsWith('[hito:') || trimmed.startsWith('[callout:')) {
       flushParagraph();
       let calloutText = trimmed;
-      while (!calloutText.includes(']') && i + 1 < lines.length) {
-        i++;
-        calloutText += ` ${lines[i].trim()}`;
+      let cursor = i;
+      while (!calloutText.includes(']') && cursor + 1 < lines.length) {
+        const nextTrimmed = lines[cursor + 1].trim();
+        if (!nextTrimmed || /^(?:#+|§|\[(?:caja|hito|callout):)/.test(nextTrimmed)) {
+          break;
+        }
+        cursor++;
+        calloutText += ` ${nextTrimmed}`;
       }
 
       const match = calloutText.match(
@@ -163,6 +168,7 @@ export function parseBujoContent(content: string, defaultTitle?: string): BujoBl
       );
 
       if (match) {
+        i = cursor;
         const tag = match[1];
         const part1 = (match[2] || '').trim();
         const part2 = match[3]?.trim();
