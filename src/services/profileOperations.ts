@@ -79,11 +79,12 @@ export async function updateProfilePin(
       }
     }
 
-    const { pinHash, pinSalt } = await hashPin(newPin);
+    const { pinHash, pinSalt, pinIterations } = await hashPin(newPin);
     const updated: Profile = {
       ...profile,
       pinHash,
       pinSalt,
+      pinIterations,
     };
     delete updated.pin;
 
@@ -116,6 +117,7 @@ export async function removeProfilePin(
       ...profile,
       pinHash: undefined,
       pinSalt: undefined,
+      pinIterations: undefined,
     };
     delete updated.pin;
 

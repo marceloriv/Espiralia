@@ -3,7 +3,7 @@ import { Plus, ArrowRight } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Profile } from '../types';
 import { StorageService } from '../services/storage';
-import { PIN_PATTERN, isPinProtected, migrateStoredPins, verifyPin } from '../services/pinHash';
+import { PIN_PATTERN, isPinProtected, migrateStoredPins, upgradePinHash, verifyPin } from '../services/pinHash';
 import { createNewProfile } from '../services/profileOperations';
 import { VaultService } from '../services/vaultService';
 import { Pliego } from './common/Pliego';
@@ -77,8 +77,9 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
     setBusy(false);
 
     if (ok) {
-      StorageService.setActiveProfileId(target.id);
-      onSelectProfile(target);
+      const unlocked = await upgradePinHash(target, pinInput);
+      StorageService.setActiveProfileId(unlocked.id);
+      onSelectProfile(unlocked);
     } else {
       setPinError(true);
       sileo.error({ title: 'PIN incorrecto' });
