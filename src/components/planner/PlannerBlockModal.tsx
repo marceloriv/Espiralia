@@ -169,5 +169,5 @@ const PlannerBlockModalContent: React.FC<Omit<PlannerBlockModalProps, 'isOpen'>>
 export const PlannerBlockModal: React.FC<PlannerBlockModalProps> = (props) => {
   if (!props.isOpen) return null;
   const key = props.initialBlock?.id ?? (props.initialDay !== undefined ? String(props.initialDay) : 'none');
-  return <PlannerBlockModalContent {...props} key={key} />;
+  return <PlannerBlockModalContent key={key} {...props} />;
 };

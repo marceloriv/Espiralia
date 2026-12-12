@@ -64,7 +64,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
   const [priorityFilter, setPriorityFilter] = useState<'todas' | Priority>('todas');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<DayOfWeek | undefined>(1);
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
   const todayStr = toLocalDateStr(hoy);
   const [energyLevel, setEnergyLevel] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
   const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
@@ -89,8 +89,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
   };
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     loadBlocks();
@@ -258,7 +258,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
                   dayName="Sin día asignado"
                   dateLabel="Legado"
                   blocks={legacyBlocks}
-                  onAddBlock={() => handleOpenModal(undefined)}
+                  onAddBlock={() => handleOpenModal()}
                   onToggleBlock={handleToggleBlock}
                   onDeleteBlock={handleDeleteBlock}
                   onEditBlock={handleOpenEditBlock}

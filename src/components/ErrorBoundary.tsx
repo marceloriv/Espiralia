@@ -21,8 +21,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return { hasError: true };
   }
 
-  render() {
-    if (!this.state.hasError) return this.props.children;
+  render(): React.JSX.Element {
+    if (!this.state.hasError) return <>{this.props.children}</>;
     const { onReload = () => window.location.reload() } = this.props;
     return (
       <div className={styles.pantalla} role="alert">

@@ -36,12 +36,11 @@ const FolderModalContent: React.FC<Omit<FolderModalProps, 'isOpen'>> = ({
 
   return (
     /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
-    <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }} role="presentation">
       {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}
-        onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="folder-modal-title"
@@ -101,5 +100,5 @@ const FolderModalContent: React.FC<Omit<FolderModalProps, 'isOpen'>> = ({
 
 export const FolderModal: React.FC<FolderModalProps> = (props) => {
   if (!props.isOpen) return null;
-  return <FolderModalContent {...props} key={props.initialFolder?.id || 'new'} />;
+  return <FolderModalContent key={props.initialFolder?.id || 'new'} {...props} />;
 };

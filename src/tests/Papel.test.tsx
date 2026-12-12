@@ -60,7 +60,7 @@ describe('Papel', () => {
     it('la tarjeta se oscurece hacia su tinte fuerte con un degradado de esquina (mock aprobado el 2026-10-25)', () => {
       const tarjeta = css.match(/\.papel\[data-forma='tarjeta'\]\s*\{[^}]*\}/)?.[0] ?? '';
       expect(tarjeta).toMatch(/linear-gradient\(155deg, transparent 54%, color-mix\([^)]*var\(--tono-fuerte\)/);
-      expect(css).toMatch(/\.papel\[data-tinte='turquesa'\]\s*\{\s*--tono-fuerte:/);
+      expect(css).toMatch(/\.papel\[data-tinte='turquesa'\]\s*\{[^}]*--tono-fuerte:/);
     });
 
     it('la fibra de papel es un fondo del propio papel: sin capas extra ni mezcla', () => {

@@ -47,11 +47,11 @@ const Rings: React.FC<RingsProps> = ({ side, patternId }) => {
  * Máximo uno por pantalla, el que contiene la tarea principal de la vista.
  */
 export const Pliego: React.FC<PliegoProps> = ({ as: Tag = 'section', className, children, ...rest }) => {
-  const uid = useId();
+  const pliegoId = useId();
   return (
     <Tag className={`${styles.pliego} ${className ?? ''}`.trim()} {...rest}>
-      <Rings side="left" patternId={`${uid}-izq`} />
-      <Rings side="top" patternId={`${uid}-sup`} />
+      <Rings side="left" patternId={`${pliegoId}-izq`} />
+      <Rings side="top" patternId={`${pliegoId}-sup`} />
       {children}
     </Tag>
   );

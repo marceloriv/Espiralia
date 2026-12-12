@@ -31,7 +31,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     : 'dashboard';
 
   const handleViewChange = (view: ViewType) => {
-    turnPage(() => navigate(`/${view}`));
+    turnPage(() => {
+      void navigate(`/${view}`);
+    });
   };
 
   return (

@@ -22,7 +22,7 @@ describe('Presupuesto y uso de la tipografía', () => {
   });
 
   it('solo existen los cinco archivos de la tipografía actual', () => {
-    expect(readdirSync(FONTS_DIR).sort()).toEqual([
+    expect(readdirSync(FONTS_DIR).sort((a, b) => a.localeCompare(b))).toEqual([
       'atkinson-hyperlegible-next-latin.woff2',
       'fraunces-latin.woff2',
       'playball-latin.woff2',
@@ -77,7 +77,8 @@ const parseSizePx = (size: string): number => {
       for (const m of css.matchAll(/([^{}]+)\{([^{}]*font-family:\s*var\(--font-script\)[^{}]*)\}/g)) {
         const size = m[2].match(/font-size:\s*([^;]+);/)?.[1].trim();
         if (!size) continue;
-        if (!(parseSizePx(size) >= 28)) offenders.push(`${path.relative('src', f)} ${m[1].trim()} ${size}`);
+        const px = parseSizePx(size);
+        if (Number.isNaN(px) || px < 28) offenders.push(`${path.relative('src', f)} ${m[1].trim()} ${size}`);
       }
     }
     expect(offenders).toEqual([]);

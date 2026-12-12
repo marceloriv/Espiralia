@@ -130,13 +130,13 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
           <span>{title} ({items.length})</span>
         </div>
         {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Widget ARIA combobox/listbox de resultados enriquecidos */}
-        <ul className={styles.resultList} role="listbox" aria-label={title}>
+        <div className={styles.resultList} role="listbox" aria-label={title}>
           {items.map(item => {
             const itemIndex = flatResults.findIndex(r => r.id === item.id && r.type === item.type);
             const isSelected = itemIndex === selectedIndex;
 
             return (
-              <li key={`${item.type}-${item.id}`} role="none">
+              <div key={`${item.type}-${item.id}`} role="none">
                 {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Opción interactiva con metadatos en listbox compuesto */}
                 <button
                   id={getItemId(item)}
@@ -163,10 +163,10 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
                     )}
                   </div>
                 </button>
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       </div>
     );
   };
@@ -188,6 +188,7 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
       }}
       role="presentation"
     >
+      {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions -- Diálogo modal captura flechas/Enter para navegación de resultados */}
       {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
@@ -197,12 +198,12 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
         aria-label="Búsqueda global"
         onKeyDown={handleKeyDown}
       >
+        {/* oxlint-enable jsx-a11y/no-noninteractive-element-interactions */}
         <div className={styles.searchHeader}>
           <Search size={18} className={styles.searchIcon} aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
-            role="searchbox"
             className={styles.searchInput}
             placeholder="Buscar eventos, tareas, notas, metas o enlaces..."
             value={query}

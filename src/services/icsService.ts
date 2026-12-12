@@ -55,7 +55,7 @@ const parseIcsDateTime = (dtStr: string): { date: string; time?: string } | null
   if (check.getFullYear() !== yearNum || check.getMonth() !== monthNum - 1 || check.getDate() !== dayNum) {
     return null;
   }
-  if (h !== undefined && mi !== undefined) {
+  if (h && mi) {
     const hNum = Number(h);
     const miNum = Number(mi);
     const sNum = Number(s ?? 0);

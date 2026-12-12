@@ -34,7 +34,7 @@ describe('LandingIntentionWidget', () => {
   it('los botones de intención cumplen con un tamaño táctil accesible', () => {
     render(<LandingIntentionWidget />);
     const buttons = screen.getAllByRole('button');
-    expect(buttons.length).toBe(4);
+    expect(buttons).toHaveLength(4);
     for (const btn of buttons) {
       expect(btn).toHaveClass(/intentionBtn/);
     }

@@ -244,7 +244,7 @@ describe('Tema oscuro (DESIGN.md §7.4)', () => {
   const inicioSistema = tokensCss.indexOf('@media (prefers-color-scheme: dark)');
   const manual = tokensCss.slice(inicioManual, inicioSistema);
   const sistema = tokensCss.slice(inicioSistema, tokensCss.indexOf('*, *::before, *::after {'));
-  const declaraciones = (bloque: string) => [...bloque.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => `${m[1]}: ${m[2].trim()}`).sort();
+  const declaraciones = (bloque: string) => [...bloque.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => `${m[1]}: ${m[2].trim()}`).sort((a, b) => a.localeCompare(b));
   const oscuro = (name: string): string => {
     const m = manual.match(new RegExp(String.raw`--${name}:\s*(#[0-9a-fA-F]{6})`));
     if (!m) throw new Error(`token oscuro --${name} no encontrado`);

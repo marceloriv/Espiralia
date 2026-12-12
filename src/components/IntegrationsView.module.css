@@ -172,6 +172,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  background-image: var(--superficie-turquesa);
 }
 
 @media (min-width: 768px) {
@@ -707,9 +708,6 @@
 }
 
 /* Degradado por tinte (mock aprobado el 2026-10-25): el aviso de privacidad lleva el turquesa de Integraciones. */
-.privacyBanner {
-  background-image: var(--superficie-turquesa);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sovereigntyPostit,

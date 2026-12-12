@@ -67,10 +67,8 @@ describe('VaultModal', () => {
 
     const overlay = container.querySelector('div[class*="modalOverlay"]');
     expect(overlay).toBeInTheDocument();
-    if (overlay) {
-      await user.click(overlay);
-      expect(onClose).toHaveBeenCalledTimes(1);
-    }
+    await user.click(overlay!);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('exporta respaldo plano descargando JSON y cerrando el modal', async () => {

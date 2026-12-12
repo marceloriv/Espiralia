@@ -476,7 +476,8 @@ export const TodoSidebar: React.FC<TodoSidebarProps> = ({
               const colors = getEventCategoryColors(cat);
               const endPart = event.endTime ? ` - ${event.endTime}` : '';
               const timePart = event.startTime ? `${event.startTime}${endPart} hrs` : 'Todo el día';
-              const timeMeta = `${timePart}${event.notes ? ` · ${event.notes}` : ''}`;
+              const notesPart = event.notes ? ` · ${event.notes}` : '';
+              const timeMeta = `${timePart}${notesPart}`;
 
               return (
                 <div key={event.id} className={styles.eventItem} style={{ borderLeftColor: colors.border }}>

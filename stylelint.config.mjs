@@ -1,8 +1,11 @@
 export default {
-  extends: ['stylelint-config-standard'],
+  extends: ['stylelint-config-standard', 'stylelint-config-css-modules'],
+  referenceFiles: ['src/index.css', 'src/components/agenda/fullcalendar-palette.css'],
   rules: {
-    // Evita falso positivo con CSS Modules (`composes: ... from '...'`)
-    'property-no-unknown': [true, { ignoreProperties: ['composes'] }],
+    // Validación de tokens CSS, animaciones y selectores duplicados.
+    'no-unknown-custom-properties': true,
+    'no-unknown-animations': true,
+    'no-duplicate-selectors': true,
 
     // Replica css:S9449: prohíbe `transition: all` y `transition-property: all`.
     'declaration-property-value-disallowed-list': {
@@ -15,7 +18,7 @@ export default {
       { ignoreProperties: ['line-clamp', 'box-orient', 'backdrop-filter', '-webkit-backdrop-filter'] },
     ],
 
-    // Convenciones previas del proyecto (CSS Modules en camelCase y formato CSS existente)
+    // Convenciones previas del proyecto (CSS Modules en camelCase y formato CSS existente).
     'selector-class-pattern': null,
     'keyframes-name-pattern': null,
     'custom-property-pattern': null,
@@ -30,7 +33,6 @@ export default {
     'custom-property-empty-line-before': null,
     'declaration-empty-line-before': null,
     'at-rule-empty-line-before': null,
-    'no-duplicate-selectors': null,
     'no-descending-specificity': null,
     'shorthand-property-no-redundant-values': null,
     'declaration-block-no-redundant-longhand-properties': null,

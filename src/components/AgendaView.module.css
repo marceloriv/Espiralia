@@ -319,6 +319,7 @@
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-paper);
+  background-image: var(--superficie-pizarra);
 }
 
 .goldenMetalClip {
@@ -759,9 +760,6 @@
 
 /* Degradados por tinte (mock aprobado el 2026-10-25): el formulario de evento lleva el tinte de Agenda
    y la energía el de Planner, igual que en el Dashboard. */
-.panelCard {
-  background-image: var(--superficie-pizarra);
-}
 
 /* El almanaque es la superficie principal de Agenda: lleva su pizarra en vez del marfil del Pliego. */
 .calendarCard {

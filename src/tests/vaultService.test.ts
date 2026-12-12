@@ -13,6 +13,10 @@ describe('VaultService', () => {
     StorageService.saveNote({ id: 'n-src', profileId, title: 'Nota fuente', content: 'Info', createdAt: '2026-10-15', updatedAt: '2026-10-15' });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('exporta todos los datos del perfil activo en un objeto estructurado', () => {
     const backup = VaultService.exportProfile(profileId);
     expect(backup.version).toBe(1);
@@ -94,10 +98,6 @@ describe('VaultService', () => {
     expect(VaultService.validateBackup(antiguo)).toBe(true);
     VaultService.restoreProfile(antiguo, 'overwrite', profileId);
     expect(StorageService.getHabits(profileId)).toHaveLength(1);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('al sobrescribir, las áreas del respaldo reemplazan a las del perfil', () => {

@@ -63,7 +63,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   const [energyLevel, setEnergyLevel] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
   const [events, setEvents] = useState<AgendaEvent[]>(() => StorageService.getEvents(profileId));
 
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
 
   const loadData = useCallback(() => {
     setAreas(StorageService.getAreas(profileId));
@@ -72,8 +72,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   }, [profileId]);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     loadData();

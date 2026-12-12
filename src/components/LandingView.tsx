@@ -54,13 +54,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
     document.title = LANDING_TITLE;
   }, []);
 
-  const handlePrimaryCta = () => {
-    if (hasActiveProfile && onNavigateDashboard) {
-      onNavigateDashboard();
-    } else {
-      onNavigateLogin();
-    }
-  };
+  const handlePrimaryCta = hasActiveProfile && onNavigateDashboard ? onNavigateDashboard : onNavigateLogin;
 
   return (
     <div className={styles.landingWrapper}>

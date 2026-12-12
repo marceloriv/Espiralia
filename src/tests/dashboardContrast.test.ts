@@ -69,7 +69,7 @@ describe('contraste del Dashboard', () => {
   // Hallazgo 26: la ✕ en reposo iba en --color-muted con opacity 0.6. Un ícono que identifica el control pide 3:1
   // (WCAG 1.4.11) sobre la caja, que pinta --superficie-terracota encima de su color: se mide en los dos extremos.
   it('la ✕ de cada compromiso cumple 3:1 en reposo sobre la caja', () => {
-    expect(dashboardCss).toMatch(/\.distractionBox\s*\{\s*background-image:\s*var\(--superficie-terracota\);/);
+    expect(rule('distractionBox')).toMatch(/background-image:\s*var\(--superficie-terracota\);/);
     const btn = rule('distractionDelBtn');
     const fg = colorOf(btn, 'color');
     const opacity = Number(btn.match(/(?:^|[;\s])opacity:\s*([\d.]+)/)?.[1] ?? 1);

@@ -44,12 +44,12 @@
   --color-text-error: var(--papel-texto-error);
 }
 
-.papel[data-tinte='pizarra'] { --tono: var(--papel-pizarra); }
-.papel[data-tinte='salvia'] { --tono: var(--papel-salvia); }
-.papel[data-tinte='terracota'] { --tono: var(--papel-terracota); }
-.papel[data-tinte='ambar'] { --tono: var(--papel-ambar); }
-.papel[data-tinte='rosa'] { --tono: var(--papel-rosa); }
-.papel[data-tinte='turquesa'] { --tono: var(--papel-turquesa); }
+.papel[data-tinte='pizarra'] { --tono: var(--papel-pizarra); --tono-fuerte: var(--papel-pizarra-fuerte); }
+.papel[data-tinte='salvia'] { --tono: var(--papel-salvia); --tono-fuerte: var(--papel-salvia-fuerte); }
+.papel[data-tinte='terracota'] { --tono: var(--papel-terracota); --tono-fuerte: var(--papel-terracota-fuerte); }
+.papel[data-tinte='ambar'] { --tono: var(--papel-ambar); --tono-fuerte: var(--papel-ambar-fuerte); }
+.papel[data-tinte='rosa'] { --tono: var(--papel-rosa); --tono-fuerte: var(--papel-rosa-fuerte); }
+.papel[data-tinte='turquesa'] { --tono: var(--papel-turquesa); --tono-fuerte: var(--papel-turquesa-fuerte); }
 
 /* Tarjeta: bordes superior e inferior rasgados y cuadrícula bujo (misma forma que usaba bentoCardTorn). */
 .papel[data-forma='tarjeta'] {
@@ -87,12 +87,6 @@
 }
 
 .papel[data-tinte='arena'] { --tono-fuerte: var(--papel-arena-fuerte); }
-.papel[data-tinte='pizarra'] { --tono-fuerte: var(--papel-pizarra-fuerte); }
-.papel[data-tinte='salvia'] { --tono-fuerte: var(--papel-salvia-fuerte); }
-.papel[data-tinte='terracota'] { --tono-fuerte: var(--papel-terracota-fuerte); }
-.papel[data-tinte='ambar'] { --tono-fuerte: var(--papel-ambar-fuerte); }
-.papel[data-tinte='rosa'] { --tono-fuerte: var(--papel-rosa-fuerte); }
-.papel[data-tinte='turquesa'] { --tono-fuerte: var(--papel-turquesa-fuerte); }
 
 /* Sin recorte (modo de alto contraste), el papel conserva un borde visible. */
 @media (forced-colors: active) {

@@ -94,7 +94,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
   const [isEditingPliego, setIsEditingPliego] = useState(false);
   const [pliegoDraftTitle, setPliegoDraftTitle] = useState('');
   const [pliegoDraftContent, setPliegoDraftContent] = useState('');
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
 
   const loadData = useCallback(() => {
     setNotes(StorageService.getNotes(profileId));
@@ -102,8 +102,8 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
   }, [profileId]);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     loadData();
