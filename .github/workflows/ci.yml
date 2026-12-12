@@ -66,6 +66,9 @@ jobs:
       - name: Ejecutar oxlint
         run: pnpm exec oxlint
 
+      - name: Ejecutar Stylelint
+        run: pnpm exec stylelint "src/**/*.css"
+
   tipos:
     name: Tipos
     if: github.event_name != 'schedule'
