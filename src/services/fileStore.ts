@@ -20,8 +20,13 @@ export interface FileBackup extends StoredFile {
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
+let cachedIdb: IDBFactory | undefined;
 
 const openDb = (): Promise<IDBDatabase> => {
+  if (cachedIdb !== globalThis.indexedDB) {
+    dbPromise = null;
+    cachedIdb = globalThis.indexedDB;
+  }
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
@@ -125,7 +130,11 @@ const blobToBase64 = (blob: Blob): Promise<string> =>
   });
 
 const base64ToBlob = (data: string): Blob => {
-  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
   return new Blob([bytes], { type: 'application/pdf' });
 };
 

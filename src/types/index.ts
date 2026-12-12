@@ -135,8 +135,6 @@ export interface LinkItem {
   createdAt: string;
 }
 
-export type NoteItem = Note;
-export type FolderItem = Folder;
 
 export interface HabitTrackerItem {
   id: string;

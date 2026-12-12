@@ -1,6 +1,7 @@
 /** Descarga `content` como archivo desde el navegador, sin pasar por ningún servidor. */
-export const downloadFile = (content: string, filename: string, mimeType: string): void => {
-  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+export const downloadFile = (content: string | Blob, filename: string, mimeType = 'application/octet-stream'): void => {
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
