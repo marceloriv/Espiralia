@@ -13,7 +13,7 @@ import {
   CalendarCheck,
 } from 'lucide-react';
 import { sileo } from 'sileo';
-import type { Profile, AgendaEvent, ViewType } from '../types';
+import type { Profile, AgendaEvent } from '../types';
 import { CATEGORIES, FILTER_LABELS, categoryOf } from './agenda/eventMapping';
 import type { CategoryFilter } from './agenda/eventMapping';
 import { StorageService, LOCALSTORAGE_QUOTA_BYTES } from '../services/storage';
@@ -30,7 +30,6 @@ import styles from './IntegrationsView.module.css';
 export interface IntegrationsViewProps {
   profile?: Profile;
   profileId?: string;
-  onNavigate?: (view: ViewType) => void;
 }
 
 export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: propProfile, profileId }) => {

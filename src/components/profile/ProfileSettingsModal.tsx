@@ -16,7 +16,7 @@ export interface ProfileSettingsModalProps {
   onProfileDeleted?: () => void;
 }
 
-const ProfileSettingsModalContent: React.FC<ProfileSettingsModalProps> = ({
+const ProfileSettingsModalContent: React.FC<Omit<ProfileSettingsModalProps, 'isOpen'>> = ({
   onClose,
   profile,
   onProfileUpdated,
@@ -36,7 +36,7 @@ const ProfileSettingsModalContent: React.FC<ProfileSettingsModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleRename = (e: React.FormEvent) => {
+  const handleRename = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const res = renameProfile(profile, newName);
     if (!res.success || !res.updated) {
@@ -47,7 +47,7 @@ const ProfileSettingsModalContent: React.FC<ProfileSettingsModalProps> = ({
     onProfileUpdated(res.updated);
   };
 
-  const handleSetOrChangePin = async (e: React.FormEvent) => {
+  const handleSetOrChangePin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!PIN_PATTERN.test(newPin)) {
       sileo.error({ title: 'El PIN debe tener entre 4 y 6 dígitos numéricos' });
@@ -81,7 +81,7 @@ const ProfileSettingsModalContent: React.FC<ProfileSettingsModalProps> = ({
       });
   };
 
-  const handleRemovePin = async (e: React.FormEvent) => {
+  const handleRemovePin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!removeCurrentPin) {
       sileo.error({ title: 'Ingresa tu PIN actual para confirmar' });
@@ -108,7 +108,7 @@ const ProfileSettingsModalContent: React.FC<ProfileSettingsModalProps> = ({
       });
   };
 
-  const handleDeleteProfile = (e: React.FormEvent) => {
+  const handleDeleteProfile = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (confirmName.trim() !== profile.name) return;
 

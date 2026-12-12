@@ -28,7 +28,7 @@ const CATEGORIAS_EVENTO: { value: EventCategory; label: string }[] = [
   { value: 'universidad', label: 'Universidad' },
 ];
 
-const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
+const QuickActionModalContent: React.FC<Omit<QuickActionModalProps, 'isOpen'>> = ({
   onClose,
   profileId,
   onItemCreated,
@@ -55,7 +55,7 @@ const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
   const modalRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleCreateTodo = (e: React.FormEvent) => {
+  const handleCreateTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = todoTitle.trim();
     if (!trimmed) return;
@@ -82,7 +82,7 @@ const QuickActionModalContent: React.FC<QuickActionModalProps> = ({
     onClose();
   };
 
-  const handleCreateEvent = (e: React.FormEvent) => {
+  const handleCreateEvent = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!eventTitle.trim()) return;
 

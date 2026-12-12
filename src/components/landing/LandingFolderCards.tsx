@@ -58,12 +58,12 @@ export const LandingFolderCards: React.FC = () => {
   return (
     <ul className={styles.folderCardsGrid} aria-label="Tres pilares esenciales de enfoque">
       {PILLARS.map(pilar => {
-        const tabPosClass =
-          pilar.tabPosition === 'left'
-            ? styles.tabLeft
-            : pilar.tabPosition === 'center'
-            ? styles.tabCenter
-            : styles.tabRight;
+        const tabClasses = {
+          left: styles.tabLeft,
+          center: styles.tabCenter,
+          right: styles.tabRight,
+        };
+        const tabPosClass = tabClasses[pilar.tabPosition];
 
         return (
           <li

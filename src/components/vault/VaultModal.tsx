@@ -18,7 +18,7 @@ interface VaultModalProps {
 
 type TabType = 'export' | 'import';
 
-const VaultModalContent: React.FC<VaultModalProps> = ({
+const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
   onClose,
   profile,
   onProfileRestored,
@@ -48,7 +48,7 @@ const VaultModalContent: React.FC<VaultModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleExport = async (e: React.FormEvent) => {
+  const handleExport = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setExportError(null);
     if (!exportStats) return;

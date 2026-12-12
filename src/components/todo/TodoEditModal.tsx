@@ -21,7 +21,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({ todo, areas, onClo
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose, true);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;

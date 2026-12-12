@@ -3,7 +3,7 @@ import { useHoy } from '../utils/useHoy';
 import { Plus, BookOpen, FileText, Lightbulb, Activity, ShieldCheck } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { Note, Folder, Profile, ViewType } from '../types';
+import type { Note, Folder, Profile } from '../types';
 import { StorageService } from '../services/storage';
 import { NoteModal } from './notes/NoteModal';
 import { BujoCard } from './notes/BujoCard';
@@ -17,7 +17,6 @@ import styles from './NotesView.module.css';
 interface NotesViewProps {
   profileId?: string;
   profile?: Profile;
-  onNavigate?: (view: ViewType) => void;
 }
 
 type TabType = 'all' | 'reflections' | 'quick';
@@ -607,11 +606,11 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
             <FileText size={40} color="var(--color-primary-soft)" />
             <h3 className={styles.emptyTitle}>No hay notas para mostrar</h3>
             <p className={styles.emptyText}>
-              {searchQuery
-                ? 'No se encontraron notas que coincidan con la búsqueda.'
-                : activeTab === 'reflections'
-                ? 'Aún no has registrado reflexiones de diario para autorregulación.'
-                : 'Empieza agregando tu primera nota o reflexión haciendo clic en "+ Nueva Nota".'}
+              {(() => {
+                if (searchQuery) return 'No se encontraron notas que coincidan con la búsqueda.';
+                if (activeTab === 'reflections') return 'Aún no has registrado reflexiones de diario para autorregulación.';
+                return 'Empieza agregando tu primera nota o reflexión haciendo clic en "+ Nueva Nota".';
+              })()}
             </p>
             <button type="button" className={styles.btnAdd} onClick={handleOpenNew}>
               <Plus size={16} aria-hidden="true" />

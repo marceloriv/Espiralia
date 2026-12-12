@@ -91,7 +91,9 @@ export const ScheduleSidebar: React.FC<ScheduleSidebarProps> = ({
                     {item.title}
                   </span>
                   <span className={item.source === 'event' ? styles.routineStatusTag : styles.routineMutedTag}>
-                    {item.category ? item.category.charAt(0).toUpperCase() + item.category.slice(1) : (item.source === 'event' ? 'Evento' : 'Bloque')}
+                    {item.category
+                      ? item.category.charAt(0).toUpperCase() + item.category.slice(1)
+                      : (item.source === 'event' && 'Evento') || 'Bloque'}
                   </span>
                 </li>
               ))}

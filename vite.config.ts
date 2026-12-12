@@ -13,18 +13,23 @@ export default defineConfig({
   base: './',
   plugins: [react({ compiler: true }), sinCspEnDesarrollo()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/react-router') || id.includes('node_modules/@remix-run/router')) {
-            return 'vendor-react';
-          }
-          if (id.includes('node_modules/lucide-react')) {
-            return 'vendor-icons';
-          }
-          if (id.includes('node_modules/sileo')) {
-            return 'vendor-toast';
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[/\\]node_modules[/\\](?:react|react-dom|react-router|@remix-run[/\\]router)[/\\]/,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[/\\]node_modules[/\\]lucide-react[/\\]/,
+            },
+            {
+              name: 'vendor-toast',
+              test: /[/\\]node_modules[/\\]sileo[/\\]/,
+            },
+          ],
         },
       },
     },

@@ -106,12 +106,12 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
     sileo.success({ title: 'Respaldo exportado', description: 'Restáuralo desde dentro del cuaderno, en Bóveda Offline.' });
   };
 
-  const handleVerifyPin = async (e?: React.FormEvent) => {
+  const handleVerifyPin = async (e?: React.SyntheticEvent) => {
     if (e) e.preventDefault();
     await executeVerify();
   };
 
-  const handleCreateProfile = async (e: React.FormEvent) => {
+  const handleCreateProfile = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedName = name.trim();
     const trimmedPin = pin.trim();

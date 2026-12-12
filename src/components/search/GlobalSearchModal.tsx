@@ -32,7 +32,7 @@ const EMPTY_RESULTS: GroupedSearchResults = {
   totalCount: 0,
 };
 
-const GlobalSearchModalContent: React.FC<GlobalSearchModalProps> = ({
+const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>> = ({
   onClose,
   onNavigate,
   profileId,
@@ -169,14 +169,13 @@ const GlobalSearchModalContent: React.FC<GlobalSearchModalProps> = ({
     );
   };
 
-  const statusMessage =
-    query.trim().length < 2
-      ? ''
-      : results.totalCount === 0
-        ? `No se encontraron resultados para "${query}"`
-        : results.totalCount === 1
-          ? 'Se encontró 1 resultado'
-          : `Se encontraron ${results.totalCount} resultados`;
+  const getStatusMessage = () => {
+    if (query.trim().length < 2) return '';
+    if (results.totalCount === 0) return `No se encontraron resultados para "${query}"`;
+    if (results.totalCount === 1) return 'Se encontró 1 resultado';
+    return `Se encontraron ${results.totalCount} resultados`;
+  };
+  const statusMessage = getStatusMessage();
 
   return (
     <div
@@ -239,14 +238,15 @@ const GlobalSearchModalContent: React.FC<GlobalSearchModalProps> = ({
             {statusMessage}
           </div>
 
-          {query.trim().length < 2 ? (
+          {query.trim().length < 2 && (
             <div className={styles.emptyState}>
               <p className={styles.emptyTitle}>Búsqueda rápida en Espiralia</p>
               <p className={styles.emptySubtitle}>
                 Escribe al menos 2 letras para buscar en todas tus tareas, eventos, notas, metas y vínculos.
               </p>
             </div>
-          ) : results.totalCount === 0 ? (
+          )}
+          {query.trim().length >= 2 && results.totalCount === 0 && (
             <div className={styles.emptyState}>
               <p className={styles.emptyTitle}>
                 No se encontraron resultados para &ldquo;{query}&rdquo;
@@ -255,7 +255,8 @@ const GlobalSearchModalContent: React.FC<GlobalSearchModalProps> = ({
                 Intenta con palabras más cortas o revisa la ortografía.
               </p>
             </div>
-          ) : (
+          )}
+          {query.trim().length >= 2 && results.totalCount > 0 && (
             <>
               {renderGroup('Tareas To-Do', <CheckSquare size={14} aria-hidden="true" />, results.todos)}
               {renderGroup('Eventos de Agenda', <Calendar size={14} aria-hidden="true" />, results.events)}

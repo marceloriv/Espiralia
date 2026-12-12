@@ -474,7 +474,9 @@ export const TodoSidebar: React.FC<TodoSidebarProps> = ({
               const cat = event.category || 'personal';
               const categoryLabel = cat.charAt(0).toUpperCase() + cat.slice(1);
               const colors = getEventCategoryColors(cat);
-              const timeMeta = `${event.startTime ? `${event.startTime}${event.endTime ? ` - ${event.endTime}` : ''} hrs` : 'Todo el día'}${event.notes ? ` · ${event.notes}` : ''}`;
+              const endPart = event.endTime ? ` - ${event.endTime}` : '';
+              const timePart = event.startTime ? `${event.startTime}${endPart} hrs` : 'Todo el día';
+              const timeMeta = `${timePart}${event.notes ? ` · ${event.notes}` : ''}`;
 
               return (
                 <div key={event.id} className={styles.eventItem} style={{ borderLeftColor: colors.border }}>
@@ -544,7 +546,7 @@ interface TodoAreaModalProps {
   onChangeName: (value: string) => void;
   onChangeColor: (color: string) => void;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onDelete: () => void;
 }
 

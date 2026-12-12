@@ -20,7 +20,7 @@ interface PlannerBlockModalProps {
   }) => boolean | void;
 }
 
-const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
+const PlannerBlockModalContent: React.FC<Omit<PlannerBlockModalProps, 'isOpen'>> = ({
   initialDay,
   initialBlock,
   onClose,
@@ -39,7 +39,7 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
 

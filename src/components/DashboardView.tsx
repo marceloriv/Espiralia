@@ -195,7 +195,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const currentWeekKey = isoWeekKey(now);
   const allWeekBlocks = planner.filter(b => b.period === 'semanal' && blockWeekKey(b) === currentWeekKey);
   // Lunes primero y domingo al final: antes se tomaban los 4 primeros por orden de creación y los del domingo quedaban fuera.
-  const weekDayRank = (d?: DayOfWeek) => (d === undefined ? 8 : d === 0 ? 7 : d);
+  const weekDayRank = (d?: DayOfWeek) => {
+  if (d === undefined) return 8;
+  return d === 0 ? 7 : d;
+};
   const weekBlocks = [...allWeekBlocks].sort((a, b) => weekDayRank(a.dayOfWeek) - weekDayRank(b.dayOfWeek));
   const areaSummaries = computeAreaSummaries(areas, todos);
 
@@ -249,7 +252,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     loadData();
   };
 
-  const handleAddDistraction = (e: React.FormEvent) => {
+  const handleAddDistraction = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = newDistractionText.trim();
     // Con el campo vacío, el "+" lleva a escribir en vez de verse bloqueado.

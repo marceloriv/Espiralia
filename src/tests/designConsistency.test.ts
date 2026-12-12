@@ -10,9 +10,11 @@ const read = (rel: string) => readFileSync(path.join(componentsDir, rel), 'utf8'
 const tokensCss = readFileSync('src/index.css', 'utf8');
 
 const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(e =>
-    e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.module.css') ? [path.join(dir, e.name)] : [],
-  );
+  readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return walk(full);
+    return e.name.endsWith('.module.css') ? [full] : [];
+  });
 const allModules = walk(componentsDir);
 
 // Modales que ya usan los primitivos de diálogo. Habit y Vault conservan su forma de ritual (papel rasgado) y toman solo velo y controles.
@@ -72,7 +74,11 @@ describe('Primitivos de diálogo (DESIGN.md §7.2)', () => {
     const definidos = new Set([...tokensCss.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
     for (const file of allModules) for (const m of readFileSync(file, 'utf8').matchAll(/(--[\w-]+)\s*:/g)) definidos.add(m[1]);
     const tsx = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? tsx(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
+      readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) return tsx(full);
+        return /\.tsx?$/.test(e.name) ? [full] : [];
+      });
     const tsxFiles = tsx(componentsDir);
     for (const file of tsxFiles) for (const m of readFileSync(file, 'utf8').matchAll(/['"`](--[\w-]+)['"`]\s*:/g)) definidos.add(m[1]);
 

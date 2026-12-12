@@ -12,7 +12,8 @@ const indexHtml = readFileSync('index.html', 'utf8');
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const full = path.join(dir, e.name);
-    return e.isDirectory() ? walk(full) : /\.css$/.test(e.name) ? [full] : [];
+    if (e.isDirectory()) return walk(full);
+    return /\.css$/.test(e.name) ? [full] : [];
   });
 
 describe('Presupuesto y uso de la tipografía', () => {
@@ -60,6 +61,13 @@ describe('Presupuesto y uso de la tipografía', () => {
     expect(offenders).toEqual([]);
   });
 
+const parseSizePx = (size: string): number => {
+  if (size.endsWith('rem')) return parseFloat(size) * 16;
+  if (size.endsWith('px')) return parseFloat(size);
+  if (size.includes('--text-manuscrito')) return 28;
+  return NaN;
+};
+
   // Reenie Beanie a 22px obligaba a forzar la vista (2026-11-16): el piso del manuscrito sube a 28px (--text-manuscrito).
   it('el manuscrito nunca baja de 28px (--text-manuscrito)', () => {
     expect(indexCss).toMatch(/--text-manuscrito:\s*1\.75rem/);
@@ -69,8 +77,7 @@ describe('Presupuesto y uso de la tipografía', () => {
       for (const m of css.matchAll(/([^{}]+)\{([^{}]*font-family:\s*var\(--font-script\)[^{}]*)\}/g)) {
         const size = m[2].match(/font-size:\s*([^;]+);/)?.[1].trim();
         if (!size) continue;
-        const px = size.endsWith('rem') ? parseFloat(size) * 16 : size.endsWith('px') ? parseFloat(size) : size.includes('--text-manuscrito') ? 28 : NaN;
-        if (!(px >= 28)) offenders.push(`${path.relative('src', f)} ${m[1].trim()} ${size}`);
+        if (!(parseSizePx(size) >= 28)) offenders.push(`${path.relative('src', f)} ${m[1].trim()} ${size}`);
       }
     }
     expect(offenders).toEqual([]);

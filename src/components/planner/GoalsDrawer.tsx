@@ -100,7 +100,7 @@ export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChan
     setSubItems(prev => prev.filter(item => item.id !== id));
   };
 
-  const handleSaveGoal = (e: React.FormEvent) => {
+  const handleSaveGoal = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
 

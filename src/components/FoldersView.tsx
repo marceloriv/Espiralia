@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { Folder, LinkItem, Note, Profile, StoredFile, ViewType } from '../types';
+import type { Folder, LinkItem, Note, Profile, StoredFile } from '../types';
 import { StorageService, LOCALSTORAGE_QUOTA_BYTES } from '../services/storage';
 import { addFile, deleteFile, deleteFolderFiles, getFileBlob, listFiles } from '../services/fileStore';
 import { formatBytes } from '../utils/formatBytes';
@@ -32,7 +32,6 @@ import styles from './FoldersView.module.css';
 interface FoldersViewProps {
   profileId?: string;
   profile?: Profile;
-  onNavigate?: (view: ViewType) => void;
 }
 
 export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfileId, profile }) => {
@@ -365,7 +364,12 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
     e.stopPropagation();
     // Los vínculos y notas siguen visibles en sus propias vistas; un PDF sin carpeta no tendría dónde verse, así que se borra con ella.
     const pdfCount = files.filter((f) => f.folderId === folder.id).length;
-    const pdfWarning = pdfCount > 0 ? ` ${pdfCount === 1 ? 'Su PDF sí se borrará.' : `Sus ${pdfCount} PDF sí se borrarán.`}` : '';
+    let pdfWarning = '';
+    if (pdfCount === 1) {
+      pdfWarning = ' Su PDF sí se borrará.';
+    } else if (pdfCount > 1) {
+      pdfWarning = ` Sus ${pdfCount} PDF sí se borrarán.`;
+    }
     confirmar(`¿Seguro que deseas eliminar la carpeta "${folder.name}"? Los vínculos y notas no se borrarán pero quedarán sin carpeta.${pdfWarning}`, () => {
       if (StorageService.deleteFolder(profileId, folder.id) === false) return;
       if (filesStatus !== 'error') {
@@ -440,7 +444,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
     });
   };
 
-  const handleQuickCapture = (e: React.FormEvent) => {
+  const handleQuickCapture = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!quickUrl.trim()) return;
     const normalizedUrl = normalizeWebUrl(quickUrl);
@@ -711,11 +715,13 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                             </td>
                             <td className={styles.ledgerTd}>
                               <div className={styles.docTitleBox}>
-                                {item.type === 'note' ? (
+                                {item.type === 'note' && (
                                   <FileText size={18} color="var(--color-text-primary)" aria-hidden="true" />
-                                ) : item.type === 'file' ? (
+                                )}
+                                {item.type === 'file' && (
                                   <FileUp size={18} color="var(--color-text-error)" aria-hidden="true" />
-                                ) : (
+                                )}
+                                {item.type === 'link' && (
                                   <ExternalLink size={18} color="var(--color-accent-teal, #5db8a6)" aria-hidden="true" />
                                 )}
                                 <span className={styles.docTitle}>{item.title}</span>
@@ -726,7 +732,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                             </td>
                             <td className={`${styles.ledgerTd} ${styles.docDate}`}>{item.date}</td>
                             <td className={styles.ledgerTd} style={{ textAlign: 'right' }}>
-                              {item.type === 'file' ? (
+                              {item.type === 'file' && (
                                 <div className={styles.fileActions}>
                                   <button type="button" className={styles.btnActionTable} onClick={() => void handleOpenFile(item.file)} aria-label={`Abrir ${item.title}`}>
                                     Abrir
@@ -738,7 +744,8 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                                     Eliminar
                                   </button>
                                 </div>
-                              ) : item.type === 'note' ? (
+                              )}
+                              {item.type === 'note' && (
                                 <div className={styles.fileActions}>
                                   <button type="button" className={styles.btnActionTable} onClick={() => handleOpenViewNote(item.note)} aria-label={`Ver ficha ${item.title}`}>
                                     Ver Ficha
@@ -747,7 +754,8 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                                     Eliminar
                                   </button>
                                 </div>
-                              ) : (
+                              )}
+                              {item.type === 'link' && (
                                 <button
                                   type="button"
                                   className={styles.btnActionTable}

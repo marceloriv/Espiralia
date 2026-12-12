@@ -73,7 +73,8 @@ const rruleDe = (ev: AgendaEvent): string | null => {
   if (!ev.recurrence) return null;
   const dias = ev.recurrence.daysOfWeek.map(d => DIAS_ICS[d]).join(',');
   // UNTIL lleva hora si DTSTART la lleva (RFC 5545 §3.3.10); el último día de la serie entra completo.
-  const until = ev.recurrence.until ? `;UNTIL=${ev.recurrence.until.replace(/-/g, '')}${ev.startTime ? 'T235959' : ''}` : '';
+  const untilSuffix = ev.startTime ? 'T235959' : '';
+  const until = ev.recurrence.until ? `;UNTIL=${ev.recurrence.until.replace(/-/g, '')}${untilSuffix}` : '';
   return `RRULE:FREQ=WEEKLY;BYDAY=${dias}${until}`;
 };
 

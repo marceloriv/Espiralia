@@ -16,7 +16,8 @@ describe('Antislop Layoutmobile Contract (R-03, R-05, R-35)', () => {
     const walk = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
         const full = path.join(dir, e.name);
-        return e.isDirectory() ? walk(full) : e.name.endsWith('.css') ? [full] : [];
+        if (e.isDirectory()) return walk(full);
+    return e.name.endsWith('.css') ? [full] : [];
       });
     const offenders = [path.resolve(__dirname, '../index.css'), ...walk(componentsDir)]
       .filter(f => /\b100vh\b/.test(fs.readFileSync(f, 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')))

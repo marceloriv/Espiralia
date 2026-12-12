@@ -13,7 +13,7 @@ interface FolderModalProps {
   initialFolder?: Folder | null;
 }
 
-const FolderModalContent: React.FC<FolderModalProps> = ({
+const FolderModalContent: React.FC<Omit<FolderModalProps, 'isOpen'>> = ({
   onClose,
   onSave,
   initialFolder,
@@ -24,7 +24,7 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) return;
     const ok = onSave({

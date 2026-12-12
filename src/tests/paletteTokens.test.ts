@@ -11,7 +11,8 @@ const tokensCss = readFileSync('src/index.css', 'utf8');
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const full = path.join(dir, e.name);
-    return e.isDirectory() ? walk(full) : /\.(module\.css|tsx)$/.test(e.name) ? [full] : [];
+    if (e.isDirectory()) return walk(full);
+    return /\.(module\.css|tsx)$/.test(e.name) ? [full] : [];
   });
 
 const files = walk(COMPONENTS_DIR);

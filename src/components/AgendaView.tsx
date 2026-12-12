@@ -14,7 +14,7 @@ import { Pencil, Repeat, Trash2, BookOpen, Download, Sun, Moon, CalendarMinus } 
 import { DISPOSITIONS, ENERGY_LEVELS, dispositionLabel, energyLabel } from '../utils/energyLevels';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { AgendaEvent, Disposition, Profile, ViewType } from '../types';
+import type { AgendaEvent, Disposition, Profile } from '../types';
 import { StorageService } from '../services/storage';
 import { IcsService } from '../services/icsService';
 import { downloadFile } from '../utils/downloadFile';
@@ -43,7 +43,6 @@ import styles from './AgendaView.module.css';
 interface AgendaViewProps {
   profileId?: string;
   profile?: Profile;
-  onNavigate?: (view: ViewType) => void;
 }
 
 const NARROW_QUERY = '(max-width: 767px)';
@@ -62,12 +61,12 @@ const MONTH_NAMES = [
 ];
 
 // La key fuerza un remontaje limpio al cambiar de perfil: sin estado ni calendario residual.
-export const AgendaView: React.FC<AgendaViewProps> = ({ profileId: propProfileId, profile, onNavigate }) => {
+export const AgendaView: React.FC<AgendaViewProps> = ({ profileId: propProfileId, profile }) => {
   const resolvedProfileId = profile?.id ?? propProfileId ?? '';
-  return <AgendaBoard key={resolvedProfileId} profileId={resolvedProfileId} profile={profile} onNavigate={onNavigate} />;
+  return <AgendaBoard key={resolvedProfileId} profileId={resolvedProfileId} />;
 };
 
-const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
+const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   const hoy = useHoy();
   const activeProfileId = profileId || 'default';
   const calendarRef = useRef<CalendarRef>(null);
@@ -188,7 +187,7 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
     }, 'Quitar');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (form.editingId && form.soloDia) {
       const serie = events.find(ev => ev.id === form.editingId);

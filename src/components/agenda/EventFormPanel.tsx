@@ -8,7 +8,7 @@ import styles from '../AgendaView.module.css';
 interface EventFormPanelProps {
   form: EventFormState;
   update: (patch: Partial<EventFormState>) => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onCancel: () => void;
   /** Día elegido en el calendario: el que se cambia con "Cambiar solo el …" al editar una serie. */
   selectedDate?: string;

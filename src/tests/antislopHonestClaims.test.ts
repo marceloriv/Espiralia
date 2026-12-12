@@ -8,7 +8,8 @@ const COMPONENTS_DIR = path.resolve(__dirname, '../components');
 const walk = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(full) : full.endsWith('.tsx') ? [full] : [];
+    if (entry.isDirectory()) return walk(full);
+    return full.endsWith('.tsx') ? [full] : [];
   });
 
 // Los comentarios no se muestran al usuario: se descartan antes de buscar.

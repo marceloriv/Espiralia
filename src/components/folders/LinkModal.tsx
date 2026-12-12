@@ -15,7 +15,7 @@ interface LinkModalProps {
   folders?: Folder[];
 }
 
-const LinkModalContent: React.FC<LinkModalProps> = ({
+const LinkModalContent: React.FC<Omit<LinkModalProps, 'isOpen'>> = ({
   onClose,
   onSave,
   initialLink,
@@ -32,7 +32,7 @@ const LinkModalContent: React.FC<LinkModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim() || !url.trim()) return;
 
