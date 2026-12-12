@@ -4,6 +4,23 @@ Todas las modificaciones notables de este proyecto se documentan en este archivo
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.9.2] - 2026-12-12
+
+### Changed
+
+- **Arquitectura de linters opt-out y CI (PR #124, PR #125)**: migra `eslint.config.js` a presets completos (`recommendedTypeChecked`, `@eslint-react/eslint-plugin` 5.30.8, `jsx-a11y`, `sonarjs`) sincronizados con Oxlint mediante `eslint-plugin-oxlint` (retira `eslint-plugin-react@7.x` y 18 dependencias transitivas), incorpora Stylelint 18 con `stylelint-config-css-modules` y validación de tokens/animaciones CSS, ordena el job `Lint` fail-fast (`oxlint`, `stylelint`, `eslint`) e integra el job independiente `SonarQube` (SonarQube Cloud) en `.github/workflows/ci.yml` con acciones fijadas por SHA de commit.
+- **Dependencias y seguridad (PR #116–#122, PR #124)**: actualiza `lucide-react` 1.87.0, `temporal-polyfill` 1.0.9, `vite` 8.4.1, `@vitejs/plugin-react` 6.3.1, `globals` 17.15.0, `@testing-library/user-event` 14.6.14, `eslint` 10.16.0, `oxlint` 1.97.0 y `minimatch` 11.0.10 (0 vulnerabilidades en `pnpm audit` y `pnpm audit --prod`).
+- **Mantenibilidad y CSS (PR #123, PR #124, PR #125)**: extrae `useHabitTracker`, unifica manejo de foco y Escape en diálogos, reduce complejidad cognitiva (<= 15) en servicios y parsers, reemplaza `FormEvent` deprecado, migra `vite.config.ts` a `rolldownOptions.output.codeSplitting`, reemplaza `transition: all` por propiedades explícitas, añade `line-clamp` estándar y unifica 33 selectores CSS duplicados en 9 módulos.
+
+### Fixed
+
+- **Almacenamiento, bóveda y parsers (PR #123)**: propaga errores de cuota llena en `StorageService`, endurece validaciones de bóveda y enlaces, y corrige parsers `.ics` / BuJo y filtros de vistas.
+- **Accesibilidad, movimiento reducido y promesas (PR #124, PR #125)**: migra etiquetas HTML semánticas con excepciones ARIA documentadas, cubre `prefers-reduced-motion` en transiciones espaciales de todos los módulos CSS y corrige promesas flotantes/mal usadas y estrechamiento de tipos en servicios y vistas.
+
+### Operations
+
+- **Calidad estática, pruebas y bundle**: Oxlint, Stylelint, ESLint y `tsc -b` en 0 errores y 0 advertencias; suite Vitest en verde con 119 archivos y 1 084 pruebas (líneas 94.3%, ramas 85.7%); carga inicial gzip en 94.2 KB (límite 400 KB).
+
 ## [0.9.1] - 2026-12-03
 
 ### Added
