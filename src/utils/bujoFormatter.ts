@@ -96,6 +96,67 @@ export function getCategoryRibbonColor(isReflection?: boolean, tags?: string[]):
   return 'var(--color-primary)';
 }
 
+const CALLOUT_PREFIX_RE = /^\[(?:caja|hito|callout):/;
+const CALLOUT_BLOCK_RE = /^\[(caja|hito|callout):([^|\]]+)(?:\|([^|\]]+))?(?:\|([^\]]+))?\]/;
+const LEADING_EMOJI_RE = /^\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u;
+
+function parseCalloutBlock(lines: string[], startIndex: number): { block: BujoBlock; endIndex: number } | null {
+  let calloutText = lines[startIndex].trim();
+  let cursor = startIndex;
+  while (!calloutText.includes(']') && cursor + 1 < lines.length) {
+    const nextTrimmed = lines[cursor + 1].trim();
+    if (!nextTrimmed || /^(?:#+|§|\[(?:caja|hito|callout):)/.test(nextTrimmed)) {
+      break;
+    }
+    cursor++;
+    calloutText += ` ${nextTrimmed}`;
+  }
+
+  const match = calloutText.match(CALLOUT_BLOCK_RE);
+  if (!match) return null;
+
+  const tag = match[1];
+  const part1 = (match[2] || '').trim();
+  const part2 = match[3]?.trim();
+  const part3 = match[4]?.trim();
+
+  const badge = part3 === undefined ? undefined : part2;
+  const text = part3 ?? part2 ?? '';
+
+  const emojiMatch = part1.match(LEADING_EMOJI_RE);
+  const icon = emojiMatch ? emojiMatch[0] : (DEFAULT_TAG_ICONS[tag] || '📌');
+  const title = emojiMatch ? part1.slice(emojiMatch[0].length).trim() : part1;
+
+  return {
+    endIndex: cursor,
+    block: {
+      type: 'callout',
+      icon,
+      title,
+      ...(badge ? { badge } : {}),
+      text,
+    },
+  };
+}
+
+const flushParagraphLines = (currentParagraphLines: string[], blocks: BujoBlock[]): void => {
+  if (currentParagraphLines.length === 0) return;
+  const text = currentParagraphLines.join(' ').replace(/\s+/g, ' ').trim();
+  if (text) {
+    blocks.push({ type: 'paragraph', text });
+  }
+  currentParagraphLines.length = 0;
+};
+
+const buildHeadingBlock = (rawLine: string, prefixLen: number, index: number, cleanDefault: string): BujoBlock => {
+  const cleanTitle = cleanHeadingTitle(rawLine.slice(prefixLen).trim());
+  return {
+    type: 'heading',
+    symbol: `§ ${index}.`,
+    title: cleanTitle || cleanDefault || `Sección ${index}`,
+  };
+};
+
 /**
  * Parsea el contenido de texto plano enriquecido de una nota en bloques editoriales bujo.
  */
@@ -103,118 +164,45 @@ export function parseBujoContent(content: string, defaultTitle?: string): BujoBl
   const cleanDefault = defaultTitle ? cleanHeadingTitle(defaultTitle) : '';
 
   if (!content || typeof content !== 'string') {
-    if (cleanDefault) {
-      return [{ type: 'heading', symbol: '§ 1.', title: cleanDefault }];
-    }
-    return [];
+    return cleanDefault ? [{ type: 'heading', symbol: '§ 1.', title: cleanDefault }] : [];
   }
 
   const lines = content.split(/\r?\n/);
   const blocks: BujoBlock[] = [];
-  let currentParagraphLines: string[] = [];
+  const currentParagraphLines: string[] = [];
   let headingCount = 0;
 
-  function flushParagraph(): void {
-    if (currentParagraphLines.length > 0) {
-      const text = currentParagraphLines.join(' ').replace(/\s+/g, ' ').trim();
-      if (text) {
-        blocks.push({ type: 'paragraph', text });
-      }
-      currentParagraphLines = [];
-    }
-  }
-
   for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i];
-    const trimmed = rawLine.trim();
+    const trimmed = lines[i].trim();
 
     if (!trimmed) {
-      flushParagraph();
+      flushParagraphLines(currentParagraphLines, blocks);
       continue;
     }
 
     // 1. Detección de encabezados (§ o #)
     const headingMatch = trimmed.match(/^(?:#+|§)/);
     if (headingMatch) {
-      flushParagraph();
+      flushParagraphLines(currentParagraphLines, blocks);
       headingCount++;
-      const rawTitle = trimmed.slice(headingMatch[0].length).trim();
-      const cleanTitle = cleanHeadingTitle(rawTitle);
-
-      blocks.push({
-        type: 'heading',
-        symbol: `§ ${headingCount}.`,
-        title: cleanTitle || cleanDefault || `Sección ${headingCount}`,
-      });
+      blocks.push(buildHeadingBlock(trimmed, headingMatch[0].length, headingCount, cleanDefault));
       continue;
     }
 
     // 2. Detección de bloques callout / caja [caja: ...], [hito: ...] o [callout: ...]
-    if (trimmed.startsWith('[caja:') || trimmed.startsWith('[hito:') || trimmed.startsWith('[callout:')) {
-      flushParagraph();
-      let calloutText = trimmed;
-      let cursor = i;
-      while (!calloutText.includes(']') && cursor + 1 < lines.length) {
-        const nextTrimmed = lines[cursor + 1].trim();
-        if (!nextTrimmed || /^(?:#+|§|\[(?:caja|hito|callout):)/.test(nextTrimmed)) {
-          break;
-        }
-        cursor++;
-        calloutText += ` ${nextTrimmed}`;
-      }
-
-      const match = calloutText.match(
-        /^\[(caja|hito|callout):([^|\]]+)(?:\|([^|\]]+))?(?:\|([^\]]+))?\]/
-      );
-
-      if (match) {
-        i = cursor;
-        const tag = match[1];
-        const part1 = (match[2] || '').trim();
-        const part2 = match[3]?.trim();
-        const part3 = match[4]?.trim();
-
-        let badge: string | undefined = undefined;
-        let text = '';
-
-        if (part3 !== undefined) {
-          badge = part2;
-          text = part3;
-        } else if (part2 !== undefined) {
-          text = part2;
-        }
-
-        const emojiMatch = part1.match(
-          /^\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u
-        );
-
-        let icon: string;
-        let title: string;
-
-        if (emojiMatch) {
-          icon = emojiMatch[0];
-          title = part1.slice(emojiMatch[0].length).trim();
-        } else {
-          icon = DEFAULT_TAG_ICONS[tag] || '📌';
-          title = part1;
-        }
-
-        blocks.push({
-          type: 'callout',
-          icon,
-          title,
-          ...(badge ? { badge } : {}),
-          text,
-        });
-        continue;
-      }
+    const parsedCallout = CALLOUT_PREFIX_RE.test(trimmed) ? parseCalloutBlock(lines, i) : null;
+    if (parsedCallout) {
+      flushParagraphLines(currentParagraphLines, blocks);
+      i = parsedCallout.endIndex;
+      blocks.push(parsedCallout.block);
+      continue;
     }
 
     // 3. Acumulación de líneas de párrafo
     currentParagraphLines.push(trimmed);
   }
 
-  flushParagraph();
+  flushParagraphLines(currentParagraphLines, blocks);
 
   // Si no se detectaron encabezados explícitos y se suministró un defaultTitle, se agrega § 1.
   if (headingCount === 0 && cleanDefault) {
