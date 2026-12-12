@@ -117,11 +117,10 @@ function parseCalloutBlock(lines: string[], startIndex: number): { block: BujoBl
 
   const tag = match[1];
   const part1 = (match[2] || '').trim();
-  const part2 = match[3]?.trim();
-  const part3 = match[4]?.trim();
-
-  const badge = part3 === undefined ? undefined : part2;
-  const text = part3 ?? part2 ?? '';
+  const hasPart3 = typeof match[4] === 'string';
+  const part2 = typeof match[3] === 'string' ? match[3].trim() : undefined;
+  const badge = hasPart3 ? part2 : undefined;
+  const text = hasPart3 ? match[4].trim() : (part2 ?? '');
 
   const emojiMatch = part1.match(LEADING_EMOJI_RE);
   const icon = emojiMatch ? emojiMatch[0] : (DEFAULT_TAG_ICONS[tag] || '📌');
@@ -172,11 +171,13 @@ export function parseBujoContent(content: string, defaultTitle?: string): BujoBl
   const currentParagraphLines: string[] = [];
   let headingCount = 0;
 
-  for (let i = 0; i < lines.length; i++) {
+  let i = 0;
+  while (i < lines.length) {
     const trimmed = lines[i].trim();
 
     if (!trimmed) {
       flushParagraphLines(currentParagraphLines, blocks);
+      i++;
       continue;
     }
 
@@ -186,6 +187,7 @@ export function parseBujoContent(content: string, defaultTitle?: string): BujoBl
       flushParagraphLines(currentParagraphLines, blocks);
       headingCount++;
       blocks.push(buildHeadingBlock(trimmed, headingMatch[0].length, headingCount, cleanDefault));
+      i++;
       continue;
     }
 
@@ -193,13 +195,14 @@ export function parseBujoContent(content: string, defaultTitle?: string): BujoBl
     const parsedCallout = CALLOUT_PREFIX_RE.test(trimmed) ? parseCalloutBlock(lines, i) : null;
     if (parsedCallout) {
       flushParagraphLines(currentParagraphLines, blocks);
-      i = parsedCallout.endIndex;
+      i = parsedCallout.endIndex + 1;
       blocks.push(parsedCallout.block);
       continue;
     }
 
     // 3. Acumulación de líneas de párrafo
     currentParagraphLines.push(trimmed);
+    i++;
   }
 
   flushParagraphLines(currentParagraphLines, blocks);

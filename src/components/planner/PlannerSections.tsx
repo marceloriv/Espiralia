@@ -182,7 +182,7 @@ export const PlannerSidebar: React.FC<PlannerSidebarProps> = ({
                 const done = esSemanaActual && Boolean(habit.daysCompleted?.[idx]);
                 return (
                   <button
-                    key={day.letter + idx}
+                    key={day.name}
                     type="button"
                     className={`${styles.dayCircle} ${done ? styles.dayCircleChecked : ''}`}
                     onClick={() => onToggleHabitDay(habit.id, idx)}

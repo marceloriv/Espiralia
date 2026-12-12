@@ -55,13 +55,13 @@ interface DashboardViewProps {
   onNavigate: (view: ViewType) => void;
 }
 
-const getHabitIcon = (category?: string) => {
+const HabitCategoryIcon: React.FC<{ category?: string; className?: string }> = ({ category, className }) => {
   const cat = (category || '').toLowerCase();
-  if (cat.includes('estudio') || cat.includes('lectura')) return BookOpen;
-  if (cat.includes('salud') || cat.includes('bienestar')) return Heart;
-  if (cat.includes('pausa') || cat.includes('descanso')) return Coffee;
-  if (cat.includes('enfoque') || cat.includes('pomodoro')) return Target;
-  return CheckCircle;
+  if (cat.includes('estudio') || cat.includes('lectura')) return <BookOpen size={15} className={className} aria-hidden="true" />;
+  if (cat.includes('salud') || cat.includes('bienestar')) return <Heart size={15} className={className} aria-hidden="true" />;
+  if (cat.includes('pausa') || cat.includes('descanso')) return <Coffee size={15} className={className} aria-hidden="true" />;
+  if (cat.includes('enfoque') || cat.includes('pomodoro')) return <Target size={15} className={className} aria-hidden="true" />;
+  return <CheckCircle size={15} className={className} aria-hidden="true" />;
 };
 
 const longDateFormatter = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -146,7 +146,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [reflection1, setReflection1] = useState('');
   const [reflection2, setReflection2] = useState('');
   const [reflection3, setReflection3] = useState('');
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
 
   const loadData = useCallback(() => {
     setEvents(StorageService.getEvents(profile.id));
@@ -159,8 +159,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [profile.id, reloadHabits]);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     loadData();
@@ -707,9 +707,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </button>
               </div>
             ) : (
-              habits.map((h) => {
-                const HabitIcon = getHabitIcon(h.category);
-                return (
+              habits.map((h) => (
                   <div key={h.id} className={styles.habitRowItem}>
                     <div className={styles.habitInfo}>
                       <button
@@ -719,7 +717,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         title="Editar hábito"
                         aria-label={`Editar hábito ${h.name}`}
                       >
-                        <HabitIcon size={15} className={styles.habitIcon} aria-hidden="true" />
+                        <HabitCategoryIcon category={h.category} className={styles.habitIcon} />
                         <span className={styles.habitTitle}>{h.name}</span>
                       </button>
                     </div>
@@ -728,7 +726,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         const isCompleted = Boolean(h.daysCompleted?.[dayIdx]);
                         return (
                           <button
-                            key={dayIdx}
+                            key={dayLetter}
                             type="button"
                             className={isCompleted ? styles.habitPillChecked : styles.habitPillEmpty}
                             onClick={() => handleToggleHabitDay(h.id, dayIdx)}
@@ -740,8 +738,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       })}
                     </div>
                   </div>
-                );
-              })
+              ))
             )}
           </div>
 

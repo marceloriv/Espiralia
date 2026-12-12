@@ -124,8 +124,11 @@ export const deleteProfileFiles = (profileId: string) => deleteWhere(profileId, 
 const blobToBase64 = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      resolve(result.split(',')[1] ?? '');
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('No se pudo leer el archivo PDF'));
     reader.readAsDataURL(blob);
   });
 

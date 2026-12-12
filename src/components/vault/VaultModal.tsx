@@ -100,7 +100,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
 
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text);
+      const parsed: unknown = JSON.parse(text);
 
       if (isVaultEnvelope(parsed)) {
         setPendingEnvelope(parsed);
@@ -217,7 +217,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
         </div>
 
         {activeTab === 'export' ? (
-          <form onSubmit={handleExport} className={styles.tabContent}>
+          <form onSubmit={e => { void handleExport(e); }} className={styles.tabContent}>
             <div className={styles.infoCard}>
               <strong>Respaldo de datos de {profile.name}</strong>
               <div className={styles.infoGrid}>
@@ -304,7 +304,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                 type="file"
                 accept=".json,.vault"
                 className={styles.input}
-                onChange={handleFileChange}
+                onChange={e => { void handleFileChange(e); }}
               />
             </div>
 
@@ -338,7 +338,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                   type="button"
                   className={styles.btnPrimary}
                   style={{ width: '100%' }}
-                  onClick={handleDecrypt}
+                  onClick={() => { void handleDecrypt(); }}
                 >
                   Descifrar y Cargar Datos
                 </button>
@@ -398,7 +398,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                   type="button"
                   className={styles.btnPrimary}
                   style={{ width: '100%', marginTop: 12 }}
-                  onClick={handleRestore}
+                  onClick={() => { void handleRestore(); }}
                 >
                   Restaurar Datos Ahora
                 </button>

@@ -47,7 +47,7 @@ const ProfileSettingsModalContent: React.FC<Omit<ProfileSettingsModalProps, 'isO
     onProfileUpdated(res.updated);
   };
 
-  const handleSetOrChangePin = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSetOrChangePin = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!PIN_PATTERN.test(newPin)) {
       sileo.error({ title: 'El PIN debe tener entre 4 y 6 dígitos numéricos' });
@@ -81,7 +81,7 @@ const ProfileSettingsModalContent: React.FC<Omit<ProfileSettingsModalProps, 'isO
       });
   };
 
-  const handleRemovePin = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleRemovePin = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!removeCurrentPin) {
       sileo.error({ title: 'Ingresa tu PIN actual para confirmar' });

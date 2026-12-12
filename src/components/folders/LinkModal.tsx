@@ -53,12 +53,11 @@ const LinkModalContent: React.FC<Omit<LinkModalProps, 'isOpen'>> = ({
 
   return (
     /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
-    <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }} role="presentation">
       {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}
-        onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="link-modal-title"
@@ -150,5 +149,5 @@ const LinkModalContent: React.FC<Omit<LinkModalProps, 'isOpen'>> = ({
 
 export const LinkModal: React.FC<LinkModalProps> = (props) => {
   if (!props.isOpen) return null;
-  return <LinkModalContent {...props} key={props.initialLink?.id || 'new'} />;
+  return <LinkModalContent key={props.initialLink?.id || 'new'} {...props} />;
 };

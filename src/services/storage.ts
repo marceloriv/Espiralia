@@ -9,7 +9,13 @@ const getScopedKey = (profileId: string, domain: string) => `espiralia_${profile
 /** Semana de un bloque del Planner. Los guardados antes de que existiera `weekKey` cuentan como de la semana en curso. */
 export const blockWeekKey = (block: PlannerBlock): string => block.weekKey ?? isoWeekKey(new Date());
 
-const SEMANA_SIN_MARCAS = (): boolean[] => Array(7).fill(false);
+const SEMANA_SIN_MARCAS = (): boolean[] => Array<boolean>(7).fill(false);
+
+const readPrimitiveString = (value: unknown, fallback: string): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  return fallback;
+};
 
 export const STORAGE_ERROR_EVENT = 'espiralia:storage-error';
 
@@ -31,7 +37,9 @@ function writeItem(key: string, value: string): boolean {
 function getScopedList<T>(key: string): T[] {
   try {
     const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : [];
+    if (!data) return [];
+    const parsed: unknown = JSON.parse(data);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
     return [];
   }
@@ -56,7 +64,7 @@ function deleteScopedItem<T extends { id: string }>(key: string, id: string): bo
 function getScopedData<T>(key: string, fallback: T): T {
   try {
     const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : fallback;
+    return data ? (JSON.parse(data) as T) : fallback;
   } catch {
     return fallback;
   }
@@ -171,8 +179,8 @@ export const StorageService = {
     try {
       const data = localStorage.getItem(getScopedKey(profileId, 'areas'));
       if (data) {
-        const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        const parsed: unknown = JSON.parse(data);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed as Area[];
       }
       const seeded: Area[] = DEFAULT_AREAS.map((def, idx) => ({
         id: `area-${idx + 1}-${Date.now()}`,
@@ -226,8 +234,9 @@ export const StorageService = {
   getTodos(profileId: string): TodoItem[] {
     try {
       const data = localStorage.getItem(getScopedKey(profileId, 'todos'));
-      const rawList: Array<Record<string, unknown>> = data ? JSON.parse(data) : [];
-      if (!Array.isArray(rawList)) return [];
+      const parsed: unknown = data ? JSON.parse(data) : [];
+      if (!Array.isArray(parsed)) return [];
+      const rawList = parsed as Array<Record<string, unknown>>;
 
       const areas = this.getAreas(profileId);
       const defaultArea = areas.find(a => a.name.toLowerCase() === 'general') ?? areas[0];
@@ -235,8 +244,8 @@ export const StorageService = {
       return rawList.map(raw => {
         const status: TaskStatus = (raw.status as TaskStatus) ?? (raw.completed ? 'completada' : 'pendiente');
         let areaId = typeof raw.areaId === 'string' ? raw.areaId : undefined;
-        if (!areaId && raw.category) {
-          const match = areas.find(a => a.name.toLowerCase() === String(raw.category).toLowerCase());
+        if (!areaId && typeof raw.category === 'string') {
+          const match = areas.find(a => a.name.toLowerCase() === (raw.category as string).toLowerCase());
           areaId = match ? match.id : defaultArea?.id;
         }
         if (!areaId && defaultArea) {
@@ -244,11 +253,11 @@ export const StorageService = {
         }
 
         return {
-          id: String(raw.id ?? `todo-${Date.now()}`),
-          profileId: String(raw.profileId ?? profileId),
-          title: String(raw.title ?? ''),
+          id: readPrimitiveString(raw.id, `todo-${Date.now()}`),
+          profileId: readPrimitiveString(raw.profileId, profileId),
+          title: readPrimitiveString(raw.title, ''),
           priority: (raw.priority as Priority) ?? 'media',
-          createdAt: String(raw.createdAt ?? new Date().toISOString()),
+          createdAt: readPrimitiveString(raw.createdAt, new Date().toISOString()),
           dueDate: typeof raw.dueDate === 'string' ? raw.dueDate : undefined,
           status,
           completed: status === 'completada',

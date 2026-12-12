@@ -439,7 +439,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
                   <button
                     type="button"
                     className={styles.btnDownloadFullVault}
-                    onClick={handleExportFullVault}
+                    onClick={() => { void handleExportFullVault(); }}
                   >
                     <Download size={16} color="var(--color-text-primary)" aria-hidden="true" />
                     <span>Descargar copia completa (.json)</span>

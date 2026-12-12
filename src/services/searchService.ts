@@ -206,6 +206,8 @@ export const SearchService = {
 
     const planner = await collectMatches(StorageService.getPlanner(profileId), tokens, normalizedQuery, block => {
       const dayName = block.dayOfWeek !== undefined ? DAYS_MAP[block.dayOfWeek] : '';
+      const dayPart = dayName ? ` · ${dayName}` : '';
+      const timePart = block.time ? ` (${block.time})` : '';
       return {
         title: block.title,
         meta: `${block.timeSlot} ${block.priority || ''} ${block.period} ${dayName}`,
@@ -214,7 +216,7 @@ export const SearchService = {
           id: block.id,
           type: 'planner',
           title: block.title,
-          subtitle: `Franja: ${block.timeSlot}${dayName ? ` · ${dayName}` : ''}${block.time ? ` (${block.time})` : ''}`,
+          subtitle: `Franja: ${block.timeSlot}${dayPart}${timePart}`,
           badge: block.priority ? `Prioridad ${block.priority}` : 'Bloque',
           targetView: 'planner',
           score,

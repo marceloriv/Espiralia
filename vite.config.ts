@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 const sinCspEnDesarrollo = (): Plugin => ({
   name: 'sin-csp-en-desarrollo',
   apply: 'serve',
-  transformIndexHtml: html => html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, ''),
+  transformIndexHtml: html => html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\r?\n?/, ''),
 })
 
 // https://vite.dev/config/

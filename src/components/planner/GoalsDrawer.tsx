@@ -47,11 +47,11 @@ export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChan
     onGoalsChange?.();
   }, [profileId, onGoalsChange]);
 
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     setGoals(StorageService.getGoals(profileId));

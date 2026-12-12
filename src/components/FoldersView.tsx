@@ -42,7 +42,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const [userSelectedFolderId, setUserSelectedFolderId] = useState<string | null>(null);
   const [quickUrl, setQuickUrl] = useState('');
   const [quickFolderId, setQuickFolderId] = useState('');
-  const isFirstMount = useRef(true);
+  const isFirstMountRef = useRef(true);
 
   // Modals state
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
@@ -94,8 +94,8 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   }, [profileId]);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
       return;
     }
     loadData();
@@ -251,15 +251,17 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
     downloadFile(blob, file.name, 'application/pdf');
   };
 
-  const handleDeleteFile = async (file: StoredFile) => {
-    confirmar(`¿Eliminar el PDF "${file.name}"? No se puede deshacer.`, async () => {
-      try {
-        await deleteFile(profileId, file.id);
-        sileo.success({ title: 'PDF eliminado' });
-      } catch (err) {
-        sileo.error({ title: 'No se pudo eliminar el PDF', description: (err as Error).message });
-      }
-      await loadFiles();
+  const handleDeleteFile = (file: StoredFile) => {
+    confirmar(`¿Eliminar el PDF "${file.name}"? No se puede deshacer.`, () => {
+      void (async () => {
+        try {
+          await deleteFile(profileId, file.id);
+          sileo.success({ title: 'PDF eliminado' });
+        } catch (err) {
+          sileo.error({ title: 'No se pudo eliminar el PDF', description: (err as Error).message });
+        }
+        await loadFiles();
+      })();
     });
   };
 
@@ -568,6 +570,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                     type="button"
                     role="tab"
                     aria-selected={isActive}
+                    aria-label={df.name}
                     className={`${styles.flatFolderTab} ${isActive ? styles.flatFolderActive : ''}`}
                     onClick={() => setUserSelectedFolderId(df.id)}
                     style={{ '--folder-color': fill, '--folder-ink': ink, color: ink } as React.CSSProperties}
@@ -740,7 +743,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                                   <button type="button" className={styles.btnActionTable} onClick={() => void handleDownloadFile(item.file)} aria-label={`Descargar ${item.title}`}>
                                     Descargar
                                   </button>
-                                  <button type="button" className={styles.btnActionTable} onClick={() => void handleDeleteFile(item.file)} aria-label={`Eliminar ${item.title}`}>
+                                  <button type="button" className={styles.btnActionTable} onClick={() => handleDeleteFile(item.file)} aria-label={`Eliminar ${item.title}`}>
                                     Eliminar
                                   </button>
                                 </div>

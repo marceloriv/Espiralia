@@ -51,18 +51,10 @@ const NoteModalContent: React.FC<Omit<NoteModalProps, 'isOpen'>> = ({
     }
 
     const isTextareaFocused = document.activeElement === textarea;
-    let start = content.length;
-    if (isTextareaFocused && textarea.selectionStart !== null) {
-      start = textarea.selectionStart;
-    } else if (textarea.selectionStart && textarea.selectionStart > 0) {
-      start = textarea.selectionStart;
-    }
-    let end = content.length;
-    if (isTextareaFocused && textarea.selectionEnd !== null) {
-      end = textarea.selectionEnd;
-    } else if (textarea.selectionEnd && textarea.selectionEnd > 0) {
-      end = textarea.selectionEnd;
-    }
+    const selStart = textarea.selectionStart ?? 0;
+    const selEnd = textarea.selectionEnd ?? 0;
+    const start = isTextareaFocused || selStart > 0 ? selStart : content.length;
+    const end = isTextareaFocused || selEnd > 0 ? selEnd : content.length;
 
     const next = content.slice(0, start) + snippet + content.slice(end);
     setContent(next);
@@ -102,12 +94,11 @@ const NoteModalContent: React.FC<Omit<NoteModalProps, 'isOpen'>> = ({
 
   return (
     /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
-    <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }} role="presentation">
       {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}
-        onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="note-modal-title"
@@ -253,5 +244,5 @@ const NoteModalContent: React.FC<Omit<NoteModalProps, 'isOpen'>> = ({
 
 export const NoteModal: React.FC<NoteModalProps> = (props) => {
   if (!props.isOpen) return null;
-  return <NoteModalContent {...props} key={props.initialNote?.id || 'new'} />;
+  return <NoteModalContent key={props.initialNote?.id || 'new'} {...props} />;
 };

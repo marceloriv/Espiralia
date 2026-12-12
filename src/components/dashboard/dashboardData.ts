@@ -32,8 +32,8 @@ export const upcomingOccurrences = (events: AgendaEvent[], todayStr: string, lim
     .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''))
     .slice(0, limit);
 
-export const isCritical =(todo: TodoItem): boolean =>
-  !todo.completed && (todo.status !== undefined ? todo.status !== 'completada' : true) && todo.priority === 'alta';
+export const isCritical = (todo: TodoItem): boolean =>
+  !todo.completed && todo.status !== 'completada' && todo.priority === 'alta';
 
 /** Críticos por vencimiento ascendente; sin fecha al final, en orden de inserción (sort estable). */
 export const criticalTodos = (todos: TodoItem[], limit = 4): TodoItem[] =>

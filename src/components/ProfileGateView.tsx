@@ -111,7 +111,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
     await executeVerify();
   };
 
-  const handleCreateProfile = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleCreateProfile = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedName = name.trim();
     const trimmedPin = pin.trim();
@@ -262,7 +262,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
         <button
           type="button"
           className={styles.footerTextBtn}
-          onClick={handleExportBackups}
+          onClick={() => { void handleExportBackups(); }}
         >
           Exportar respaldo (.json)
         </button>
@@ -380,7 +380,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
               <div className={styles.tumblerNotchBottom} />
             </div>
 
-            <form onSubmit={handleVerifyPin}>
+            <form onSubmit={e => { void handleVerifyPin(e); }}>
               <div className={styles.formGroup}>
                 <label htmlFor="verify-pin-input" className={styles.formLabel}>
                   PIN de acceso
