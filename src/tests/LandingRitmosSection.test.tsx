@@ -14,10 +14,10 @@ describe('LandingRitmosSection', () => {
   it('renderiza los boletos con sellos de boleto perforado y cintas washi tape', () => {
     const { container } = render(<LandingRitmosSection />);
     const ticketStubs = container.querySelectorAll('[data-papercraft="ticket-stub"]');
-    expect(ticketStubs.length).toBe(3);
+    expect(ticketStubs).toHaveLength(3);
 
     const washiTapes = container.querySelectorAll('[data-papercraft="washi-tape"]');
-    expect(washiTapes.length).toBe(3);
+    expect(washiTapes).toHaveLength(3);
   });
 
   it('incluye las métricas de serenidad en cada momento de la jornada', () => {

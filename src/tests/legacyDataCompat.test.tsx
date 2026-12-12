@@ -62,8 +62,8 @@ describe('Datos guardados por versiones anteriores', () => {
 
     expect(await screen.findByText(/1 de 1 tareas logradas/i)).toBeInTheDocument();
     // Solo pueden aparecer claves nuevas; ninguna clave existente cambia de valor.
-    for (const [k, v] of Object.entries(localStorage)) {
-      if (beforeMap.has(k)) expect(v, k).toBe(beforeMap.get(k));
+    for (const [k, prev] of beforeMap.entries()) {
+      expect(localStorage.getItem(k), k).toBe(prev);
     }
   });
 });

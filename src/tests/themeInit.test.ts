@@ -5,6 +5,7 @@ import { THEME_KEY } from '../utils/theme';
 // public/theme-init.js corre antes del primer pintado: debe dejar tema y barra del navegador (theme-color) coherentes.
 const initScript = readFileSync('public/theme-init.js', 'utf-8');
 const css = readFileSync('src/index.css', 'utf-8').replace(/\r\n/g, '\n');
+// eslint-disable-next-line @typescript-eslint/no-implied-eval, sonarjs/code-eval -- Ejecuta public/theme-init.js en jsdom bajo prueba unitaria.
 const run = () => new Function(initScript)();
 const barra = () => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map(m => m.content);
 

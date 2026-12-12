@@ -21,7 +21,7 @@ describe('React Doctor A11y & HTML validation', () => {
     const { container } = render(<FoldersView profileId="p-test" />);
     // Ningún botón debe ser descendiente de un elemento con role="button" o etiqueta <button>
     const nestedButtons = container.querySelectorAll('button button, [role="button"] button');
-    expect(nestedButtons.length).toBe(0);
+    expect(nestedButtons).toHaveLength(0);
   });
 
   it('GoalsDrawer tiene nombre accesible en el botón + de sub-tareas', async () => {

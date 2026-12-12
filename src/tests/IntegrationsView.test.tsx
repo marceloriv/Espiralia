@@ -100,7 +100,7 @@ describe('IntegrationsView (Stitch screen)', () => {
   it('pone las tarjetas en Papel turquesa y quita ornamentos, índice muerto y controles sin efecto', () => {
     const { container } = render(<IntegrationsView profile={profile} />);
 
-    expect(container.querySelectorAll('[data-tinte="turquesa"]').length).toBe(3);
+    expect(container.querySelectorAll('[data-tinte="turquesa"]')).toHaveLength(3);
     for (const ornamento of ['waxSealMedallion', 'grommetRivet', 'topWashiTape', 'botanicalWatermark', 'hankoStamp', 'leftSidebar']) {
       expect(container.querySelector(`[class*="${ornamento}"]`), ornamento).toBeNull();
     }

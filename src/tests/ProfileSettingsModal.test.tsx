@@ -166,10 +166,8 @@ describe('ProfileSettingsModal', () => {
 
     const backdrop = container.querySelector('div[class*="backdrop"]');
     expect(backdrop).toBeInTheDocument();
-    if (backdrop) {
-      await user.click(backdrop);
-      expect(onClose).toHaveBeenCalledTimes(1);
-    }
+    await user.click(backdrop!);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   describe('eliminar perfil', () => {
