@@ -91,7 +91,9 @@ export const ScheduleSidebar: React.FC<ScheduleSidebarProps> = ({
                     {item.title}
                   </span>
                   <span className={item.source === 'event' ? styles.routineStatusTag : styles.routineMutedTag}>
-                    {item.category ? item.category.charAt(0).toUpperCase() + item.category.slice(1) : (item.source === 'event' ? 'Evento' : 'Bloque')}
+                    {item.category
+                      ? item.category.charAt(0).toUpperCase() + item.category.slice(1)
+                      : (item.source === 'event' && 'Evento') || 'Bloque'}
                   </span>
                 </li>
               ))}
@@ -316,6 +318,7 @@ export const FocusSelectModal: React.FC<FocusSelectModalProps> = ({
   if (!isOpen) return null;
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div
       className={styles.modalBackdrop}
       role="presentation"
@@ -323,6 +326,7 @@ export const FocusSelectModal: React.FC<FocusSelectModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div ref={dialogRef} className={styles.focusModalCard} role="dialog" aria-modal="true" aria-labelledby="focus-select-title">
         <div className={styles.focusModalHeader}>
           <h3 id="focus-select-title" className={styles.focusModalTitle}>Seleccionar Foco del Día</h3>

@@ -167,7 +167,7 @@ export const TodoAreaTabs: React.FC<TodoAreaTabsProps> = ({
           )}
         </div>
 
-        <div className={styles.filterBar} role="region" aria-label="Filtro de estados">
+        <section className={styles.filterBar} aria-label="Filtro de estados">
           <span className={styles.filterLabel}>Filtrar:</span>
           {filterButtons.map(({ id, label, count }) => (
             <button
@@ -181,7 +181,7 @@ export const TodoAreaTabs: React.FC<TodoAreaTabsProps> = ({
               <span className={styles.filterBadge}>{count}</span>
             </button>
           ))}
-        </div>
+        </section>
       </div>
     </section>
   );
@@ -474,7 +474,9 @@ export const TodoSidebar: React.FC<TodoSidebarProps> = ({
               const cat = event.category || 'personal';
               const categoryLabel = cat.charAt(0).toUpperCase() + cat.slice(1);
               const colors = getEventCategoryColors(cat);
-              const timeMeta = `${event.startTime ? `${event.startTime}${event.endTime ? ` - ${event.endTime}` : ''} hrs` : 'Todo el día'}${event.notes ? ` · ${event.notes}` : ''}`;
+              const endPart = event.endTime ? ` - ${event.endTime}` : '';
+              const timePart = event.startTime ? `${event.startTime}${endPart} hrs` : 'Todo el día';
+              const timeMeta = `${timePart}${event.notes ? ` · ${event.notes}` : ''}`;
 
               return (
                 <div key={event.id} className={styles.eventItem} style={{ borderLeftColor: colors.border }}>
@@ -544,7 +546,7 @@ interface TodoAreaModalProps {
   onChangeName: (value: string) => void;
   onChangeColor: (color: string) => void;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onDelete: () => void;
 }
 
@@ -563,6 +565,7 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
 }) => {
   const dialogRef = useDialogFocus();
   return (
+  /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
   <div
     ref={dialogRef}
     className={styles.modalOverlay}
@@ -598,6 +601,7 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
           autoFocus
         />
 
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de paleta de colores en modal sin bordes de fieldset */}
         <div role="group" aria-labelledby="todo-color-label">
           <span id="todo-color-label" className={styles.formLabel}>Color identificador</span>
           <div className={styles.colorPalette}>

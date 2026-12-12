@@ -21,7 +21,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({ todo, areas, onClo
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose, true);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;
@@ -29,6 +29,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({ todo, areas, onClo
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
     <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-label="Editar tarea">
       <div className={styles.modalCard}>
         <div className={styles.modalHeader}>

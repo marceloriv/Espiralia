@@ -39,7 +39,8 @@ describe('Todo outline:none tiene un indicador de foco de reemplazo', () => {
   const walkCss = (dir: string): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
       const full = path.join(dir, entry.name);
-      return entry.isDirectory() ? walkCss(full) : full.endsWith('.module.css') ? [full] : [];
+      if (entry.isDirectory()) return walkCss(full);
+    return full.endsWith('.module.css') ? [full] : [];
     });
 
   const parseRules = (css: string) =>

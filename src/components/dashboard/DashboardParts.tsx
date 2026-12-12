@@ -39,6 +39,7 @@ export const MetricsStrip: React.FC<MetricsStripProps> = ({
             <span className={styles.metricTileValAccent}>{habitStreak}</span>
             <span className={styles.metricTileUnit}>días</span>
           </div>
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Indicador visual compuesto de 7 marcas CSS; role="img" agrupa una sola etiqueta accesible */}
           <div
             className={styles.weekDots}
             role="img"
@@ -90,16 +91,12 @@ export const MetricsStrip: React.FC<MetricsStripProps> = ({
             </span>
           </div>
           {taskPerf.percentage !== null && (
-            <div
+            <progress
               className={styles.metricTileBar}
-              role="progressbar"
               aria-label="Rendimiento de tareas"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={taskPerf.percentage}
-            >
-              <div className={styles.metricTileBarFill} style={{ width: `${taskPerf.percentage}%` }} />
-            </div>
+              max={100}
+              value={taskPerf.percentage}
+            />
           )}
           <span className={styles.metricTileSub}>
             {taskPerf.total > 0 ? `${taskPerf.completed} de ${taskPerf.total} tareas logradas` : 'Sin tareas registradas'}

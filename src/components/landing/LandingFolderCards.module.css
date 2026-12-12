@@ -240,3 +240,9 @@
     transition: none !important;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .innerSheet {
+    transition: none;
+  }
+}

@@ -13,7 +13,7 @@ interface FolderModalProps {
   initialFolder?: Folder | null;
 }
 
-const FolderModalContent: React.FC<FolderModalProps> = ({
+const FolderModalContent: React.FC<Omit<FolderModalProps, 'isOpen'>> = ({
   onClose,
   onSave,
   initialFolder,
@@ -24,7 +24,7 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) return;
     const ok = onSave({
@@ -35,7 +35,9 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}
@@ -65,6 +67,7 @@ const FolderModalContent: React.FC<FolderModalProps> = ({
             />
           </div>
 
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de paleta de colores en modal sin bordes de fieldset */}
           <div className={styles.formGroup} role="group" aria-labelledby="folder-color-label">
             <span id="folder-color-label" className={styles.label}>Color identificador</span>
             <div className={styles.colorPickerRow}>

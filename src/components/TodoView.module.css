@@ -252,7 +252,9 @@
   cursor: pointer;
   overflow: hidden;
   box-shadow: 0 -2px 6px rgba(20, 20, 19, 0.03);
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   min-height: var(--tap-min);
 }
 
@@ -337,7 +339,9 @@
   font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   min-height: var(--tap-min);
 }
 
@@ -374,7 +378,9 @@
   font-size: var(--text-caption);
   color: var(--color-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .filterBtn:hover {
@@ -482,7 +488,9 @@
   font-size: var(--text-body-sm);
   color: var(--color-ink);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .inputTask:focus {
@@ -541,7 +549,9 @@
   font-size: var(--text-body-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   box-shadow: var(--shadow-sm);
 }
 
@@ -608,7 +618,9 @@
   border-radius: 10px;
   background-color: color-mix(in srgb, var(--color-surface-soft) 70%, transparent);
   border: 1px solid var(--color-hairline);
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .priorityItem:hover {
@@ -637,7 +649,9 @@
   cursor: pointer;
   flex-shrink: 0;
   margin-top: 2px;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .roundCheckboxChecked {
@@ -837,7 +851,9 @@
   align-items: center;
   justify-content: center;
   color: white;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .todoCheckbox:checked + .customCheckbox {
@@ -935,7 +951,9 @@
   font-family: var(--font-family-3);
   font-size: 0.6875rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .statusPillPending {
@@ -983,7 +1001,9 @@
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .btnDelete:hover {
@@ -1242,7 +1262,9 @@
   background-color: var(--color-surface-card);
   font-size: 0.9rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .energyBtn:hover {
@@ -1512,4 +1534,23 @@
 
 .miniRemindersCard {
   background-image: var(--superficie-salvia);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pinnedPostIt,
+  .folderTab,
+  .btnAddAreaTab,
+  .filterBtn,
+  .inputTask,
+  .btnAdd,
+  .priorityItem,
+  .roundCheckbox,
+  .todoItem,
+  .customCheckbox,
+  .statusPill,
+  .btnDelete,
+  .energyBtn,
+  .colorCircle {
+    transition: none;
+  }
 }

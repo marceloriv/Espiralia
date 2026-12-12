@@ -79,7 +79,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     loadData();
   }, [loadData]);
 
-  const handleAddTodo = (e: React.FormEvent) => {
+  const handleAddTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!inputTitle.trim()) return;
 
@@ -167,7 +167,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     setIsAreaModalOpen(true);
   };
 
-  const handleSubmitArea = (e: React.FormEvent) => {
+  const handleSubmitArea = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newAreaName.trim()) return;
 
@@ -199,7 +199,12 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     const restantes = areas.filter(a => a.id !== editingArea.id);
     const destino = restantes.find(a => a.name.toLowerCase() === 'general') ?? restantes[0];
     const cantidad = todos.filter(t => t.areaId === editingArea.id).length;
-    const aviso = cantidad > 0 ? ` ${cantidad === 1 ? 'Su tarea pasa' : `Sus ${cantidad} tareas pasan`} a "${destino.name}".` : '';
+    let aviso = '';
+    if (cantidad === 1) {
+      aviso = ` Su tarea pasa a "${destino.name}".`;
+    } else if (cantidad > 1) {
+      aviso = ` Sus ${cantidad} tareas pasan a "${destino.name}".`;
+    }
     const area = editingArea;
     confirmar(`¿Eliminar el área "${area.name}"?${aviso}`, () => {
       if (StorageService.deleteArea(profileId, area.id) === false) return;
@@ -430,7 +435,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       <footer className={styles.editorialFooter}>
         <div className={styles.footerMeta}>
           <span className={styles.footerPill}>
-            <span className={styles.footerGreenDot} />
+            <span className={styles.footerGreenDot} />{' '}
             100% en tu navegador
           </span>
           <span className={styles.bullet}>·</span>

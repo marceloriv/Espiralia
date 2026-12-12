@@ -36,7 +36,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   const handleProfileSelected = (profile: Profile) => {
     reiniciarArranque();
     onSelectProfile(profile);
-    navigate('/dashboard');
+    void navigate('/dashboard');
   };
 
   return (

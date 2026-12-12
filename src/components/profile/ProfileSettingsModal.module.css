@@ -246,3 +246,9 @@
 .dangerBtn {
   composes: btnPeligro from '../common/Dialogo.module.css';
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .modalWrap {
+    animation: none;
+  }
+}

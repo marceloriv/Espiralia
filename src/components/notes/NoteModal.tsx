@@ -19,7 +19,7 @@ interface NoteModalProps {
   folders?: Folder[];
 }
 
-const NoteModalContent: React.FC<NoteModalProps> = ({
+const NoteModalContent: React.FC<Omit<NoteModalProps, 'isOpen'>> = ({
   onClose,
   onSave,
   initialNote,
@@ -51,12 +51,18 @@ const NoteModalContent: React.FC<NoteModalProps> = ({
     }
 
     const isTextareaFocused = document.activeElement === textarea;
-    const start = isTextareaFocused && textarea.selectionStart !== null
-      ? textarea.selectionStart
-      : (textarea.selectionStart && textarea.selectionStart > 0 ? textarea.selectionStart : content.length);
-    const end = isTextareaFocused && textarea.selectionEnd !== null
-      ? textarea.selectionEnd
-      : (textarea.selectionEnd && textarea.selectionEnd > 0 ? textarea.selectionEnd : content.length);
+    let start = content.length;
+    if (isTextareaFocused && textarea.selectionStart !== null) {
+      start = textarea.selectionStart;
+    } else if (textarea.selectionStart && textarea.selectionStart > 0) {
+      start = textarea.selectionStart;
+    }
+    let end = content.length;
+    if (isTextareaFocused && textarea.selectionEnd !== null) {
+      end = textarea.selectionEnd;
+    } else if (textarea.selectionEnd && textarea.selectionEnd > 0) {
+      end = textarea.selectionEnd;
+    }
 
     const next = content.slice(0, start) + snippet + content.slice(end);
     setContent(next);
@@ -80,7 +86,7 @@ const NoteModalContent: React.FC<NoteModalProps> = ({
     handleInsertSnippet('\n[caja: Hito / Recuadro | Detalle]\n');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
 
@@ -95,7 +101,9 @@ const NoteModalContent: React.FC<NoteModalProps> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}

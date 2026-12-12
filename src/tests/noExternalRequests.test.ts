@@ -10,7 +10,8 @@ const fontsCss = readFileSync('src/fonts.css', 'utf8');
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const full = path.join(dir, e.name);
-    return e.isDirectory() ? walk(full) : /\.(css|tsx?)$/.test(e.name) && !full.includes(`${path.sep}tests${path.sep}`) ? [full] : [];
+    if (e.isDirectory()) return walk(full);
+    return /\.(css|tsx?)$/.test(e.name) && !full.includes(`${path.sep}tests${path.sep}`) ? [full] : [];
   });
 
 describe('Sin peticiones externas al cargar', () => {

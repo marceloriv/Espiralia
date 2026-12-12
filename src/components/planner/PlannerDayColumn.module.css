@@ -82,7 +82,9 @@
   cursor: pointer;
   margin-bottom: 0.65rem;
   min-height: 44px;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .addBlockBtn:hover {
@@ -123,4 +125,10 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addBlockBtn {
+    transition: none;
+  }
 }

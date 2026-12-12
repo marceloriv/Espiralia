@@ -15,7 +15,7 @@ interface LinkModalProps {
   folders?: Folder[];
 }
 
-const LinkModalContent: React.FC<LinkModalProps> = ({
+const LinkModalContent: React.FC<Omit<LinkModalProps, 'isOpen'>> = ({
   onClose,
   onSave,
   initialLink,
@@ -32,7 +32,7 @@ const LinkModalContent: React.FC<LinkModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim() || !url.trim()) return;
 
@@ -52,7 +52,9 @@ const LinkModalContent: React.FC<LinkModalProps> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}

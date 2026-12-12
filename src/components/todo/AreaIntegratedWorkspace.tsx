@@ -70,7 +70,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
     loadData();
   }
 
-  const handleAddTodo = (e: React.FormEvent) => {
+  const handleAddTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = inputTitle.trim();
     if (!trimmed) return;
@@ -110,7 +110,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
     });
   };
 
-  const handleQuickAddEvent = (e: React.FormEvent) => {
+  const handleQuickAddEvent = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = quickEventTitle.trim();
     if (!trimmed) return;

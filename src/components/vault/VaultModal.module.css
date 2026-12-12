@@ -244,3 +244,9 @@
   font-size: 0.8125rem;
   color: var(--color-ink);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .modalWrap {
+    animation: none;
+  }
+}

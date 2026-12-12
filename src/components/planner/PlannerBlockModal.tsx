@@ -20,7 +20,7 @@ interface PlannerBlockModalProps {
   }) => boolean | void;
 }
 
-const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
+const PlannerBlockModalContent: React.FC<Omit<PlannerBlockModalProps, 'isOpen'>> = ({
   initialDay,
   initialBlock,
   onClose,
@@ -39,7 +39,7 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
   const dialogRef = useDialogFocus();
   useEscapeKey(onClose);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
 
@@ -56,6 +56,7 @@ const PlannerBlockModalContent: React.FC<PlannerBlockModalProps> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
     <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-block-title">
       <div className={styles.modalBox}>
         <h3 id="modal-block-title" className={styles.modalTitle}>

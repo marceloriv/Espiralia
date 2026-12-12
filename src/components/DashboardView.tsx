@@ -195,7 +195,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const currentWeekKey = isoWeekKey(now);
   const allWeekBlocks = planner.filter(b => b.period === 'semanal' && blockWeekKey(b) === currentWeekKey);
   // Lunes primero y domingo al final: antes se tomaban los 4 primeros por orden de creación y los del domingo quedaban fuera.
-  const weekDayRank = (d?: DayOfWeek) => (d === undefined ? 8 : d === 0 ? 7 : d);
+  const weekDayRank = (d?: DayOfWeek) => {
+  if (d === undefined) return 8;
+  return d === 0 ? 7 : d;
+};
   const weekBlocks = [...allWeekBlocks].sort((a, b) => weekDayRank(a.dayOfWeek) - weekDayRank(b.dayOfWeek));
   const areaSummaries = computeAreaSummaries(areas, todos);
 
@@ -249,7 +252,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     loadData();
   };
 
-  const handleAddDistraction = (e: React.FormEvent) => {
+  const handleAddDistraction = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = newDistractionText.trim();
     // Con el campo vacío, el "+" lleva a escribir en vez de verse bloqueado.
@@ -633,6 +636,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className={styles.bentoBadge}>{faseLunar.nombre}</span>
           </div>
 
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Indicador visual compuesto de 4 SVG lunares bajo una sola etiqueta */}
           <div className={styles.lunarCycleVisualizer} role="img" aria-label={`Fase lunar de hoy: ${faseLunar.nombre}`}>
             {ICONOS_LUNA.map(({ id, dibujo }) => (
               <svg
@@ -648,6 +652,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <p className={styles.clarityQuestion}>¿Cómo te sientes hoy?</p>
 
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Grupo de botones de ánimo sin bordes de fieldset */}
           <div className={styles.energySelector} role="group" aria-label="Ánimo de hoy">
             {DISPOSITIONS.map(({ value, label, icon: Icon }) => (
               <button

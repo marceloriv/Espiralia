@@ -22,7 +22,7 @@ const Hoja: React.FC<{ clase: string }> = ({ clase }) => (
  * es la etiqueta, una sola vez, con `role="status"`.
  */
 export const VentanaCarga: React.FC<VentanaCargaProps> = ({ etiqueta }) => (
-  <div className={styles.ventana} role="status" aria-live="polite" aria-busy="true">
+  <output className={styles.ventana} aria-live="polite" aria-busy="true">
     <div className={styles.escena} aria-hidden="true">
       <div className={styles.hoja}>
         <Hoja clase={styles.fija} />
@@ -33,5 +33,5 @@ export const VentanaCarga: React.FC<VentanaCargaProps> = ({ etiqueta }) => (
       </div>
     </div>
     <p className={styles.etiqueta}>{etiqueta}</p>
-  </div>
+  </output>
 );

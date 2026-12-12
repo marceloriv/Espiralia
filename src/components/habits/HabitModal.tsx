@@ -60,7 +60,7 @@ export const HabitModal: React.FC<HabitModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -83,6 +83,7 @@ export const HabitModal: React.FC<HabitModalProps> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div
       className={styles.backdrop}
       role="presentation"
@@ -94,6 +95,7 @@ export const HabitModal: React.FC<HabitModalProps> = ({
     >
       <div className={styles.modalWrap}>
         <div className={styles.washiTape} aria-hidden="true" />
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
         <div
           ref={dialogRef}
           className={styles.modal}

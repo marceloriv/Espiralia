@@ -4,7 +4,7 @@ import { useHabitTracker } from '../utils/useHabitTracker';
 import { Eraser, Plus } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { PlannerBlock, DayOfWeek, TimeSlot, Priority, Profile, ViewType } from '../types';
+import type { PlannerBlock, DayOfWeek, TimeSlot, Priority, Profile } from '../types';
 import { StorageService, blockWeekKey } from '../services/storage';
 import { PlannerDayColumn } from './planner/PlannerDayColumn';
 import { PlannerBlockModal } from './planner/PlannerBlockModal';
@@ -48,7 +48,6 @@ function buildWeekCalendar(hoy: Date, weekOffset: number) {
 interface PlannerViewProps {
   profileId?: string;
   profile?: Profile;
-  onNavigate?: (view: ViewType) => void;
 }
 
 const loadWeekPriorities = (profileId: string) =>

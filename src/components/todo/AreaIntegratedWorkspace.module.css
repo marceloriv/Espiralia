@@ -255,7 +255,9 @@
   font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .quickAddEventBtn:hover {
@@ -328,4 +330,10 @@
   background-color: var(--color-canvas);
   border-radius: var(--radius-md);
   border: 1px dashed var(--color-hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickAddEventBtn {
+    transition: none;
+  }
 }
