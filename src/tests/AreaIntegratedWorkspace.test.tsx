@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AreaIntegratedWorkspace } from '../components/todo/AreaIntegratedWorkspace';
@@ -21,7 +21,7 @@ describe('AreaIntegratedWorkspace', () => {
   });
 
   it('despliega simultáneamente las 3 secciones: Tareas, Agenda Contextual y Notas/Recursos', () => {
-    render(<AreaIntegratedWorkspace area={area} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+    render(<AreaIntegratedWorkspace area={area} profileId={profileId} />);
     expect(screen.getByRole('heading', { name: /tareas de estudios/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /agenda de estudios/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /notas & recursos/i })).toBeInTheDocument();
@@ -29,7 +29,7 @@ describe('AreaIntegratedWorkspace', () => {
 
   it('el formulario rápido de evento tiene nombre accesible en el campo y en el botón de cancelar', async () => {
     const user = userEvent.setup();
-    render(<AreaIntegratedWorkspace area={area} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+    render(<AreaIntegratedWorkspace area={area} profileId={profileId} />);
 
     await user.click(screen.getByRole('button', { name: /agendar compromiso para estudios/i }));
 
@@ -40,7 +40,7 @@ describe('AreaIntegratedWorkspace', () => {
 
   it('permite agregar una tarea directamente al área activa', async () => {
     const user = userEvent.setup();
-    render(<AreaIntegratedWorkspace area={area} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+    render(<AreaIntegratedWorkspace area={area} profileId={profileId} />);
 
     const input = screen.getByPlaceholderText(/nueva tarea para estudios/i);
     await user.type(input, 'Repasar señales de tránsito{enter}');
@@ -55,7 +55,7 @@ describe('AreaIntegratedWorkspace', () => {
     const user = userEvent.setup();
     const confirmSpy = simularConfirmacion(false);
     StorageService.saveTodo({ id: 't-ws', profileId, title: 'Leer apunte', areaId: area.id, priority: 'media', status: 'pendiente', createdAt: '2026-10-10' });
-    render(<AreaIntegratedWorkspace area={area} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+    render(<AreaIntegratedWorkspace area={area} profileId={profileId} />);
 
     await user.click(screen.getByRole('button', { name: 'Eliminar Leer apunte' }));
     expect(confirmSpy).toHaveBeenCalledWith(conMensaje('Leer apunte'));
@@ -77,7 +77,7 @@ describe('AreaIntegratedWorkspace', () => {
       category: 'estudio',
     });
 
-    render(<AreaIntegratedWorkspace area={area} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+    render(<AreaIntegratedWorkspace area={area} profileId={profileId} />);
     expect(screen.getByText('Práctica en circuito')).toBeInTheDocument();
     expect(screen.getByText('11:00')).toBeInTheDocument();
   });
@@ -101,8 +101,30 @@ describe('AreaIntegratedWorkspace', () => {
       createdAt: '2026-10-10',
     });
 
-    render(<AreaIntegratedWorkspace area={area} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+    render(<AreaIntegratedWorkspace area={area} profileId={profileId} />);
     expect(screen.getByText('Resumen Ley Emilia')).toBeInTheDocument();
     expect(screen.getByText('Simulador Conaset')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Trabajo', 'trabajo'],
+    ['Urgente', 'urgente'],
+  ] as const)('agenda un evento rápido en el área %s con categoría %s y lo mantiene visible', async (areaName, expectedCategory) => {
+    const user = userEvent.setup();
+    const customArea: Area = {
+      id: `area-${expectedCategory}`,
+      profileId,
+      name: areaName,
+      color: '#0f766e',
+      createdAt: '2026-10-10',
+    };
+
+    render(<AreaIntegratedWorkspace area={customArea} profileId={profileId} />);
+    await user.click(screen.getByRole('button', { name: new RegExp(`agendar compromiso para ${areaName}`, 'i') }));
+    const titleInput = screen.getByRole('textbox', { name: `Título del evento para ${areaName}` });
+    await user.type(titleInput, `Hito ${areaName}{enter}`);
+
+    expect(screen.getByText(`Hito ${areaName}`)).toBeInTheDocument();
+    expect(StorageService.getEvents(profileId)[0]?.category).toBe(expectedCategory);
   });
 });

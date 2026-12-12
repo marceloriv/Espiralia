@@ -111,4 +111,52 @@ describe('IcsService: series, UID y UTC', () => {
     const fin = new Date(Date.UTC(2026, 10, 3, 16, 0));
     expect(ev).toMatchObject({ date: toLocalDateStr(inicio), startTime: toLocalTimeStr(inicio), endTime: toLocalTimeStr(fin) });
   });
+
+  it('ignora bloques VALARM anidados sin sobrescribir título ni notas del evento', () => {
+    const contenido = ics(
+      'UID:alarm@x',
+      'SUMMARY:Examen Cálculo',
+      'DESCRIPTION:Llevar calculadora científica',
+      'DTSTART:20261110T090000',
+      'DTEND:20261110T110000',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'SUMMARY:Recordatorio automático',
+      'DESCRIPTION:Alarma 15 min antes',
+      'TRIGGER:-PT15M',
+      'END:VALARM',
+    );
+    const [ev] = IcsService.parseIcs(contenido, 'p-1');
+    expect(ev.title).toBe('Examen Cálculo');
+    expect(ev.notes).toBe('Llevar calculadora científica');
+  });
+
+  it('descarta DTSTART inválido, acota DTEND que cruza medianoche a 23:59 y escapa CRLF sin dejar \\r crudo', () => {
+    const invalido = ics('UID:bad@x', 'SUMMARY:Sin fecha válida', 'DTSTART:NO-ES-FECHA');
+    expect(IcsService.parseIcs(invalido, 'p-1')).toEqual([]);
+
+    const cruzaMedianoche = ics(
+      'UID:noche@x',
+      'SUMMARY:Turno nocturno',
+      'DTEND:20261116T013000',
+      'DTSTART:20261115T230000',
+    );
+    const [nocturno] = IcsService.parseIcs(cruzaMedianoche, 'p-1');
+    expect(nocturno.date).toBe('2026-11-15');
+    expect(nocturno.startTime).toBe('23:00');
+    expect(nocturno.endTime).toBe('23:59');
+
+    const exportado = IcsService.exportToIcs([
+      {
+        id: 'crlf-1',
+        profileId: 'p-1',
+        title: 'Nota CRLF',
+        date: '2026-11-15',
+        notes: 'Línea uno\r\nLínea dos',
+      },
+    ]);
+    const descLine = exportado.split('\r\n').find(l => l.startsWith('DESCRIPTION:'))!;
+    expect(descLine).toBe('DESCRIPTION:Línea uno\\nLínea dos');
+    expect(descLine.includes('\r')).toBe(false);
+  });
 });

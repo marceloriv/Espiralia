@@ -70,11 +70,11 @@ describe('estado que sigue a sus propiedades', () => {
     it('al cambiar de área muestra solo las tareas de la nueva', () => {
       StorageService.saveTodo(tarea('t-a', 'Preparar el examen', 'area-a'));
       StorageService.saveTodo(tarea('t-b', 'Entregar el informe', 'area-b'));
-      const { rerender } = render(<AreaIntegratedWorkspace area={area('area-a', 'Estudios')} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+      const { rerender } = render(<AreaIntegratedWorkspace area={area('area-a', 'Estudios')} profileId={profileId} />);
       expect(screen.getByText('Preparar el examen')).toBeInTheDocument();
       expect(screen.queryByText('Entregar el informe')).toBeNull();
 
-      rerender(<AreaIntegratedWorkspace area={area('area-b', 'Trabajo')} profileId={profileId} onNavigateAgenda={vi.fn()} />);
+      rerender(<AreaIntegratedWorkspace area={area('area-b', 'Trabajo')} profileId={profileId} />);
 
       expect(screen.getByText('Entregar el informe')).toBeInTheDocument();
       expect(screen.queryByText('Preparar el examen')).toBeNull();

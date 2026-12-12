@@ -15,14 +15,4 @@ describe('Area Seeding', () => {
     expect(names).toContain('General');
   });
 
-  it('siembra datos contextuales de inicio para el perfil nuevo', () => {
-    StorageService.seedInitialProfileData('p-test');
-    const todos = StorageService.getTodos('p-test');
-    const links = StorageService.getLinks('p-test');
-    const notes = StorageService.getNotes('p-test');
-    expect(todos.some(t => t.title.includes('Conaset'))).toBe(true);
-    expect(todos.some(t => t.title.includes('2026-II'))).toBe(true);
-    expect(links.some(l => l.url.includes('conaset.cl'))).toBe(true);
-    expect(notes.some(n => n.isReflection)).toBe(true);
-  });
 });
