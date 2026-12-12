@@ -167,7 +167,7 @@ export const TodoAreaTabs: React.FC<TodoAreaTabsProps> = ({
           )}
         </div>
 
-        <div className={styles.filterBar} role="region" aria-label="Filtro de estados">
+        <section className={styles.filterBar} aria-label="Filtro de estados">
           <span className={styles.filterLabel}>Filtrar:</span>
           {filterButtons.map(({ id, label, count }) => (
             <button
@@ -181,7 +181,7 @@ export const TodoAreaTabs: React.FC<TodoAreaTabsProps> = ({
               <span className={styles.filterBadge}>{count}</span>
             </button>
           ))}
-        </div>
+        </section>
       </div>
     </section>
   );
@@ -565,6 +565,7 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
 }) => {
   const dialogRef = useDialogFocus();
   return (
+  /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
   <div
     ref={dialogRef}
     className={styles.modalOverlay}
@@ -600,6 +601,7 @@ export const TodoAreaModal: React.FC<TodoAreaModalProps> = ({
           autoFocus
         />
 
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de paleta de colores en modal sin bordes de fieldset */}
         <div role="group" aria-labelledby="todo-color-label">
           <span id="todo-color-label" className={styles.formLabel}>Color identificador</span>
           <div className={styles.colorPalette}>

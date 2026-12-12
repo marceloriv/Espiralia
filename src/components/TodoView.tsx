@@ -435,7 +435,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       <footer className={styles.editorialFooter}>
         <div className={styles.footerMeta}>
           <span className={styles.footerPill}>
-            <span className={styles.footerGreenDot} />
+            <span className={styles.footerGreenDot} />{' '}
             100% en tu navegador
           </span>
           <span className={styles.bullet}>·</span>

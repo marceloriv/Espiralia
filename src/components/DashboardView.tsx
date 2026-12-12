@@ -636,6 +636,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className={styles.bentoBadge}>{faseLunar.nombre}</span>
           </div>
 
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Indicador visual compuesto de 4 SVG lunares bajo una sola etiqueta */}
           <div className={styles.lunarCycleVisualizer} role="img" aria-label={`Fase lunar de hoy: ${faseLunar.nombre}`}>
             {ICONOS_LUNA.map(({ id, dibujo }) => (
               <svg
@@ -651,6 +652,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <p className={styles.clarityQuestion}>¿Cómo te sientes hoy?</p>
 
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Grupo de botones de ánimo sin bordes de fieldset */}
           <div className={styles.energySelector} role="group" aria-label="Ánimo de hoy">
             {DISPOSITIONS.map(({ value, label, icon: Icon }) => (
               <button

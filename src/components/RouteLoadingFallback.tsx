@@ -16,7 +16,7 @@ export const RouteLoadingFallback: React.FC = () => {
   if (conVentana) return <VentanaCarga etiqueta="Abriendo Espiralia…" />;
 
   return (
-    <div className={styles.fallbackContainer} role="status" aria-live="polite" aria-busy="true">
+    <output className={styles.fallbackContainer} aria-live="polite" aria-busy="true">
       <span className="visually-hidden">Cargando espacio...</span>
       <div className={styles.encabezado}>
         <Esqueleto ancho="min(22rem, 70%)" alto="2rem" />
@@ -28,6 +28,6 @@ export const RouteLoadingFallback: React.FC = () => {
         <Esqueleto forma="bloque" alto="9rem" />
       </div>
       <Esqueleto forma="bloque" alto="12rem" />
-    </div>
+    </output>
   );
 };

@@ -418,6 +418,9 @@
 
 /* Dropzone B */
 .dropzone {
+  width: 100%;
+  font: inherit;
+  color: inherit;
   border: 2px dashed var(--border-hairline);
   background: var(--bg-card);
   border-radius: 0.75rem;

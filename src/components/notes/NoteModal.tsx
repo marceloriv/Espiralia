@@ -101,7 +101,9 @@ const NoteModalContent: React.FC<Omit<NoteModalProps, 'isOpen'>> = ({
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modalBox}

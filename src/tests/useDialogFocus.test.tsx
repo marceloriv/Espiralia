@@ -8,6 +8,7 @@ import { useDialogFocus } from '../utils/useDialogFocus';
 const Dialog = ({ withInnerFocus = false, active = true }: { withInnerFocus?: boolean; active?: boolean }) => {
   const ref = useDialogFocus(active);
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Fixture de prueba para useDialogFocus en modales custom */
     <div ref={ref} role="dialog" aria-label="Prueba">
       <button type="button">Cerrar</button>
       <input aria-label="Nombre" autoFocus={withInnerFocus} />

@@ -280,7 +280,19 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
                     <span>Opción B: Importar Eventos hacia Bóveda Local</span>
                   </div>
 
-                  <div
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".ics,text/calendar"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        handleFileImport(e.target.files[0]);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
                     className={styles.dropzone}
                     onDragOver={(e) => {
                       e.preventDefault();
@@ -289,41 +301,22 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
                     onDragLeave={() => setIsDragging(false)}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    role="button"
-                    tabIndex={0}
                     aria-label="Importar archivo de calendario .ics"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
                     style={{ borderColor: isDragging ? 'var(--color-primary)' : undefined }}
                   >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".ics,text/calendar"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        if (e.target.files && e.target.files.length > 0) {
-                          handleFileImport(e.target.files[0]);
-                        }
-                      }}
-                    />
-                    <div className={styles.dropzoneIconWrapper} aria-hidden="true">
+                    <span className={styles.dropzoneIconWrapper} aria-hidden="true">
                       <UploadCloud size={22} />
-                    </div>
-                    <p className={styles.dropzoneText}>
+                    </span>
+                    <span className={styles.dropzoneText}>
                       Arrastra tu archivo <code className={styles.codeBadge}>.ics</code> aquí o{' '}
                       <span style={{ color: 'var(--color-text-primary)', textDecoration: 'underline' }}>
                         explora tu equipo
                       </span>
-                    </p>
-                    <p className={styles.dropzoneHint}>
+                    </span>
+                    <span className={styles.dropzoneHint}>
                       Lectura directa vía FileReader API en memoria. Ningún dato sale de este equipo.
-                    </p>
-                  </div>
+                    </span>
+                  </button>
                 </div>
 
                 <div className={styles.divider} aria-hidden="true" />

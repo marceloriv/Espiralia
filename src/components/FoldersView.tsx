@@ -670,12 +670,12 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                           <td colSpan={5} className={styles.emptyTableTd}>
                             <div className={styles.emptyTableBox}>
                               {filesStatus === 'loading' ? (
-                                <div className={styles.cargaPdf} role="status" aria-busy="true">
+                                <output className={styles.cargaPdf} aria-busy="true">
                                   <span className="visually-hidden">Cargando los PDF de esta carpeta…</span>
                                   <Esqueleto ancho="100%" alto="2.25rem" />
                                   <Esqueleto ancho="100%" alto="2.25rem" />
                                   <Esqueleto ancho="70%" alto="2.25rem" />
-                                </div>
+                                </output>
                               ) : (
                                 <p className={styles.emptyTableText}>Esta carpeta no contiene notas, enlaces ni PDF todavía.</p>
                               )}
@@ -818,18 +818,11 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
               .filter((f) => f.id !== selectedFolderId)
               .slice(0, 3)
               .map((df) => (
-                <div
+                <button
                   key={df.id}
+                  type="button"
                   className={styles.miniFolderCard}
                   onClick={() => setUserSelectedFolderId(df.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setUserSelectedFolderId(df.id);
-                    }
-                  }}
                   aria-label={`Seleccionar carpeta ${df.name}`}
                 >
                   <span className={styles.miniWatermark} aria-hidden="true">{df.num}</span>
@@ -842,7 +835,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                   <div className={styles.miniFooter}>
                     <span>{df.specs}</span>
                   </div>
-                </div>
+                </button>
               ))}
           </div>
             </>

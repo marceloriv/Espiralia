@@ -80,6 +80,7 @@ export const LandingIntentionWidget: React.FC = () => {
         </p>
       </div>
 
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de botones de intención sin semántica de fieldset */}
       <div className={styles.buttonsGrid} role="group" aria-label="Selector de intenciones">
         {(Object.keys(INTENTIONS) as IntentionType[]).map((key) => {
           const item = INTENTIONS[key];
@@ -101,9 +102,8 @@ export const LandingIntentionWidget: React.FC = () => {
         })}
       </div>
 
-      <div
+      <section
         className={styles.activePanel}
-        role="region"
         aria-label="Panel de intención activa"
         aria-live="polite"
         aria-atomic="true"
@@ -121,7 +121,7 @@ export const LandingIntentionWidget: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
+      </section>
     </section>
   );
 };

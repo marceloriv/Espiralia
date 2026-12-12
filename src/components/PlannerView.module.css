@@ -159,19 +159,29 @@
 }
 
 .fulfillmentBarBg {
+  display: block;
   width: 80px;
   height: 6px;
   background: var(--color-canvas);
   border-radius: 9999px;
   overflow: hidden;
   border: 1px solid var(--color-hairline);
+  appearance: none;
 }
 
-.fulfillmentBarFill {
-  height: 100%;
+.fulfillmentBarBg::-webkit-progress-bar {
+  background: var(--color-canvas);
+  border-radius: 9999px;
+}
+
+.fulfillmentBarBg::-webkit-progress-value {
   background: var(--color-primary-active);
   border-radius: 9999px;
-  transition: width 0.25s ease;
+}
+
+.fulfillmentBarBg::-moz-progress-bar {
+  background: var(--color-primary-active);
+  border-radius: 9999px;
 }
 
 .fulfillmentScore {

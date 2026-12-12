@@ -73,6 +73,7 @@ export const PlannerSubHeader: React.FC<PlannerSubHeaderProps> = ({
         </button>
       </div>
 
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Grupo de botones segmentados de filtro sin semántica de fieldset */}
       <div className={styles.priorityGroup} role="group" aria-label="Filtro de prioridades">
         {PRIORITY_FILTERS.map(({ value, label, ariaLabel }) => (
           <button
@@ -92,15 +93,12 @@ export const PlannerSubHeader: React.FC<PlannerSubHeaderProps> = ({
     <div className={styles.rightGroup}>
       <div className={styles.fulfillmentCard}>
         <span className={styles.fulfillmentLabel}>Cumplimiento:</span>
-        <div
+        <progress
           className={styles.fulfillmentBarBg}
-          role="progressbar"
-          aria-valuenow={fulfillment}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div className={styles.fulfillmentBarFill} style={{ width: `${fulfillment}%` }} />
-        </div>
+          aria-label="Cumplimiento semanal"
+          value={fulfillment}
+          max={100}
+        />
         <span className={styles.fulfillmentScore}>{fulfillment}%</span>
       </div>
     </div>

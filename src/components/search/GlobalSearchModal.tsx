@@ -129,6 +129,7 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
           {icon}
           <span>{title} ({items.length})</span>
         </div>
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Widget ARIA combobox/listbox de resultados enriquecidos */}
         <ul className={styles.resultList} role="listbox" aria-label={title}>
           {items.map(item => {
             const itemIndex = flatResults.findIndex(r => r.id === item.id && r.type === item.type);
@@ -136,6 +137,7 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
 
             return (
               <li key={`${item.type}-${item.id}`} role="none">
+                {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Opción interactiva con metadatos en listbox compuesto */}
                 <button
                   id={getItemId(item)}
                   type="button"
@@ -178,6 +180,7 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
   const statusMessage = getStatusMessage();
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div
       className={styles.overlay}
       onClick={(e) => {
@@ -185,6 +188,7 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
       }}
       role="presentation"
     >
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
       <div
         ref={dialogRef}
         className={styles.modal}
@@ -234,9 +238,9 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
           className={styles.resultsBody}
         >
           {/* Región de anuncio accesible */}
-          <div role="status" aria-live="polite" className={styles.srOnly}>
+          <output aria-live="polite" className={styles.srOnly}>
             {statusMessage}
-          </div>
+          </output>
 
           {query.trim().length < 2 && (
             <div className={styles.emptyState}>

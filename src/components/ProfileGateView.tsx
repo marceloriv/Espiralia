@@ -229,19 +229,19 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
 
             <Papel as="div" forma="pieza" tinte="pizarra" className={styles.datoA}>
               <p className={styles.dato}>
-                <strong>Todo queda en este navegador</strong>
+                <strong>Todo queda en este navegador</strong>{' '}
                 Tus perfiles, notas y tareas no salen de tu equipo.
               </p>
             </Papel>
             <Papel as="div" forma="pieza" tinte="rosa" className={styles.datoB}>
               <p className={styles.dato}>
-                <strong>PIN opcional por perfil</strong>
+                <strong>PIN opcional por perfil</strong>{' '}
                 Se guarda como hash con sal, nunca en texto plano.
               </p>
             </Papel>
             <Papel as="div" forma="pieza" tinte="salvia" className={styles.datoC}>
               <p className={styles.dato}>
-                <strong>Respalda desde dentro del cuaderno</strong>
+                <strong>Respalda desde dentro del cuaderno</strong>{' '}
                 Con cifrado opcional, y restaura en otro equipo.
               </p>
             </Papel>
@@ -283,6 +283,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
 
       {/* Modal crear perfil */}
       {isCreating && (
+        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
         <div
           ref={createDialogRef}  className={styles.modalBackdrop}
           role="dialog"
@@ -353,6 +354,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
 
       {/* Modal PIN */}
       {selectedProfileForPin && (
+        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
         <div
           ref={pinDialogRef}  className={styles.modalBackdrop}
           role="dialog"

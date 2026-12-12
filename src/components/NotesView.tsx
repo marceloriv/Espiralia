@@ -353,7 +353,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
           </div>
 
           <h1 className={styles.editorialH1}>
-            Diario de Autoobservación &amp; Desahogo
+            Diario de Autoobservación &amp; Desahogo{' '}
             <span className={styles.cifradoBadge}>Guardado local</span>
           </h1>
 
@@ -367,6 +367,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         </div>
 
         {/* Archival Binder Spines / Lomos de Archivador de Oficina */}
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de lomos de archivador sin semántica de fieldset */}
         <div className={styles.binderCabinetRow} role="group" aria-label="Archivadores de Tomos">
           {TOMOS_CONFIG.map((tomo) => {
             const isActive = activeTomo === tomo.id;

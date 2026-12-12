@@ -56,6 +56,7 @@ const PlannerBlockModalContent: React.FC<Omit<PlannerBlockModalProps, 'isOpen'>>
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
     <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-block-title">
       <div className={styles.modalBox}>
         <h3 id="modal-block-title" className={styles.modalTitle}>

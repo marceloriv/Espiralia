@@ -166,6 +166,7 @@ export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChan
       </Papel>
 
       {isModalOpen && (
+        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
         <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-goal-title">
           <div className={styles.modalBox}>
             <h3 id="modal-goal-title" className={styles.modalTitle}>{editingGoal ? 'Editar Meta' : 'Nueva Meta'}</h3>

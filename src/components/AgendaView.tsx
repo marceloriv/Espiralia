@@ -265,6 +265,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
 
         {/* Controles de Calendario y Categorías */}
         <div className={styles.ribbonRight}>
+          {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Barra segmentada de botones de filtro sin bordes de fieldset */}
           <div className={styles.filterGroup} role="group" aria-label="Filtrar por categoría">
             {FILTERS.map(f => (
               <button
@@ -304,7 +305,8 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
               <span className={styles.sheetTitle}>Almanaque de Mesa</span>
             </div>
 
-            <div className={styles.toolbarLegend} role="group" aria-label="Colores por categoría">
+            {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Leyenda visual de categorías sin controles de formulario */}
+        <div className={styles.toolbarLegend} role="group" aria-label="Colores por categoría">
               {CATEGORIES.map(c => (
                 <span key={c} className={styles.legendItem}>
                   <span className={styles.legendDot} style={{ backgroundColor: CATEGORY_COLORS[c].color }} aria-hidden="true" />
@@ -477,7 +479,8 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
                 <span className={styles.vitalLabel}>NIVEL DE ENERGÍA VITAL</span>
                 <span className={styles.vitalStatus}>{energyLabel(energyLevel)}</span>
               </div>
-              <div className={styles.energyButtonsGrid} role="group" aria-label="Nivel de energía">
+              {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Grupo de botones de energía sin semántica de fieldset */}
+          <div className={styles.energyButtonsGrid} role="group" aria-label="Nivel de energía">
                 {ENERGY_LEVELS.map(({ value, label, icon: Icon }) => (
                   <button
                     key={value}
@@ -500,7 +503,8 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
                 <span className={styles.vitalLabel}>DISPOSICIÓN EMOCIONAL</span>
                 <span className={styles.moodStatusText}>{dispositionLabel(disposition)}</span>
               </div>
-              <div className={styles.moodButtonsGrid} role="group" aria-label="Disposición emocional">
+              {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Grupo de botones de disposición emocional sin semántica de fieldset */}
+          <div className={styles.moodButtonsGrid} role="group" aria-label="Disposición emocional">
                 {DISPOSITIONS.map(({ value, label, icon: Icon }) => (
                   <button
                     key={value}

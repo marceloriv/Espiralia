@@ -78,7 +78,7 @@ export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, on
 
       <label className={styles.checkRow}>
         <input type="checkbox" checked={form.allDay} onChange={e => update({ allDay: e.target.checked })} />
-        Todo el día
+        <span>Todo el día</span>
       </label>
 
       {!form.allDay && (
@@ -135,7 +135,7 @@ export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, on
             checked={form.repeatWeekly}
             onChange={e => update({ repeatWeekly: e.target.checked })}
           />
-          Repetir semanalmente
+          <span>Repetir semanalmente</span>
         </label>
       )}
 

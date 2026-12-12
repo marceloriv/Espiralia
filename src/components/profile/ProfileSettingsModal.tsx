@@ -132,9 +132,12 @@ const ProfileSettingsModalContent: React.FC<Omit<ProfileSettingsModalProps, 'isO
   };
 
   return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
     <div className={styles.backdrop} role="presentation" onClick={e => e.target === e.currentTarget && onClose()}>
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Contenedor interactivo de modal: role="presentation" evita rol interactivo en el wrapper */}
       <div className={styles.modalWrap} role="presentation" onClick={e => e.target === e.currentTarget && onClose()}>
         <div className={styles.washiTape} aria-hidden="true" />
+        {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */}
         <div
           ref={dialogRef}
           className={styles.modal}

@@ -93,6 +93,7 @@ export const LandingDeskPreview: React.FC = () => {
               Prioridades del Día (Máximo 3)
             </div>
 
+            {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Lista visual de prioridades de demostración sin bordes de fieldset */}
             <div className={styles.prioritiesList} role="group" aria-label="Prioridades del día">
               {tasks.map(task => (
                 <label
@@ -169,18 +170,18 @@ export const LandingDeskPreview: React.FC = () => {
                   Estado Vital & Ritmo
                 </h3>
               </div>
-              <span
+              <output
                 className={styles.vitalBadge}
-                role="status"
                 aria-live="polite"
                 aria-label={`${completionPercentage}% de las tareas del ejemplo completadas`}
               >
                 {completionPercentage}% completado
-              </span>
+              </output>
             </div>
 
             {/* Selector de estado anímico/lunar */}
             <div className={styles.moodSelector} role="radiogroup" aria-label="Estado anímico del día">
+              {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de píldoras ARIA radiogroup */}
               <button
                 type="button"
                 className={`${styles.moodBtn} ${activeMood === 'calma' ? styles.moodBtnActive : ''}`}
@@ -191,6 +192,7 @@ export const LandingDeskPreview: React.FC = () => {
                 <span aria-hidden="true">○</span>
                 <span>Calma</span>
               </button>
+              {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de píldoras ARIA radiogroup */}
               <button
                 type="button"
                 className={`${styles.moodBtn} ${activeMood === 'foco' ? styles.moodBtnActive : ''}`}
@@ -201,6 +203,7 @@ export const LandingDeskPreview: React.FC = () => {
                 <span aria-hidden="true">◑</span>
                 <span>Foco</span>
               </button>
+              {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de píldoras ARIA radiogroup */}
               <button
                 type="button"
                 className={`${styles.moodBtn} ${activeMood === 'fluidez' ? styles.moodBtnActive : ''}`}
@@ -222,19 +225,12 @@ export const LandingDeskPreview: React.FC = () => {
                     {completedCount} de {totalTasks}
                   </span>
                 </div>
-                <div
+                <progress
                   className={styles.progressBarTrack}
-                  role="progressbar"
-                  aria-valuenow={completionPercentage}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
+                  value={completionPercentage}
+                  max={100}
                   aria-label="Módulos completados"
-                >
-                  <div
-                    className={styles.progressBarFillAmber}
-                    style={{ width: `${completionPercentage}%`, transition: 'width 240ms ease' }}
-                  />
-                </div>
+                />
               </div>
             </div>
           </article>
