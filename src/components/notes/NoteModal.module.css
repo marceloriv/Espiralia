@@ -115,18 +115,6 @@
 
 .select {
   composes: control from '../common/Dialogo.module.css';
-}
-
-.textarea {
-  composes: control from '../common/Dialogo.module.css';
-}
-
-.input {
-  composes: control from '../common/Dialogo.module.css';
-}
-
-.select {
-  composes: control from '../common/Dialogo.module.css';
   min-height: 44px;
 }
 

@@ -436,6 +436,7 @@
   padding: 16px;
   margin: 16px;
   position: relative;
+  background-image: var(--superficie-terracota);
 }
 
 .topPrioritiesTitle {
@@ -638,9 +639,6 @@
 
 /* Degradados por tinte (mock aprobado el 2026-10-25): las prioridades vienen de To-Do (terracota);
    hábitos y energía son el cierre del día (salvia), como en el Dashboard. */
-.topPrioritiesCard {
-  background-image: var(--superficie-terracota);
-}
 
 .habitTrackerCard,
 .moodCard {

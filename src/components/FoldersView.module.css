@@ -942,6 +942,7 @@
   border: 1px solid var(--color-hairline);
   border-radius: 0.75rem;
   padding: 1.25rem;
+  background-image: var(--superficie-turquesa);
 }
 
 .storageHeader {
@@ -1282,6 +1283,7 @@
   border: 1px dashed var(--color-hairline);
   border-radius: var(--radius-md);
   background-color: var(--color-surface-card);
+  background-image: var(--superficie-rosa);
 }
 
 .emptyFoldersTitle {
@@ -1300,13 +1302,6 @@
 
 /* Degradados por tinte (mock aprobado el 2026-10-25): el vacío de carpetas cede el rosa de Carpetas
    y el almacenamiento es una lectura de métricas (turquesa). */
-.emptyFolders {
-  background-image: var(--superficie-rosa);
-}
-
-.storageWidget {
-  background-image: var(--superficie-turquesa);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .btnAdd,

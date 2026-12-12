@@ -19,6 +19,8 @@
   padding: 28px 32px;
   box-shadow: var(--shadow-card-stack);
   overflow: visible;
+  background-image: var(--superficie-terracota);
+  border-color: var(--papel-terracota-fuerte);
 }
 
 .bannerGrid {
@@ -718,19 +720,13 @@
   gap: 14px;
   background-color: var(--color-background);
   /* Papel pautado de libreta escolar rayada con líneas tenues a 32px */
-  background-image: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 31px,
-    rgba(110, 130, 180, 0.08) 31px,
-    rgba(110, 130, 180, 0.08) 32px
-  );
   background-size: 100% 32px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-xl);
   padding: 24px 20px 24px 22px;
   box-shadow: 1px 1px 0 rgba(220, 212, 198, 0.6), 1px 2px 6px rgba(20, 20, 19, 0.03);
   overflow: hidden;
+  background-image: var(--superficie-terracota);
 }
 
 .detailedHeader {
@@ -1201,6 +1197,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  background-image: var(--superficie-salvia);
 }
 
 .miniRemindersHeader {
@@ -1523,18 +1520,6 @@
 /* Degradados por tinte (mock aprobado el 2026-10-25): el encabezado y la lista llevan terracota,
    el tinte de To-Do; la energía es el cierre del día (salvia). Usan la misma superficie que el resto
    de la app: To-Do era la referencia de color del cliente y no puede quedar más pálido que las demás vistas. */
-.stationeryBanner {
-  background-image: var(--superficie-terracota);
-  border-color: var(--papel-terracota-fuerte);
-}
-
-.detailedTasksSection {
-  background-image: var(--superficie-terracota);
-}
-
-.miniRemindersCard {
-  background-image: var(--superficie-salvia);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .pinnedPostIt,
