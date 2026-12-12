@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { PIN_PATTERN, hashPin, isPinProtected, migrateLegacyPins, verifyPin } from '../services/pinHash';
+import {
+  LEGACY_PBKDF2_ITERATIONS,
+  PBKDF2_ITERATIONS,
+  PIN_PATTERN,
+  hashPin,
+  isPinProtected,
+  migrateLegacyPins,
+  upgradePinHash,
+  verifyPin,
+} from '../services/pinHash';
+import { StorageService } from '../services/storage';
 import type { Profile } from '../types';
 
 const base: Profile = { id: 'p-1', name: 'Ana', avatar: 'A', createdAt: '2026-10-10' };
@@ -86,5 +96,35 @@ describe('migrateLegacyPins', () => {
     const hashed: Profile = { ...base, id: 'p-2', ...(await hashPin('2468')) };
     const free: Profile = { ...base, id: 'p-3' };
     expect(await migrateLegacyPins([hashed, free])).toEqual([hashed, free]);
+  });
+});
+
+describe('upgradePinHash', () => {
+  // Tecnica: tabla de decision (legado / actual / sin hash).
+  it('rehace un hash de 100000 iteraciones, lo persiste y el PIN sigue valido', async () => {
+    localStorage.clear();
+    const legacy: Profile = { ...base, ...(await hashPin('2468', undefined, LEGACY_PBKDF2_ITERATIONS)) };
+    delete legacy.pinIterations;
+    StorageService.saveProfile(legacy);
+
+    const upgraded = await upgradePinHash(legacy, '2468');
+
+    expect(upgraded.pinIterations).toBe(PBKDF2_ITERATIONS);
+    expect(upgraded.pinSalt).not.toBe(legacy.pinSalt);
+    expect(await verifyPin(upgraded, '2468')).toBe(true);
+    expect(StorageService.getProfiles()[0].pinIterations).toBe(PBKDF2_ITERATIONS);
+  });
+
+  it('verifica un perfil sin pinIterations con 100000 iteraciones', async () => {
+    const legacy: Profile = { ...base, ...(await hashPin('1357', undefined, LEGACY_PBKDF2_ITERATIONS)) };
+    delete legacy.pinIterations;
+    expect(await verifyPin(legacy, '1357')).toBe(true);
+    expect(await verifyPin(legacy, '1358')).toBe(false);
+  });
+
+  it('devuelve el mismo perfil si ya esta actualizado o no tiene hash', async () => {
+    const current: Profile = { ...base, ...(await hashPin('2468')) };
+    expect(await upgradePinHash(current, '2468')).toBe(current);
+    expect(await upgradePinHash(base, '')).toBe(base);
   });
 });

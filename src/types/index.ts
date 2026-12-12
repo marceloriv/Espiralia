@@ -16,6 +16,7 @@ export interface Profile {
   pin?: string;
   pinHash?: string; // PBKDF2-SHA-256, hex de 32 bytes
   pinSalt?: string; // hex de 16 bytes
+  pinIterations?: number; // iteraciones PBKDF2; ausente = 100000 (perfiles anteriores)
   createdAt: string;
 }
 

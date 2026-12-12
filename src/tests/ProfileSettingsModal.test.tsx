@@ -98,11 +98,12 @@ describe('ProfileSettingsModal', () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
 
-    const { pinHash, pinSalt } = await hashPin('4321');
+    const { pinHash, pinSalt, pinIterations } = await hashPin('4321');
     const protectedProfile: Profile = {
       ...baseProfile,
       pinHash,
       pinSalt,
+      pinIterations,
     };
     StorageService.saveProfile(protectedProfile);
 
@@ -222,8 +223,8 @@ describe('ProfileSettingsModal', () => {
       const errorSpy = vi.spyOn(sileo, 'error');
       const onProfileDeleted = vi.fn();
       const user = userEvent.setup();
-      const { pinHash, pinSalt } = await hashPin('4321');
-      const protectedProfile: Profile = { ...baseProfile, pinHash, pinSalt };
+      const { pinHash, pinSalt, pinIterations } = await hashPin('4321');
+      const protectedProfile: Profile = { ...baseProfile, pinHash, pinSalt, pinIterations };
       StorageService.saveProfile(protectedProfile);
 
       render(
@@ -272,8 +273,8 @@ describe('ProfileSettingsModal', () => {
 
   it('limpia borradores sensibles y sincroniza el nombre del perfil al cerrar, actualizar y reabrir', async () => {
     const user = userEvent.setup();
-    const { pinHash, pinSalt } = await hashPin('1234');
-    const initial: Profile = { ...baseProfile, pinHash, pinSalt };
+    const { pinHash, pinSalt, pinIterations } = await hashPin('1234');
+    const initial: Profile = { ...baseProfile, pinHash, pinSalt, pinIterations };
 
     const { rerender } = render(
       <ProfileSettingsModal isOpen={true} onClose={vi.fn()} profile={initial} onProfileUpdated={vi.fn()} />,
