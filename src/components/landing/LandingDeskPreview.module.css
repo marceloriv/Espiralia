@@ -230,7 +230,9 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-md, 8px);
-  transition: all 150ms ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
   cursor: pointer;
 }
 
@@ -255,7 +257,6 @@
 
 .priorityCheckbox {
   appearance: none;
-  -webkit-appearance: none;
   width: 18px;
   height: 18px;
   border: 1.5px solid var(--color-hairline);
@@ -264,7 +265,9 @@
   cursor: pointer;
   display: grid;
   place-content: center;
-  transition: all 150ms ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
   margin: 0;
 }
 
@@ -474,7 +477,9 @@
   border-radius: var(--radius-sm, 6px);
   cursor: pointer;
   color: var(--color-muted);
-  transition: all 150ms ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
   display: flex;
   flex-direction: column;
   align-items: center;

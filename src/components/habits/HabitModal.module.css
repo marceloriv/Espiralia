@@ -114,7 +114,9 @@
   color: var(--color-muted);
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .closeBtn:hover {
@@ -184,4 +186,10 @@
 
 .btnDanger {
   composes: btnPeligro from '../common/Dialogo.module.css';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modalWrap {
+    animation: none;
+  }
 }

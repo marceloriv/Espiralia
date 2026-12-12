@@ -12,7 +12,7 @@ export default {
     // Evita falsos positivos con `-webkit-line-clamp` + `-webkit-box-orient` y `-webkit-backdrop-filter` (Safari).
     'property-no-vendor-prefix': [
       true,
-      { ignoreProperties: ['line-clamp', 'box-orient', 'backdrop-filter'] },
+      { ignoreProperties: ['line-clamp', 'box-orient', 'backdrop-filter', '-webkit-backdrop-filter'] },
     ],
 
     // Convenciones previas del proyecto (CSS Modules en camelCase y formato CSS existente)
