@@ -10,6 +10,7 @@ import { Pliego } from './common/Pliego';
 import { Papel } from './common/Papel';
 import { VentanaCarga } from './common/VentanaCarga';
 import { downloadFile } from '../utils/downloadFile';
+import { useDialogFocus } from '../utils/useDialogFocus';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { Marca } from './common/Marca';
 import styles from './ProfileGateView.module.css';
@@ -85,6 +86,8 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
   }, [selectedProfileForPin, profiles, busy, pinInput, onSelectProfile]);
 
   useEscapeKey(() => setSelectedProfileForPin(null), !!selectedProfileForPin && !isCreating);
+  const createDialogRef = useDialogFocus(isCreating);
+  const pinDialogRef = useDialogFocus(!!selectedProfileForPin && !isCreating);
 
   // Un archivo por perfil, en el mismo formato que importa la bóveda del cuaderno (VaultModal).
   const handleExportBackups = async () => {
@@ -281,7 +284,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
       {/* Modal crear perfil */}
       {isCreating && (
         <div
-          className={styles.modalBackdrop}
+          ref={createDialogRef}  className={styles.modalBackdrop}
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-profile-title"
@@ -351,7 +354,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
       {/* Modal PIN */}
       {selectedProfileForPin && (
         <div
-          className={styles.modalBackdrop}
+          ref={pinDialogRef}  className={styles.modalBackdrop}
           role="dialog"
           aria-modal="true"
           aria-labelledby="verify-pin-title"

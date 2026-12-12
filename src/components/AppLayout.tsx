@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ThemeToggle } from './common/ThemeToggle';
 import { LayoutDashboard, Calendar, Compass, CheckSquare, Lock, LogOut, Plus, Settings, BookOpen, Folder, Shield, Search, Share2, MoreHorizontal } from 'lucide-react';
 import { useEscapeKey } from '../utils/useEscapeKey';
+import { useHoy } from '../utils/useHoy';
 import { sileo } from 'sileo';
 import type { Profile, ViewType } from '../types';
 import { isPinProtected } from '../services/pinHash';
@@ -62,7 +63,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   onProfileUpdated,
   children,
 }) => {
-  const [currentDate] = useState(() => layoutDateFormatter.format(new Date()));
+  const currentDate = layoutDateFormatter.format(useHoy());
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   useEscapeKey(() => setIsMoreOpen(false), isMoreOpen);
@@ -126,13 +127,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       createdAt: now,
       updatedAt: now,
     };
-    StorageService.saveNote(newNote);
+    if (StorageService.saveNote(newNote) === false) return false;
     refrescarContenido();
     try {
       sileo.success({ title: 'Nota creada', description: 'La nota se guardó correctamente.' });
     } catch {
       // Ignorar
     }
+    return true;
   };
 
   const skipToMain = (e: React.MouseEvent<HTMLAnchorElement>): void => {
@@ -326,7 +328,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         isOpen={isNewNoteOpen}
         onClose={() => setIsNewNoteOpen(false)}
         onSave={handleSaveNewNote}
-        folders={StorageService.getFolders(profile.id)}
+        folders={isNewNoteOpen ? StorageService.getFolders(profile.id) : []}
       />
 
       <VaultModal
@@ -335,6 +337,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         profile={profile}
         onProfileRestored={(restored) => {
           onProfileUpdated?.(restored);
+          refrescarContenido();
         }}
       />
 

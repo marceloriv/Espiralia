@@ -84,15 +84,21 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
   const todayStr = toLocalDateStr(hoy);
   const [energyLevel, setEnergyLevel] = useState(() => StorageService.getTodayMood(activeProfileId, todayStr) ?? '');
   const [disposition, setDisposition] = useState(() => StorageService.getTodayDisposition(activeProfileId, todayStr));
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setEnergyLevel(StorageService.getTodayMood(activeProfileId, todayStr) ?? '');
+    setDisposition(StorageService.getTodayDisposition(activeProfileId, todayStr));
+  }
 
   const handleSelectEnergy = (value: string) => {
+    if (StorageService.setTodayMood(activeProfileId, todayStr, value) === false) return;
     setEnergyLevel(value);
-    StorageService.setTodayMood(activeProfileId, todayStr, value);
   };
 
   const handleSelectDisposition = (value: Disposition) => {
+    if (StorageService.setTodayDisposition(activeProfileId, todayStr, value) === false) return;
     setDisposition(value);
-    StorageService.setTodayDisposition(activeProfileId, todayStr, value);
   };
 
   const reload = () => setEvents(StorageService.getEvents(activeProfileId));
@@ -115,7 +121,12 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
   const selectDay = (date: string, patch: Partial<EventFormState> = {}) => {
     setSelectedDate(date);
     setGotoValue(date);
-    setForm(f => (f.editingId ? f : { ...f, date, ...patch }));
+    setForm(f => {
+      if (!f.editingId) return { ...f, date, ...patch };
+      if (!f.soloDia) return f;
+      const serie = events.find(e => e.id === f.editingId);
+      return { ...f, soloDia: serie && occursOn(serie, date) ? date : undefined };
+    });
   };
 
   const handleDateClick = (info: DateClickInfo) => {
@@ -442,7 +453,11 @@ const AgendaBoard: React.FC<AgendaViewProps> = ({ profileId }) => {
             update={update}
             onSubmit={handleSubmit}
             onCancel={() => resetForm(selectedDate)}
-            selectedDate={selectedDate}
+            selectedDate={
+              !form.editingId || events.some(e => e.id === form.editingId && occursOn(e, selectedDate))
+                ? selectedDate
+                : undefined
+            }
           />
 
           {/* 3.4 Tracker de Energía y Ánimo (Energy & Mood Rhythm Tracker) */}

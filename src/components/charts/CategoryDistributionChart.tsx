@@ -6,13 +6,13 @@ import { pie, polar, radialArc } from '@tanstack/charts/polar';
 import type { PieDatum } from '@tanstack/charts/polar';
 import { tooltip } from '@tanstack/charts/tooltip';
 import { BarChart3 } from 'lucide-react';
-import type { TodoItem, PlannerBlock } from '../../types';
-import { StorageService } from '../../services/storage';
+import type { TodoItem, PlannerBlock, Area } from '../../types';
 import styles from './CategoryDistributionChart.module.css';
 
 interface CategoryDistributionChartProps {
   todos: TodoItem[];
   planner: PlannerBlock[];
+  areas: Area[];
 }
 
 interface CategoryRow {
@@ -37,16 +37,16 @@ const share = new Intl.NumberFormat('es-CL', { style: 'percent', maximumFraction
 export const CategoryDistributionChart: React.FC<CategoryDistributionChartProps> = ({
   todos,
   planner,
+  areas,
 }) => {
   const totalActivities = todos.length + planner.length;
 
   const rows = React.useMemo<CategoryRow[]>(() => {
     const counts: Record<string, number> = {};
+    const areaNames = new Map(areas.map(a => [a.id, a.name]));
     todos.forEach(t => {
       let cat = t.category?.trim();
-      if (!cat && t.areaId && t.profileId) {
-        cat = StorageService.getAreas(t.profileId).find(a => a.id === t.areaId)?.name;
-      }
+      if (!cat && t.areaId) cat = areaNames.get(t.areaId);
       const name = cat || 'General';
       counts[name] = (counts[name] ?? 0) + 1;
     });
@@ -55,7 +55,7 @@ export const CategoryDistributionChart: React.FC<CategoryDistributionChartProps>
     return Object.entries(counts)
       .sort(([, a], [, b]) => b - a)
       .map(([category, count], i) => ({ category, count, color: PALETTE[i % PALETTE.length] }));
-  }, [todos, planner]);
+  }, [todos, planner, areas]);
 
   const chart = React.useMemo(() => {
     if (rows.length === 0) return null;
