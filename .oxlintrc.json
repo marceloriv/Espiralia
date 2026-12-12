@@ -1,6 +1,12 @@
 {
-  "plugins": ["react"],
+  "plugins": ["react", "typescript", "jsx-a11y", "vitest"],
   "categories": {
     "correctness": "error"
-  }
+  },
+  "rules": {
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/valid-expect": "off",
+    "jsx-a11y/prefer-tag-over-role": "off"
+  },
+  "ignorePatterns": ["dist", "coverage", ".agents"]
 }
