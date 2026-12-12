@@ -620,3 +620,11 @@
   border-top: 1px dashed rgba(212, 198, 178, 0.8);
   padding-top: 0.625rem;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .priorityItem,
+  .priorityCheckbox,
+  .moodBtn {
+    transition: none;
+  }
+}

@@ -2804,3 +2804,20 @@
     background-image: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .quickBtn,
+  .moonVector,
+  .energyBtn,
+  .habitPillChecked,
+  .habitPillEmpty,
+  .addHabitBtn,
+  .changeFocusBtn,
+  .focusModalItem,
+  .routineSlotPending,
+  .areaFolderCard,
+  .progressBarFill,
+  .notesCardBtn {
+    transition: none;
+  }
+}

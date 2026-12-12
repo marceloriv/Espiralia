@@ -652,3 +652,13 @@
     animation: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .priorityPill {
+    transition: none;
+  }
+
+  .gridArea {
+    scroll-behavior: auto;
+  }
+}

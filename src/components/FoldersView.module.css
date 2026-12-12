@@ -1307,3 +1307,22 @@
 .storageWidget {
   background-image: var(--superficie-turquesa);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .btnAdd,
+  .btnSecondary,
+  .flatFolderTab,
+  .flatBackFlap,
+  .flatSheets,
+  .flatFrontFlap,
+  .btnSubAction,
+  .miniFolderCard,
+  .stickyNote,
+  .storageProgressFill,
+  .pillBtn,
+  .bookmarkCardWrapper,
+  .iconBtn,
+  .emptyTableBtn {
+    transition: none;
+  }
+}

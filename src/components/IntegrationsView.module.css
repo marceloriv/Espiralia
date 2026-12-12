@@ -711,3 +711,12 @@
   background-image: var(--superficie-turquesa);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sovereigntyPostit,
+  .btnPrimary,
+  .btnSecondaryAction,
+  .btnFullWidth,
+  .btnDownloadFullVault {
+    transition: none;
+  }
+}

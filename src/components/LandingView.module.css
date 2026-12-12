@@ -668,3 +668,12 @@
     animation: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .logoMonogram,
+  .loginBtn,
+  .primaryCtaBtn,
+  .heroSecondaryLink {
+    transition: none;
+  }
+}

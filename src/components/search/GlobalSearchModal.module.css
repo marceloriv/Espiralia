@@ -289,3 +289,10 @@
     animation: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .clearButton,
+  .resultItem {
+    transition: none;
+  }
+}

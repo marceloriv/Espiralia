@@ -612,3 +612,10 @@
   font-weight: 500;
   cursor: pointer;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .profileItem,
+  .btnPrimary {
+    transition: none;
+  }
+}

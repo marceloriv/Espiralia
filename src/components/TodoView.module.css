@@ -1535,3 +1535,22 @@
 .miniRemindersCard {
   background-image: var(--superficie-salvia);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .pinnedPostIt,
+  .folderTab,
+  .btnAddAreaTab,
+  .filterBtn,
+  .inputTask,
+  .btnAdd,
+  .priorityItem,
+  .roundCheckbox,
+  .todoItem,
+  .customCheckbox,
+  .statusPill,
+  .btnDelete,
+  .energyBtn,
+  .colorCircle {
+    transition: none;
+  }
+}

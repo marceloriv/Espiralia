@@ -1104,3 +1104,20 @@
 .emptyState {
   background-image: var(--superficie-ambar);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .binderSpineBtn,
+  .flatFolderTab,
+  .btnAddNoteHeader,
+  .pliegoTitleInput,
+  .pliegoContentTextarea,
+  .stickyPostItCard,
+  .scaleBtn,
+  .btnEditPliego,
+  .btnSavePliego,
+  .tabBtn,
+  .card,
+  .iconBtn {
+    transition: none;
+  }
+}

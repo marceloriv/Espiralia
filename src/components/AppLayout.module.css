@@ -727,3 +727,14 @@
     padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .skipLink,
+  .quickActionButton,
+  .settingsButton,
+  .vaultButton,
+  .searchTrigger,
+  .newNoteButton {
+    transition: none;
+  }
+}

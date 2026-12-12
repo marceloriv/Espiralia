@@ -397,3 +397,10 @@
   border-color: rgba(230, 223, 216, 0.6);
   color: #ffffff;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryCtaBtn,
+  .secondaryOutlineBtn {
+    transition: none;
+  }
+}

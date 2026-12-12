@@ -331,3 +331,9 @@
   border-radius: var(--radius-md);
   border: 1px dashed var(--color-hairline);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .quickAddEventBtn {
+    transition: none;
+  }
+}

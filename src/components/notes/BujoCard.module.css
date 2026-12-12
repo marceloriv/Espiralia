@@ -218,3 +218,11 @@
   color: var(--color-text-primary);
   background-color: var(--color-surface-soft);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .ribbon,
+  .iconBtn {
+    transition: none;
+  }
+}

@@ -175,3 +175,9 @@
 .btnSave {
   composes: btnPrimario from '../common/Dialogo.module.css';
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ribbon {
+    transition: none;
+  }
+}

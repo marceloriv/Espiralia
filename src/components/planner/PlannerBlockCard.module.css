@@ -138,3 +138,9 @@
 .deleteBtn:hover {
   color: var(--color-text-error);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .blockCard {
+    transition: none;
+  }
+}

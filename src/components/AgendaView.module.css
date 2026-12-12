@@ -773,3 +773,15 @@
   --fc-forma-background: color-mix(in srgb, var(--papel-pizarra) 35%, var(--bg-card));
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .filterBtn,
+  .btnExportIcs,
+  .motivationalPostIt,
+  .eventItem,
+  .iconBtn,
+  .btnPrimary,
+  .energyLevelBtn,
+  .moodBtn {
+    transition: none;
+  }
+}
