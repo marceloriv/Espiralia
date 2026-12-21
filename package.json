@@ -23,7 +23,7 @@
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "sileo": "^0.1.6",
     "temporal-polyfill": "1.0.9"
   },
