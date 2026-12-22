@@ -373,5 +373,27 @@ describe('AppLayout', () => {
 
     expect(screen.getByTestId('captured-notes')).toHaveTextContent('Nota Restaurada');
   });
+
+  it('lee las carpetas solo al abrir Nueva Nota, no en cada re-render', async () => {
+    const user = userEvent.setup();
+    const getFoldersSpy = vi.spyOn(StorageService, 'getFolders').mockReturnValue([]);
+    const { rerender } = render(
+      <AppLayout profile={freeProfile} currentView="dashboard" onViewChange={vi.fn()} onLockProfile={vi.fn()}>
+        <div>Contenido</div>
+      </AppLayout>,
+    );
+    expect(getFoldersSpy).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /\+ nueva nota/i }));
+    expect(getFoldersSpy).toHaveBeenCalledTimes(1);
+
+    await user.type(screen.getByLabelText(/^título$/i), 'Borrador');
+    rerender(
+      <AppLayout profile={freeProfile} currentView="agenda" onViewChange={vi.fn()} onLockProfile={vi.fn()}>
+        <div>Contenido</div>
+      </AppLayout>,
+    );
+    expect(getFoldersSpy).toHaveBeenCalledTimes(1);
+  });
 });
 
