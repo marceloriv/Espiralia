@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { TodoView } from '../components/TodoView';
@@ -13,6 +13,11 @@ describe('TodoView', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
   });
 
   it('renderiza la cabecera to-do, solapas manila con marcas de agua numericas, entrada rapida y agenda asociada', () => {
@@ -497,6 +502,25 @@ describe('TodoView', () => {
       } finally {
         setItemSpy.mockRestore();
       }
+    });
+
+    it('sincroniza el nivel de energía al cambiar de día tras medianoche', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 9, 26, 23, 55));
+      StorageService.setTodayMood(profileId, '2026-10-26', '☀️');
+      StorageService.setTodayMood(profileId, '2026-10-27', '☁️');
+
+      render(<TodoView profileId={profileId} />);
+      expect(screen.getByRole('button', { name: 'Nivel Plena' })).toHaveAttribute('aria-pressed', 'true');
+
+      vi.setSystemTime(new Date(2026, 9, 27, 8, 0));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+      expect(screen.getByRole('button', { name: 'Nivel Plena' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button', { name: 'Nivel Baja' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
 });
