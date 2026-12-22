@@ -61,6 +61,11 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   // Nivel de energía en tarjeta mini reminders
   // Sin registro del día no hay nivel elegido: se muestra "Sin registrar".
   const [energyLevel, setEnergyLevel] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setEnergyLevel(StorageService.getTodayMood(profileId, todayStr) ?? '');
+  }
   const [events, setEvents] = useState<AgendaEvent[]>(() => StorageService.getEvents(profileId));
 
   const isFirstMountRef = useRef(true);

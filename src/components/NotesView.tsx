@@ -90,6 +90,11 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const todayStr = toLocalDateStr(hoy);
   const [basalEnergy, setBasalEnergy] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setBasalEnergy(StorageService.getTodayMood(profileId, todayStr) ?? '');
+  }
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [isEditingPliego, setIsEditingPliego] = useState(false);
   const [pliegoDraftTitle, setPliegoDraftTitle] = useState('');

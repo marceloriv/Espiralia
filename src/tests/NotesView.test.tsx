@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NotesView } from '../components/NotesView';
 import { StorageService } from '../services/storage';
@@ -9,6 +9,11 @@ describe('NotesView', () => {
 
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
   });
 
   it('renderiza el diario de autoobservacion con pliego verjurado y energia basal', () => {
@@ -180,5 +185,22 @@ describe('NotesView', () => {
 
     render(<NotesView profileId={profileId} />);
     expect(screen.getByRole('button', { name: /^baja$/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('sincroniza la energía basal al cambiar de día tras medianoche', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 9, 26, 23, 55));
+    StorageService.setTodayMood(profileId, '2026-10-26', '☀️');
+
+    render(<NotesView profileId={profileId} />);
+    expect(screen.getByRole('button', { name: /^plena$/i })).toHaveAttribute('aria-pressed', 'true');
+
+    vi.setSystemTime(new Date(2026, 9, 27, 8, 0));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(screen.getByRole('button', { name: /^plena$/i })).toHaveAttribute('aria-pressed', 'false');
   });
 });
