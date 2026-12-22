@@ -4,7 +4,7 @@ import { LayoutDashboard, Calendar, Compass, CheckSquare, Lock, LogOut, Plus, Se
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { useHoy } from '../utils/useHoy';
 import { sileo } from 'sileo';
-import type { Profile, ViewType } from '../types';
+import type { Folder as FolderModel, Profile, ViewType } from '../types';
 import { isPinProtected } from '../services/pinHash';
 import { StorageService } from '../services/storage';
 import { QuickActionModal } from './quickAction/QuickActionModal';
@@ -31,6 +31,8 @@ const layoutDateFormatter = new Intl.DateTimeFormat('es-CL', {
   month: 'long',
   day: 'numeric',
 });
+
+const EMPTY_FOLDERS: FolderModel[] = [];
 
 const VIEW_TITLES: Record<ViewType, string> = {
   dashboard: 'Dashboard',
@@ -68,7 +70,13 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   useEscapeKey(() => setIsMoreOpen(false), isMoreOpen);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isNewNoteOpen, setIsNewNoteOpen] = useState(false);
+  const [newNoteFolders, setNewNoteFolders] = useState<FolderModel[] | null>(null);
+  const [foldersProfileId, setFoldersProfileId] = useState(profile.id);
+  if (foldersProfileId !== profile.id) {
+    setFoldersProfileId(profile.id);
+    if (newNoteFolders !== null) setNewNoteFolders(null);
+  }
+  const isNewNoteOpen = newNoteFolders !== null;
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
@@ -280,7 +288,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             <button
               type="button"
               className={styles.newNoteButton}
-              onClick={() => setIsNewNoteOpen(true)}
+              onClick={() => setNewNoteFolders(StorageService.getFolders(profile.id))}
               aria-label="+ Nueva Nota"
             >
               <Plus size={16} aria-hidden="true" />
@@ -326,9 +334,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
       <NoteModal
         isOpen={isNewNoteOpen}
-        onClose={() => setIsNewNoteOpen(false)}
+        onClose={() => setNewNoteFolders(null)}
         onSave={handleSaveNewNote}
-        folders={isNewNoteOpen ? StorageService.getFolders(profile.id) : []}
+        folders={newNoteFolders ?? EMPTY_FOLDERS}
       />
 
       <VaultModal
