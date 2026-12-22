@@ -33,7 +33,9 @@ describe('hashPin', () => {
     const { pinHash, pinSalt } = await hashPin('2468');
     expect(pinHash).toMatch(/^[0-9a-f]{64}$/);
     expect(pinSalt).toMatch(/^[0-9a-f]{32}$/);
-    expect(pinHash).not.toContain('2468');
+    // Con sal aleatoria un SHA-256 de 64 hex puede incluir '2468' por azar (~0.09%); se valida con sal fija determinista.
+    const determinista = await hashPin('2468', '00112233445566778899aabbccddeeff');
+    expect(determinista.pinHash).not.toContain('2468');
   });
 
   it('es determinista con la misma sal', async () => {
