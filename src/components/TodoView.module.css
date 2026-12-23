@@ -1340,11 +1340,12 @@
 .modalCard {
   width: 100%;
   max-width: 440px;
+  max-height: 90dvh;
+  overflow-y: auto;
   background-color: var(--color-background);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
-  overflow: hidden;
 }
 
 .modalHeader {
@@ -1461,6 +1462,7 @@
 }
 
 .btnSecondary {
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-border-control);
@@ -1472,6 +1474,7 @@
 }
 
 .btnPrimary {
+  min-height: 44px;
   padding: 8px 18px;
   border-radius: var(--radius-pill);
   border: none;
@@ -1481,6 +1484,88 @@
   font-weight: 600;
   color: var(--color-on-primary);
   cursor: pointer;
+}
+
+.promotionSection {
+  padding: 0 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.promotionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.promotionTriggerBtn {
+  min-height: 44px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-control);
+  background-color: var(--color-surface-soft);
+  font-family: var(--font-family-2);
+  font-size: var(--text-body-sm);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.promotionTriggerBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.promotionPanel {
+  padding: 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.promotionField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.promotionTimeRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.promotionNotice {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--color-muted);
+}
+
+.promotionError {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--color-text-error);
+}
+
+.promotionPanelActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.promotionTriggerBtn:focus-visible,
+.btnSecondary:focus-visible,
+.btnPrimary:focus-visible,
+.modalCloseBtn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 @media (max-width: 640px) {

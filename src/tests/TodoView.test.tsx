@@ -582,5 +582,92 @@ describe('TodoView', () => {
         expect(document.activeElement).toBe(nodes[0]);
       });
     });
+
+    it('promueve tarea desde TodoEditModal a Planner y Agenda con Escape jerárquico y navegación directa', async () => {
+      const user = userEvent.setup();
+      const areas = StorageService.getAreas(profileId);
+      const longTitle = `${'A'.repeat(125)} tarea larga`;
+      StorageService.saveTodo({
+        id: 't-promo-1',
+        profileId,
+        title: longTitle,
+        areaId: areas[0].id,
+        priority: 'alta',
+        status: 'pendiente',
+        createdAt: '2026-10-15',
+      });
+
+      const onNavigate = vi.fn();
+      const JumpProbe: React.FC = () => {
+        const nav = useSessionNavigation();
+        return <span data-testid="promo-jump">{nav?.pendingJump ? `${nav.pendingJump.targetView}:${nav.pendingJump.entityId}` : 'none'}</span>;
+      };
+
+      render(
+        <SessionNavProvider key={profileId}>
+          <JumpProbe />
+          <TodoView profileId={profileId} onNavigate={onNavigate} />
+        </SessionNavProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: new RegExp(`editar ${longTitle}`, 'i') }));
+      const dialog = screen.getByRole('dialog', { name: /editar tarea/i });
+
+      // Escape jerárquico: abre tira de Planner, primer Escape repliega devolviendo foco al botón
+      const plannerTrigger = within(dialog).getByRole('button', { name: /llevar a planner/i });
+      expect(plannerTrigger).toHaveAttribute('aria-expanded', 'false');
+      await user.click(plannerTrigger);
+      expect(plannerTrigger).toHaveAttribute('aria-expanded', 'true');
+      await user.keyboard('{Escape}');
+      expect(plannerTrigger).toHaveAttribute('aria-expanded', 'false');
+      expect(document.activeElement).toBe(plannerTrigger);
+      expect(screen.getByRole('dialog', { name: /editar tarea/i })).toBeInTheDocument();
+
+      // Confirmar Planner con éxito
+      await user.click(plannerTrigger);
+      await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+      expect(StorageService.getPlanner(profileId)).toHaveLength(1);
+      const viewPlannerBtn = within(dialog).getByRole('button', { name: /ver en planner/i });
+      expect(viewPlannerBtn).not.toHaveAttribute('aria-expanded');
+
+      // Abrir Agenda: muestra aviso de 120 chars, permite editar y confirmar
+      const agendaTrigger = within(dialog).getByRole('button', { name: /agendar en agenda/i });
+      await user.click(agendaTrigger);
+      expect(within(dialog).getByText(/se ajustó a 120 caracteres/i)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+      expect(StorageService.getEvents(profileId)).toHaveLength(1);
+
+      await user.click(within(dialog).getByRole('button', { name: /ver en agenda/i }));
+      expect(onNavigate).toHaveBeenCalledWith('agenda');
+      expect(screen.getByTestId('promo-jump')).toHaveTextContent(/^agenda:/);
+    });
+
+    it('mantiene tira abierta con alerta si localStorage falla por cuota al promover a Planner', async () => {
+      const user = userEvent.setup();
+      const areas = StorageService.getAreas(profileId);
+      StorageService.saveTodo({
+        id: 't-quota',
+        profileId,
+        title: 'Tarea con cuota',
+        areaId: areas[0].id,
+        priority: 'media',
+        status: 'pendiente',
+        createdAt: '2026-10-15',
+      });
+
+      render(<TodoView profileId={profileId} />);
+      await user.click(screen.getByRole('button', { name: /editar tarea con cuota/i }));
+      const dialog = screen.getByRole('dialog', { name: /editar tarea/i });
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+
+      const savePlannerSpy = vi.spyOn(StorageService, 'savePlanner').mockReturnValue(false);
+      try {
+        await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(/no se pudo guardar el bloque/i);
+        expect(within(dialog).getByRole('button', { name: /confirmar planner/i })).toBeInTheDocument();
+      } finally {
+        savePlannerSpy.mockRestore();
+      }
+    });
   });
 });

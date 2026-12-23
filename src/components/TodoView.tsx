@@ -4,7 +4,7 @@ import { Plus, Flag, ShieldCheck } from 'lucide-react';
 import { sileo } from 'sileo';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { confirmar } from '../utils/confirmar';
-import { useSessionFilter } from '../utils/sessionNavigation';
+import { useSessionFilter, useSessionNavigation } from '../utils/sessionNavigation';
 import { useTargetLanding } from '../utils/useTargetLanding';
 import type { TodoItem, Priority, Area, TaskStatus, Profile, ViewType, AgendaEvent, FilterStatus } from '../types';
 import { StorageService } from '../services/storage';
@@ -54,6 +54,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     [setSessionFilters],
   );
   const containerRef = useRef<HTMLDivElement>(null);
+  const sessionNav = useSessionNavigation();
 
   // Formulario de nueva tarea
   const [inputTitle, setInputTitle] = useState('');
@@ -498,7 +499,23 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       </footer>
 
       {editingTodo && (
-        <TodoEditModal todo={editingTodo} areas={areas} onClose={() => setEditingTodo(null)} onSave={handleSaveTodoEdit} />
+        <TodoEditModal
+          todo={editingTodo}
+          areas={areas}
+          profileId={profileId}
+          hoy={hoy}
+          onClose={() => setEditingTodo(null)}
+          onSave={handleSaveTodoEdit}
+          onPromoted={loadData}
+          onNavigateToTarget={
+            onNavigate && sessionNav
+              ? (view, entityType, entityId) => {
+                  sessionNav.setPendingJump({ targetView: view, entityType, entityId });
+                  onNavigate(view);
+                }
+              : undefined
+          }
+        />
       )}
 
       {isAreaModalOpen && (

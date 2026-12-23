@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -27,10 +27,19 @@ export const focusOnMount = (node: HTMLElement | null) => node?.focus();
  */
 export const useDialogFocus = (active = true) => {
   const ref = useRef<HTMLDivElement>(null);
+  const shouldSuppressRef = useRef(false);
   // Lectura en el primer render, antes de que `autoFocus` o un efecto muevan el foco dentro del diálogo.
   const [opener] = useState(() => document.activeElement);
 
   useLayoutEffect(() => {
+    if (!active) return;
+    shouldSuppressRef.current = false;
+    return () => {
+      shouldSuppressRef.current = suppressFocusRestore;
+    };
+  }, [active]);
+
+  useEffect(() => {
     if (!active) return;
     const node = ref.current;
     const focusedInside = !!node?.contains(document.activeElement);
@@ -54,7 +63,7 @@ export const useDialogFocus = (active = true) => {
     window.addEventListener('keydown', trapTab);
     return () => {
       window.removeEventListener('keydown', trapTab);
-      if (!suppressFocusRestore && previous?.isConnected) previous.focus();
+      if (!shouldSuppressRef.current && previous?.isConnected) previous.focus();
     };
   }, [active, opener]);
 
