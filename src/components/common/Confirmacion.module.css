@@ -1,0 +1,44 @@
+/* Confirmación de borrado (src/utils/confirmar.ts). Los primitivos salen de Dialogo.module.css. */
+
+.dialogo {
+  composes: caja from './Dialogo.module.css';
+}
+
+/* Con el elemento en el selector: gana a .caja sin depender del orden en que se emitan las dos hojas. */
+dialog.dialogo {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2 * var(--spacing-md)));
+  /* El reset global quita el margen automático que centra un diálogo modal. */
+  margin: auto;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.dialogo::backdrop {
+  background: var(--color-scrim);
+}
+
+.titulo {
+  composes: titulo from './Dialogo.module.css';
+  margin: 0 0 var(--spacing-xs);
+}
+
+.mensaje {
+  margin: 0 0 var(--spacing-lg);
+  font-size: var(--text-body-md);
+}
+
+.acciones {
+  composes: acciones from './Dialogo.module.css';
+  flex-wrap: wrap;
+}
+
+.cancelar {
+  composes: btnSecundario from './Dialogo.module.css';
+  min-width: var(--tap-min);
+}
+
+.accion {
+  composes: btnPeligro from './Dialogo.module.css';
+  min-width: var(--tap-min);
+}

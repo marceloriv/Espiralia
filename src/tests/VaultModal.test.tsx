@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { VaultModal } from '../components/vault/VaultModal';
@@ -267,20 +267,21 @@ describe('VaultModal: restauración segura', () => {
     await user.click(restaurar());
 
     expect(confirmacion).toHaveBeenCalledWith(conMensaje('"Francisca"'));
-    expect(confirmacion.mock.calls[0][0].button?.title).toBe('Sobrescribir');
+    expect(confirmacion).toHaveBeenCalledWith(expect.objectContaining({ boton: 'Sobrescribir' }));
     expect(StorageService.getProfiles()[0].name).toBe(acepta ? 'Del respaldo' : 'Francisca');
     expect(onProfileRestored).toHaveBeenCalledTimes(acepta ? 1 : 0);
   });
 
-  it('ignora una confirmación pendiente si el modal ya se cerró', async () => {
-    const confirmacion = simularConfirmacion(false);
-    const { user, restaurar, sobrescribir } = await cargar(profile, { profile: { ...profile, name: 'Del respaldo' } });
+  it('al cambiar de ruta descarta la pregunta sin sobrescribir ni cerrar el modal', async () => {
+    const { user, onClose, restaurar, sobrescribir } = await cargar(profile, { profile: { ...profile, name: 'Del respaldo' } });
     await user.click(sobrescribir());
     await user.click(restaurar());
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
 
-    cleanup();
-    confirmacion.mock.calls[0][0].button?.onClick();
+    window.dispatchEvent(new PopStateEvent('popstate'));
 
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
     expect(StorageService.getProfiles()[0].name).toBe('Francisca');
   });
 

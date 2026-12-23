@@ -1,12 +1,22 @@
 import { expect, vi } from 'vitest';
-import { sileo } from 'sileo';
 
-/** Reemplaza el aviso de confirmación de sileo: con `acepta` pulsa su botón al instante, sin él lo deja pasar. */
-export const simularConfirmacion = (acepta: boolean) =>
-  vi.spyOn(sileo, 'action').mockImplementation(opciones => {
-    if (acepta) opciones.button?.onClick();
-    return 'confirmacion';
+const abrir = HTMLDialogElement.prototype.showModal;
+
+/**
+ * Responde la confirmación de borrado (src/utils/confirmar.ts) apenas se abre: pulsa el botón real de la
+ * acción o el de Cancelar. El espía devuelto recibe el mensaje y el texto del botón de cada pregunta.
+ */
+export const simularConfirmacion = (acepta: boolean) => {
+  const pregunta = vi.fn<(datos: { mensaje: string; boton: string }) => void>();
+  vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function responder(this: HTMLDialogElement) {
+    abrir.call(this);
+    const [cancelar, accion] = this.querySelectorAll('button');
+    const mensaje = this.querySelector(`#${this.getAttribute('aria-describedby')}`)?.textContent ?? '';
+    pregunta({ mensaje, boton: accion.textContent });
+    (acepta ? accion : cancelar).click();
   });
+  return pregunta;
+};
 
-/** El aviso de confirmación lleva el mensaje en `description`. */
-export const conMensaje = (texto: string) => expect.objectContaining({ description: expect.stringContaining(texto) });
+/** Para comprobar el texto de la confirmación sin depender del resto del diálogo. */
+export const conMensaje = (texto: string) => expect.objectContaining({ mensaje: expect.stringContaining(texto) });

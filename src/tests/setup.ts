@@ -74,3 +74,19 @@ HTMLCanvasElement.prototype.getContext = vi.fn().mockImplementation(function (th
   }
   return null;
 });
+
+// jsdom no implementa showModal/close. El doble respeta `open`, el evento `close` y la devolución del foco.
+if (!HTMLDialogElement.prototype.showModal) {
+  const anteriores = new WeakMap<HTMLDialogElement, Element | null>();
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    anteriores.set(this, document.activeElement);
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.open = false;
+    const anterior = anteriores.get(this);
+    if (anterior instanceof HTMLElement && anterior.isConnected) anterior.focus();
+    queueMicrotask(() => this.dispatchEvent(new Event('close')));
+  };
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Download, Upload, X, Lock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Profile } from '../../types';
@@ -45,11 +45,6 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
   const [decryptPassphrase, setDecryptPassphrase] = useState('');
   const [restoreMode, setRestoreMode] = useState<'overwrite' | 'new_profile'>('new_profile');
   const [isRestoring, setIsRestoring] = useState(false);
-  // Respaldo por el que se está preguntando: el aviso sigue visible si se cierra el modal o se cambia la elección.
-  const awaitingRef = useRef<ProfileBackup | null>(null);
-  useEffect(() => () => {
-    awaitingRef.current = null;
-  }, []);
   const [importError, setImportError] = useState<string | null>(null);
 
   const dialogRef = useDialogFocus();
@@ -105,7 +100,6 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
     setImportError(null);
     setLoadedBackup(null);
     setPendingEnvelope(null);
-    awaitingRef.current = null;
 
     const file = e.target.files?.[0];
     if (!file) return;
@@ -173,11 +167,10 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
       void runRestore(backup, 'new_profile');
       return;
     }
-    awaitingRef.current = backup;
     confirmar(
       `¿Sobrescribir el perfil "${profile.name}" con el respaldo? Se reemplazan su nombre, avatar, PIN, datos y PDF.`,
       () => {
-        if (awaitingRef.current === backup) void runRestore(backup, 'overwrite');
+        void runRestore(backup, 'overwrite');
       },
       'Sobrescribir',
     );
@@ -411,10 +404,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                       name="restore-mode"
                       value="new_profile"
                       checked={restoreMode === 'new_profile'}
-                      onChange={() => {
-                        awaitingRef.current = null;
-                        setRestoreMode('new_profile');
-                      }}
+                      onChange={() => setRestoreMode('new_profile')}
                     />
                     <span className={styles.radioOptionTitle}>
                       Importar como nuevo perfil independiente
