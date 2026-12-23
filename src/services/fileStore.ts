@@ -52,7 +52,15 @@ const run = async <T>(mode: IDBTransactionMode, op: (store: IDBObjectStore) => I
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, mode);
-    const request = op(tx.objectStore(STORE));
+    let request: IDBRequest<T> | void;
+    try {
+      request = op(tx.objectStore(STORE));
+    } catch (err) {
+      // Sin abortar, lo ya pedido en esta transacción se confirmaría a medias.
+      tx.abort();
+      reject(err);
+      return;
+    }
     tx.oncomplete = () => resolve(request ? request.result : (undefined as T));
     // Sin espacio, el navegador aborta la transacción con QuotaExceededError.
     const fail = () => {
@@ -151,10 +159,8 @@ export const exportFiles = async (profileId: string): Promise<FileBackup[]> => {
  * igual que una subida y los inválidos se omiten. Los ids se regeneran para no pisar archivos de otro perfil.
  */
 export const importFiles = async (profileId: string, items: unknown, replaceExisting: boolean): Promise<number> => {
-  if (replaceExisting) await deleteProfileFiles(profileId);
-  if (!Array.isArray(items)) return 0;
   const records: FileRecord[] = [];
-  for (const item of items as Partial<FileBackup>[]) {
+  for (const item of (Array.isArray(items) ? items : []) as Partial<FileBackup>[]) {
     if (!item || typeof item.name !== 'string' || typeof item.data !== 'string') continue;
     let blob: Blob;
     try {
@@ -173,6 +179,13 @@ export const importFiles = async (profileId: string, items: unknown, replaceExis
       blob,
     });
   }
-  if (records.length > 0) await run('readwrite', store => { records.forEach(r => store.put(r)); });
+  // Borrar y guardar van en una sola transacción: si aborta (sin espacio, por ejemplo), los PDF actuales siguen.
+  const replaced = replaceExisting ? (await listFiles(profileId)).map(f => f.id) : [];
+  if (records.length > 0 || replaced.length > 0) {
+    await run('readwrite', store => {
+      replaced.forEach(id => store.delete(id));
+      records.forEach(r => store.put(r));
+    });
+  }
   return records.length;
 };

@@ -10,6 +10,7 @@ import {
   exportFiles,
   importFiles,
 } from '../services/fileStore';
+import { createMemoryIndexedDB, type MemoryIdbFaults } from './memoryIndexedDB';
 
 const pdf = (bytes: number) => new Blob(['%PDF-1.7\n', new Uint8Array(Math.max(0, bytes - 9))], { type: 'application/pdf' });
 
@@ -32,102 +33,6 @@ describe('fileStore sin IndexedDB', () => {
     await expect(listFiles('p-sin-idb')).rejects.toThrow('Este navegador no permite guardar archivos.');
   });
 });
-
-function createMemoryIndexedDB(): IDBFactory {
-  type RecordVal = Record<string, unknown>;
-  const dbs = new Map<string, Map<string, Map<string, RecordVal>>>();
-
-  const makeReq = <T>(compute: () => T, onDone?: () => void) => {
-    const req: { result?: T; error: DOMException | null; onsuccess: null | (() => void); onerror: null | (() => void); onupgradeneeded?: null | (() => void) } = {
-      result: undefined,
-      error: null,
-      onsuccess: null,
-      onerror: null,
-    };
-    queueMicrotask(() => {
-      req.result = compute();
-      req.onsuccess?.();
-      onDone?.();
-    });
-    return req as unknown as IDBRequest<T>;
-  };
-
-  return {
-    open(name: string) {
-      const isNew = !dbs.has(name);
-      if (isNew) dbs.set(name, new Map());
-      const stores = dbs.get(name)!;
-
-      const db = {
-        createObjectStore(storeName: string) {
-          if (!stores.has(storeName)) stores.set(storeName, new Map());
-          return { createIndex: () => ({}) };
-        },
-        transaction(storeName: string) {
-          const map = stores.get(storeName)!;
-          let pending = 0;
-          const tx = {
-            error: null,
-            oncomplete: null as null | (() => void),
-            onerror: null as null | (() => void),
-            onabort: null as null | (() => void),
-            objectStore() {
-              const finish = () => {
-                pending--;
-                if (pending === 0) queueMicrotask(() => tx.oncomplete?.());
-              };
-              queueMicrotask(() => {
-                if (pending === 0) tx.oncomplete?.();
-              });
-              return {
-                put(val: RecordVal) {
-                  pending++;
-                  return makeReq(() => {
-                    map.set(String(val.id), val);
-                    return val.id;
-                  }, finish);
-                },
-                get(id: string) {
-                  pending++;
-                  return makeReq(() => map.get(id), finish);
-                },
-                delete(id: string) {
-                  pending++;
-                  return makeReq(() => {
-                    map.delete(id);
-                    return undefined;
-                  }, finish);
-                },
-                index(field: string) {
-                  return {
-                    getAll(val: string) {
-                      pending++;
-                      return makeReq(() => Array.from(map.values()).filter((r) => r[field] === val), finish);
-                    },
-                  };
-                },
-              };
-            },
-          };
-          return tx;
-        },
-      };
-
-      const openReq = {
-        result: db,
-        error: null,
-        onupgradeneeded: null as null | (() => void),
-        onsuccess: null as null | (() => void),
-        onerror: null as null | (() => void),
-      };
-      queueMicrotask(() => {
-        if (isNew) openReq.onupgradeneeded?.();
-        openReq.onsuccess?.();
-      });
-      return openReq as unknown as IDBOpenDBRequest;
-    },
-  } as unknown as IDBFactory;
-}
 
 describe('fileStore con transacciones IndexedDB y aislamiento por perfil', () => {
   afterEach(() => {
@@ -185,5 +90,27 @@ describe('fileStore con transacciones IndexedDB y aislamiento por perfil', () =>
     // Overwrite con 0 PDFs limpia los PDFs existentes
     expect(await importFiles('p-dest', [], true)).toBe(0);
     expect(await listFiles('p-dest')).toEqual([]);
+  });
+});
+
+describe('fileStore.importFiles en sobrescritura: todo o nada', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Técnica: partición por forma de fallar la escritura (la transacción aborta / la petición lanza).
+  it.each(['abort', 'throw'] as const)('si el guardado falla (%s), los PDF anteriores siguen', async modo => {
+    const faults: MemoryIdbFaults = {};
+    vi.stubGlobal('indexedDB', createMemoryIndexedDB(faults));
+    await addFile('p-dest', 'f', new File(['%PDF-1.7 previo'], 'previo.pdf'));
+    await addFile('p-otro', 'f', new File(['%PDF-1.7 ajeno'], 'ajeno.pdf'));
+    faults.put = modo;
+
+    await expect(
+      importFiles('p-dest', [{ name: 'nuevo.pdf', data: btoa('%PDF-1.7 nuevo') }], true),
+    ).rejects.toThrow();
+
+    expect((await listFiles('p-dest')).map(f => f.name)).toEqual(['previo.pdf']);
+    expect((await listFiles('p-otro')).map(f => f.name)).toEqual(['ajeno.pdf']);
   });
 });
