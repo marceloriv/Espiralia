@@ -352,7 +352,10 @@ describe('fila de la tabla de fichas', () => {
     render(<FoldersView profileId="p-celda" />);
 
     const celda = screen.getByRole('table').querySelector('tbody td');
-    expect(celda?.firstElementChild?.childElementCount).toBe(2);
+    const fila = celda?.firstElementChild;
+    expect(fila).toHaveClass(/docCodeBox/);
+    expect(fila?.childElementCount).toBe(1);
+    expect(fila).toHaveTextContent(/\S/);
     const css = readFileSync('src/components/FoldersView.module.css', 'utf8');
     expect(css.match(/^\.docCode\s*\{[^}]*\}/m)?.[0]).not.toMatch(/display:/);
     expect(css).toMatch(/^\.docCodeBox\s*\{[^}]*display:\s*inline-flex/m);
