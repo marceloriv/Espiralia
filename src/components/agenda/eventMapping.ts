@@ -1,9 +1,9 @@
 import type { EventInput } from '@fullcalendar/react';
-import type { AgendaEvent, EventCategory } from '../../types';
-import { addDaysToDateStr, defaultEndTime, toLocalDateStr, toLocalTimeStr } from '../../utils/localDate';
+import type { AgendaEvent, CategoryFilter, EventCategory } from '../../types';
+import { addDaysToDateStr, defaultEndTime, parseLocalDate, toLocalDateStr, toLocalTimeStr } from '../../utils/localDate';
 import { DEFAULT_CATEGORY } from './eventForm';
 
-export type CategoryFilter = EventCategory | 'todas';
+export type { CategoryFilter };
 
 export const CATEGORIES: EventCategory[] = ['trabajo', 'personal', 'urgente', 'estudio', 'universidad'];
 export const FILTERS: CategoryFilter[] = ['todas', ...CATEGORIES];
@@ -86,9 +86,41 @@ export const applyTimeChange = (
 export const occursOn = (ev: AgendaEvent, dateStr: string): boolean => {
   if (!ev.recurrence) return ev.date === dateStr;
   if (dateStr < ev.date) return false;
-  if (ev.recurrence.until && dateStr > ev.recurrence.until) return false;
+  const validUntil = ev.recurrence.until && parseLocalDate(ev.recurrence.until) ? ev.recurrence.until : undefined;
+  if (validUntil && dateStr > validUntil) return false;
   const [y, m, d] = dateStr.split('-').map(Number);
   return ev.recurrence.daysOfWeek.includes(new Date(y, m - 1, d).getDay());
+};
+
+const findMatchingDay = (
+  ev: AgendaEvent,
+  start: string,
+  step: 1 | -1,
+  minDate: string,
+  maxDate?: string,
+): string | null => {
+  for (let i = 0; i < 7; i += 1) {
+    const candidate = addDaysToDateStr(start, i * step);
+    if (candidate < minDate) break;
+    if (maxDate && candidate > maxDate) break;
+    if (occursOn(ev, candidate)) return candidate;
+  }
+  return null;
+};
+
+/** Calcula la fecha objetivo para aterrizar sobre un evento único o recurrente. */
+export const findLandingDate = (ev: AgendaEvent, selectedDate: string, todayStr: string): string => {
+  const validEvDate = parseLocalDate(ev.date) ? ev.date : todayStr;
+  if (!ev.recurrence) return validEvDate;
+  if (occursOn(ev, selectedDate)) return selectedDate;
+
+  const validUntil = ev.recurrence.until && parseLocalDate(ev.recurrence.until) ? ev.recurrence.until : undefined;
+  if (validUntil && validUntil < todayStr) {
+    return findMatchingDay(ev, validUntil, -1, validEvDate) ?? validEvDate;
+  }
+
+  const startSearch = validEvDate > todayStr ? validEvDate : todayStr;
+  return findMatchingDay(ev, startSearch, 1, validEvDate, validUntil) ?? validEvDate;
 };
 
 /** ¿Cae al menos un día de la serie entre su inicio y su término? Basta revisar una semana. */

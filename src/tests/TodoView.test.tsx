@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { TodoView } from '../components/TodoView';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import { toLocalDateStr } from '../utils/localDate';
 import { simularConfirmacion, conMensaje } from './confirmacion';
 
@@ -521,6 +523,64 @@ describe('TodoView', () => {
 
       expect(screen.getByRole('button', { name: 'Nivel Plena' })).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByRole('button', { name: 'Nivel Baja' })).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  describe('Sesión y aterrizaje en TodoView', () => {
+    it('persiste filtros en memoria y aterriza desde salto saliendo de AreaIntegratedWorkspace', async () => {
+      const user = userEvent.setup();
+      const areas = StorageService.getAreas(profileId);
+      StorageService.saveTodo({
+        id: 't-land-1',
+        profileId,
+        title: 'Tarea completada oculta',
+        areaId: areas[0].id,
+        priority: 'alta',
+        status: 'completada',
+        completed: true,
+        createdAt: '2026-10-15',
+      });
+
+      const Harness: React.FC = () => {
+        const nav = useSessionNavigation();
+        return (
+          <div>
+            <button
+              type="button"
+              onClick={() => nav?.setPendingJump({ targetView: 'todo', entityType: 'todo', entityId: 't-land-1' })}
+            >
+              Saltar a tarea
+            </button>
+            <TodoView profileId={profileId} />
+          </div>
+        );
+      };
+
+      const { rerender } = render(
+        <SessionNavProvider key={profileId}>
+          <Harness />
+        </SessionNavProvider>,
+      );
+
+      const areaNav = screen.getByRole('region', { name: /áreas temáticas/i });
+      await user.click(within(areaNav).getByRole('button', { name: new RegExp(areas[0].name, 'i') }));
+      expect(screen.getByRole('heading', { name: new RegExp(`espacio de ${areas[0].name}`, 'i') })).toBeInTheDocument();
+
+      // Remonta manteniendo área en sesión
+      rerender(
+        <SessionNavProvider key={profileId}>
+          <Harness />
+        </SessionNavProvider>,
+      );
+      expect(screen.getByRole('heading', { name: new RegExp(`espacio de ${areas[0].name}`, 'i') })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Saltar a tarea' }));
+
+      await waitFor(() => {
+        const nodes = document.querySelectorAll('[data-focus-id="todo:t-land-1"]');
+        expect(nodes).toHaveLength(1);
+        expect(document.activeElement).toBe(nodes[0]);
+      });
     });
   });
 });

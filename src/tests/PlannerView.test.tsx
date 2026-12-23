@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { PlannerView } from '../components/PlannerView';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import { isoWeekKey } from '../utils/localDate';
 import { simularConfirmacion } from './confirmacion';
 
@@ -413,6 +415,76 @@ describe('PlannerView integración semanal y metas', () => {
       await user.click(screen.getByRole('button', { name: /limpiar semana/i }));
 
       expect(StorageService.getPlanner(profileId)).toHaveLength(1);
+    });
+  });
+
+  describe('Sesión y aterrizaje en PlannerView', () => {
+    it('aterriza en bloque semanal de otra semana y abre modal al saltar a bloque mensual', async () => {
+      const user = userEvent.setup();
+      const nextWeek = new Date();
+      nextWeek.setDate(nextWeek.getDate() + 7);
+      const nextWeekKey = isoWeekKey(nextWeek);
+
+      StorageService.savePlanner({
+        id: 'pb-next',
+        profileId,
+        period: 'semanal',
+        timeSlot: 'mañana',
+        title: 'Bloque semana siguiente',
+        priority: 'baja',
+        completed: false,
+        dayOfWeek: 1,
+        weekKey: nextWeekKey,
+      });
+      StorageService.savePlanner({
+        id: 'pb-mensual',
+        profileId,
+        period: 'mensual',
+        timeSlot: 'meta',
+        title: 'Objetivo mensual',
+        priority: 'alta',
+        completed: false,
+        weekKey: '2026-W01',
+      });
+
+      const Harness: React.FC = () => {
+        const nav = useSessionNavigation();
+        return (
+          <div>
+            <button
+              type="button"
+              onClick={() => nav?.setPendingJump({ targetView: 'planner', entityType: 'planner', entityId: 'pb-next' })}
+            >
+              Saltar semanal
+            </button>
+            <button
+              type="button"
+              onClick={() => nav?.setPendingJump({ targetView: 'planner', entityType: 'planner', entityId: 'pb-mensual' })}
+            >
+              Saltar mensual
+            </button>
+            <PlannerView profileId={profileId} />
+          </div>
+        );
+      };
+
+      render(
+        <SessionNavProvider key={profileId}>
+          <Harness />
+        </SessionNavProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Saltar semanal' }));
+      await waitFor(() => {
+        const card = document.querySelector('[data-focus-id="planner:pb-next"]');
+        expect(card).not.toBeNull();
+        expect(document.activeElement).toBe(card);
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Saltar mensual' }));
+      expect(await screen.findByRole('heading', { name: /editar bloque de enfoque/i })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /guardar bloque/i }));
+      expect(StorageService.getPlanner(profileId).find(b => b.id === 'pb-mensual')?.weekKey).toBe('2026-W01');
     });
   });
 });

@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
+import { useSessionFilter } from '../utils/sessionNavigation';
+import { useTargetLanding } from '../utils/useTargetLanding';
 import type { Folder, LinkItem, Note, Profile, StoredFile } from '../types';
 import { StorageService, LOCALSTORAGE_QUOTA_BYTES } from '../services/storage';
 import { addFile, deleteFile, deleteFolderFiles, getFileBlob, listFiles } from '../services/fileStore';
@@ -39,7 +41,15 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const [folders, setFolders] = useState<Folder[]>(() => StorageService.getFolders(profileId));
   const [links, setLinks] = useState<LinkItem[]>(() => StorageService.getLinks(profileId));
   const [notes, setNotes] = useState<Note[]>(() => StorageService.getNotes(profileId));
-  const [userSelectedFolderId, setUserSelectedFolderId] = useState<string | null>(null);
+  const [sessionFilters, setSessionFilters] = useSessionFilter('folders', () => ({
+    selectedFolderId: null as string | null,
+  }));
+  const userSelectedFolderId = sessionFilters.selectedFolderId;
+  const setUserSelectedFolderId = useCallback(
+    (nextId: string | null) => setSessionFilters({ selectedFolderId: nextId }),
+    [setSessionFilters],
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
   const [quickUrl, setQuickUrl] = useState('');
   const [quickFolderId, setQuickFolderId] = useState('');
   const isFirstMountRef = useRef(true);
@@ -127,6 +137,28 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const activeFolder = useMemo(() => {
     return displayFolders.find((f) => f.id === selectedFolderId) || displayFolders[0];
   }, [displayFolders, selectedFolderId]);
+
+  const { clearPinnedTarget } = useTargetLanding({
+    view: 'folders',
+    entityTypes: ['link'],
+    ready: filesStatus !== 'loading',
+    exists: (jump) => StorageService.getLinks(profileId).some(l => l.id === jump.entityId),
+    onBeforeLand: (jump) => {
+      setIsFolderModalOpen(false);
+      setEditingFolder(null);
+      setIsLinkModalOpen(false);
+      setEditingLink(null);
+      setIsNoteModalOpen(false);
+      setEditingNote(null);
+      const latestLinks = StorageService.getLinks(profileId);
+      setLinks(latestLinks);
+      const target = latestLinks.find(l => l.id === jump.entityId);
+      if (target && target.folderId && displayFolders.some(f => f.id === target.folderId)) {
+        setUserSelectedFolderId(target.folderId);
+      }
+    },
+    containerRef,
+  });
 
   const storageBytes = StorageService.getProfileStorageBytes(profileId);
 
@@ -494,7 +526,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   };
 
   return (
-    <div className={styles.container}>
+    <div ref={containerRef} className={styles.container}>
       {/* Accessible hidden header for legacy test assertions */}
       <h2 className={styles.visuallyHidden}>Carpetas &amp; Vínculos</h2>
 
@@ -572,7 +604,10 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                     aria-selected={isActive}
                     aria-label={df.name}
                     className={`${styles.flatFolderTab} ${isActive ? styles.flatFolderActive : ''}`}
-                    onClick={() => setUserSelectedFolderId(df.id)}
+                    onClick={() => {
+                      clearPinnedTarget();
+                      setUserSelectedFolderId(df.id);
+                    }}
                     style={{ '--folder-color': fill, '--folder-ink': ink, color: ink } as React.CSSProperties}
                   >
                     <div className={styles.flatBackFlap} aria-hidden="true" />
@@ -711,7 +746,12 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                         </tr>
                       ) : (
                         folderItems.map((item) => (
-                          <tr key={item.id} className={styles.ledgerRow}>
+                          <tr
+                            key={item.id}
+                            data-focus-id={item.type === 'link' ? `link:${item.id}` : undefined}
+                            tabIndex={item.type === 'link' ? -1 : undefined}
+                            className={styles.ledgerRow}
+                          >
                             <td className={`${styles.ledgerTd} ${styles.docCode}`}>
                               <span className={styles.catalogRodHole} aria-hidden="true" />
                               <span>{item.code}</span>
@@ -983,11 +1023,19 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
           ) : (
             links.map((link) => {
               const folder = folders.find(f => f.id === link.folderId);
+              const isOrphan = !folder;
               const badgeText = folder ? folder.name.toUpperCase() : 'VÍNCULO LOCAL';
               const domain = link.url.replace(/^https?:\/\//, '').split('/')[0];
 
               return (
-                <Papel key={link.id} as="article" tinte={TINTE_DE_MODULO.carpetas} className={styles.bookmarkCardWrapper}>
+                <Papel
+                  key={link.id}
+                  as="article"
+                  tinte={TINTE_DE_MODULO.carpetas}
+                  className={styles.bookmarkCardWrapper}
+                  data-focus-id={isOrphan ? `link:${link.id}` : `link-card:${link.id}`}
+                  tabIndex={isOrphan ? -1 : undefined}
+                >
                   <div className={styles.bookmarkCard}>
                     <div>
                       <div className={styles.bookmarkTop}>

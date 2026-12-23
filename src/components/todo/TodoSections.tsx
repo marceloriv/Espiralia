@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calendar, Check, CheckCircle2, Clock, FolderPlus, Pencil, Star, Trash2, X } from 'lucide-react';
-import type { AgendaEvent, Area, Priority, TodoItem } from '../../types';
+import type { AgendaEvent, Area, FilterStatus, Priority, TodoItem } from '../../types';
 import { ENERGY_LEVELS, energyLabel } from '../../utils/energyLevels';
 import { focusOnMount, useDialogFocus } from '../../utils/useDialogFocus';
 import { dueLabel } from '../dashboard/dashboardData';
@@ -8,7 +8,7 @@ import { Papel } from '../common/Papel';
 import { TINTE_DE_MODULO } from '../common/tintes';
 import styles from '../TodoView.module.css';
 
-export type FilterStatus = 'todas' | 'pendientes' | 'en_progreso' | 'completadas';
+export type { FilterStatus };
 
 const PRIORITY_CLASSES: Record<Priority, string> = {
   alta: styles.badgePriorityAlta,
@@ -329,7 +329,12 @@ export const TodoTaskList: React.FC<TodoTaskListProps> = ({
             const dueText = dueLabel(todo.dueDate, todayStr);
 
             return (
-              <div key={todo.id} className={`${styles.todoItem} ${isDone ? styles.todoItemDone : ''}`}>
+              <div
+                key={todo.id}
+                data-focus-id={`todo:${todo.id}`}
+                tabIndex={-1}
+                className={`${styles.todoItem} ${isDone ? styles.todoItemDone : ''}`}
+              >
                 <label className={styles.checkboxTouchTarget} htmlFor={`todo-${todo.id}`}>
                   <input
                     type="checkbox"

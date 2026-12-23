@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { AgendaView } from '../components/AgendaView';
-import { WEEK_DAYS, occursOn } from '../components/agenda/eventMapping';
+import { WEEK_DAYS, findLandingDate, occursOn } from '../components/agenda/eventMapping';
 import { SAVE_ERROR } from '../components/agenda/eventPersistence';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import { addDaysToDateStr, toLocalDateStr } from '../utils/localDate';
 import { downloadFile } from '../utils/downloadFile';
 import type { AgendaEvent } from '../types';
@@ -478,6 +480,80 @@ describe('AgendaView', () => {
 
     const saved = StorageService.getEvents(profileId);
     expect(saved.find(e => e.title === 'Yoga Viernes Especial')?.date).toBe('2026-10-16');
+  });
+
+  describe('findLandingDate y aterrizaje en AgendaView', () => {
+    it('calcula fecha de aterrizaje en series activas, expiradas, futuras y con fechas inválidas', () => {
+      expect(
+        findLandingDate(
+          { id: '1', profileId, title: 'Bad', date: '2026-02-30', category: 'personal' },
+          '2026-10-15',
+          '2026-10-15',
+        ),
+      ).toBe('2026-10-15');
+
+      // Serie futura (inicia 2026-10-20 martes, días miércoles=3)
+      expect(
+        findLandingDate(
+          { id: '2', profileId, title: 'Futura', date: '2026-10-20', category: 'personal', recurrence: { daysOfWeek: [3] } },
+          '2026-10-15',
+          '2026-10-15',
+        ),
+      ).toBe('2026-10-21');
+
+      // Serie expirada (terminó 2026-10-09 viernes, días miércoles=3)
+      expect(
+        findLandingDate(
+          {
+            id: '3',
+            profileId,
+            title: 'Expirada',
+            date: '2026-10-01',
+            category: 'personal',
+            recurrence: { daysOfWeek: [3], until: '2026-10-09' },
+          },
+          '2026-10-15',
+          '2026-10-15',
+        ),
+      ).toBe('2026-10-07');
+    });
+
+    it('aterriza en evento de otra fecha y categoría sin alterar el filtro del usuario', async () => {
+      const user = userEvent.setup();
+      seed({ id: 'ev-jump', title: 'Cita Médica', date: '2026-12-28', category: 'urgente' });
+
+      const Harness: React.FC = () => {
+        const nav = useSessionNavigation();
+        return (
+          <div>
+            <button
+              type="button"
+              onClick={() => nav?.setPendingJump({ targetView: 'agenda', entityType: 'event', entityId: 'ev-jump' })}
+            >
+              Saltar a evento
+            </button>
+            <AgendaView profileId={profileId} />
+          </div>
+        );
+      };
+
+      render(
+        <SessionNavProvider key={profileId}>
+          <Harness />
+        </SessionNavProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: /trabajo/i }));
+      await user.click(screen.getByRole('button', { name: 'Saltar a evento' }));
+
+      await waitFor(() => {
+        const el = document.querySelector('[data-focus-id="event:ev-jump"]');
+        expect(el).not.toBeNull();
+        expect(document.activeElement).toBe(el);
+      });
+      expect(screen.getByLabelText(/ir a fecha/i)).toHaveValue('2026-12-28');
+      expect(screen.getByRole('button', { name: /trabajo/i })).toHaveAttribute('aria-pressed', 'true');
+    });
   });
 });
 

@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FoldersView } from '../components/FoldersView';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import { simularConfirmacion } from './confirmacion';
 
 const crearCarpeta = (profileId: string, id: string, name: string) =>
@@ -275,5 +277,56 @@ describe('FoldersView', () => {
     const saved = StorageService.getLinks('p-url-quick');
     expect(saved.map((l) => l.url)).toEqual(['HTTP://Ejemplo.cl/Guia/', 'https://httpbin.org/get']);
     expect(saved[0].title).toBe('Ejemplo.cl/Guia');
+  });
+
+  it('espera a IndexedDB y aterriza en vínculo de carpeta o huérfano con tabIndex -1', async () => {
+    const user = userEvent.setup();
+    const p = 'p-folders-jump';
+    StorageService.saveFolder({ id: 'f-1', profileId: p, name: 'Carpeta Uno', color: '#5db8a6', createdAt: '2026-10-15' });
+    StorageService.saveFolder({ id: 'f-2', profileId: p, name: 'Carpeta Dos', color: '#e8a55a', createdAt: '2026-10-15' });
+    StorageService.saveLink({ id: 'l-f2', profileId: p, folderId: 'f-2', title: 'Doc Carpeta Dos', url: 'https://dos.cl', createdAt: '2026-10-15' });
+    StorageService.saveLink({ id: 'l-orphan', profileId: p, title: 'Marcador Huérfano', url: 'https://orphan.cl', createdAt: '2026-10-15' });
+
+    const Harness: React.FC = () => {
+      const nav = useSessionNavigation();
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => nav?.setPendingJump({ targetView: 'folders', entityType: 'link', entityId: 'l-f2' })}
+          >
+            Saltar a carpeta dos
+          </button>
+          <button
+            type="button"
+            onClick={() => nav?.setPendingJump({ targetView: 'folders', entityType: 'link', entityId: 'l-orphan' })}
+          >
+            Saltar a huérfano
+          </button>
+          <FoldersView profileId={p} />
+        </div>
+      );
+    };
+
+    render(
+      <SessionNavProvider key={p}>
+        <Harness />
+      </SessionNavProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Saltar a carpeta dos' }));
+    await waitFor(() => {
+      const row = document.querySelector('tr[data-focus-id="link:l-f2"]');
+      expect(row).not.toBeNull();
+      expect(document.activeElement).toBe(row);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Saltar a huérfano' }));
+    await waitFor(() => {
+      const card = document.querySelector('article[data-focus-id="link:l-orphan"]');
+      expect(card).not.toBeNull();
+      expect(card).toHaveAttribute('tabindex', '-1');
+      expect(document.activeElement).toBe(card);
+    });
   });
 });

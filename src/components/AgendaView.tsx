@@ -1,5 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHoy } from '../utils/useHoy';
+import { useSessionFilter } from '../utils/sessionNavigation';
+import { useTargetLanding } from '../utils/useTargetLanding';
 import FullCalendar from '@fullcalendar/react';
 import type { CalendarRef, DateClickInfo, DateSelectInfo, EventChangeInfo, EventClickInfo } from '@fullcalendar/react';
 import formaTheme from '@fullcalendar/react/themes/forma';
@@ -18,7 +20,7 @@ import type { AgendaEvent, Disposition, Profile } from '../types';
 import { StorageService } from '../services/storage';
 import { IcsService } from '../services/icsService';
 import { downloadFile } from '../utils/downloadFile';
-import { defaultEndTime, isoWeekNumber, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
+import { defaultEndTime, isoWeekNumber, parseLocalDate, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
 import { emptyEventForm, eventFormFromEvent, validateEventForm } from './agenda/eventForm';
 import type { EventFormState } from './agenda/eventForm';
 import {
@@ -28,6 +30,7 @@ import {
   FILTER_LABELS,
   categoryOf,
   countByCategory,
+  findLandingDate,
   occursOn,
   removeOccurrence,
   toCalendarEvent,
@@ -68,19 +71,32 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ profileId: propProfileId
 
 const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   const hoy = useHoy();
+  const todayStr = toLocalDateStr(hoy);
   const activeProfileId = profileId || 'default';
   const calendarRef = useRef<CalendarRef>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const prevLandNonceRef = useRef(0);
   const [events, setEvents] = useState<AgendaEvent[]>(() => StorageService.getEvents(activeProfileId));
-  const [filter, setFilter] = useState<CategoryFilter>('todas');
-  const [selectedDate, setSelectedDate] = useState(() => toLocalDateStr(new Date()));
+  const [sessionFilters, setSessionFilters] = useSessionFilter('agenda', () => ({
+    filter: 'todas',
+    selectedDate: todayStr,
+  }));
+  const { filter, selectedDate } = sessionFilters;
+  const setFilter = useCallback(
+    (nextFilter: CategoryFilter) => setSessionFilters(prev => ({ ...prev, filter: nextFilter })),
+    [setSessionFilters],
+  );
+  const setSelectedDate = useCallback(
+    (nextDate: string) => setSessionFilters(prev => ({ ...prev, selectedDate: nextDate })),
+    [setSessionFilters],
+  );
   // Valor crudo de "Ir a fecha": Chrome emite fechas parciales ('0002-…') mientras se tipea el año.
   const [gotoValue, setGotoValue] = useState(selectedDate);
-  const [form, setForm] = useState<EventFormState>(() => emptyEventForm(toLocalDateStr(new Date())));
+  const [form, setForm] = useState<EventFormState>(() => emptyEventForm(selectedDate));
   // ponytail: se evalúa al montar; si se rota el dispositivo, la barra se ajusta al recargar la vista.
   const [isNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
 
   // Energía y ánimo del día: los mismos registros que To-Do, Planner, Notas y el Dashboard.
-  const todayStr = toLocalDateStr(hoy);
   const [energyLevel, setEnergyLevel] = useState(() => StorageService.getTodayMood(activeProfileId, todayStr) ?? '');
   const [disposition, setDisposition] = useState(() => StorageService.getTodayDisposition(activeProfileId, todayStr));
   const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
@@ -103,10 +119,43 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   const reload = () => setEvents(StorageService.getEvents(activeProfileId));
   const update = (patch: Partial<EventFormState>) => setForm(f => ({ ...f, ...patch }));
 
+  const { isPinned, clearPinnedTarget, landNonce } = useTargetLanding({
+    view: 'agenda',
+    entityTypes: ['event'],
+    ready: true,
+    exists: (jump) => StorageService.getEvents(activeProfileId).some(e => e.id === jump.entityId),
+    onBeforeLand: (jump) => {
+      const latestEvents = StorageService.getEvents(activeProfileId);
+      setEvents(latestEvents);
+      const target = latestEvents.find(e => e.id === jump.entityId);
+      if (!target) return;
+      const targetDate = findLandingDate(target, selectedDate, todayStr);
+      setSelectedDate(targetDate);
+      setGotoValue(targetDate);
+      setForm(f => (f.editingId ? emptyEventForm(targetDate) : { ...f, date: targetDate }));
+    },
+    containerRef,
+  });
+
+  useEffect(() => {
+    if (landNonce > 0 && prevLandNonceRef.current !== landNonce) {
+      prevLandNonceRef.current = landNonce;
+      calendarRef.current?.getApi?.()?.gotoDate?.(selectedDate);
+    }
+  }, [selectedDate, landNonce]);
+
   const visible = filter === 'todas' ? events : events.filter(ev => categoryOf(ev) === filter);
+  const calendarEvents = useMemo(
+    () => (filter === 'todas' ? visible : events.filter(ev => categoryOf(ev) === filter || isPinned('event', ev.id))),
+    [filter, visible, events, isPinned],
+  );
   const counts = countByCategory(events);
-  const dayEvents = visible
-    .filter(ev => occursOn(ev, selectedDate))
+  const dayEvents = calendarEvents
+    .filter(
+      ev =>
+        occursOn(ev, selectedDate) ||
+        (isPinned('event', ev.id) && selectedDate === (parseLocalDate(ev.date) ? ev.date : todayStr)),
+    )
     .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
 
   const resetForm = (date: string) => setForm(emptyEventForm(date));
@@ -118,6 +167,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
 
   // Cambiar de día no descarta lo escrito: en edición conserva el formulario; si no, solo mueve fecha y horas.
   const selectDay = (date: string, patch: Partial<EventFormState> = {}) => {
+    clearPinnedTarget();
     setSelectedDate(date);
     setGotoValue(date);
     setForm(f => {
@@ -150,6 +200,9 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   const handleEventClick = (info: EventClickInfo) => {
     const ev = events.find(e => e.id === info.event.id);
     if (!ev) return;
+    if (!isPinned('event', ev.id)) {
+      clearPinnedTarget();
+    }
     const date = info.event.start ? toLocalDateStr(info.event.start) : ev.date;
     setSelectedDate(date);
     setGotoValue(date);
@@ -240,12 +293,13 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   const handleGoToDate = (value: string) => {
     setGotoValue(value);
     if (!value || value < '1000') return;
+    clearPinnedTarget();
     selectDay(value);
     calendarRef.current?.getApi().gotoDate(value);
   };
 
   return (
-    <div className={styles.agendaContainer}>
+    <div ref={containerRef} className={styles.agendaContainer}>
       {/* 1. Header Ribbon Editorial Stitch */}
       <div className={styles.headerRibbon}>
         <div className={styles.ribbonLeft}>
@@ -274,7 +328,10 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
                 className={`${styles.filterBtn} ${filter === f ? styles.filterBtnActive : ''}`}
                 aria-pressed={filter === f}
                 aria-label={`${FILTER_LABELS[f]}, ${eventCountLabel(counts[f])}`}
-                onClick={() => setFilter(f)}
+                onClick={() => {
+                  clearPinnedTarget();
+                  setFilter(f);
+                }}
               >
                 {FILTER_LABELS[f]} ({counts[f]})
               </button>
@@ -331,7 +388,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
             selectable
             nowIndicator
             dayMaxEvents={2}
-            events={visible.map(toCalendarEvent)}
+            events={calendarEvents.map(toCalendarEvent)}
             dateClick={handleDateClick}
             select={handleSelect}
             eventClick={handleEventClick}
@@ -397,7 +454,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
             ) : (
               <ul className={styles.eventsList} aria-label="Eventos del día">
                 {dayEvents.map(ev => (
-                  <li key={ev.id} className={styles.eventItem}>
+                  <li key={ev.id} data-focus-id={`event:${ev.id}`} tabIndex={-1} className={styles.eventItem}>
                     <span
                       className={styles.eventSwatch}
                       style={{ backgroundColor: CATEGORY_COLORS[categoryOf(ev)].color }}
