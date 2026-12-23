@@ -702,6 +702,18 @@ describe('TodoView', () => {
       expect(StorageService.getEvents(profileId)[0].notes).toBe('Llevar apuntes');
     });
 
+    it('con doble clic en confirmar crea un solo bloque y un solo evento', async () => {
+      const { user, dialog } = await abrirEdicion('t-doble');
+
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+      await user.dblClick(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+      await user.click(within(dialog).getByRole('button', { name: /agendar en agenda/i }));
+      await user.dblClick(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+
+      expect(StorageService.getPlanner(profileId)).toHaveLength(1);
+      expect(StorageService.getEvents(profileId)).toHaveLength(1);
+    });
+
     it('no guarda notes si solo hay espacios', async () => {
       const { user, dialog } = await abrirEdicion('t-espacios');
 

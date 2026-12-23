@@ -50,7 +50,6 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
 
   const [activePromotion, setActivePromotion] = useState<'planner' | 'agenda' | null>(null);
   const [promotionError, setPromotionError] = useState<string | null>(null);
-  const [isPromoting, setIsPromoting] = useState(false);
   const [promotedPlannerId, setPromotedPlannerId] = useState<string | null>(null);
   const [promotedAgendaId, setPromotedAgendaId] = useState<string | null>(null);
 
@@ -156,7 +155,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
     (!agendaTitleEdited || agendaTitle.length === MAX_TITLE_LENGTH);
 
   const handleConfirmPromotion = () => {
-    if (isPromoting || !activePromotion) return;
+    if (!activePromotion) return;
     if (!trimmedDraftTitle) {
       setPromotionError('El título de la tarea no puede estar vacío.');
       return;
@@ -187,52 +186,47 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
       return;
     }
 
-    setIsPromoting(true);
-    try {
-      const normalizedDraftDue = dueDate || undefined;
-      const normalizedTodoDue = todo.dueDate || undefined;
-      const draftChanged =
-        trimmedDraftTitle !== todo.title ||
-        areaId !== todo.areaId ||
-        priority !== todo.priority ||
-        normalizedDraftDue !== normalizedTodoDue;
+    const normalizedDraftDue = dueDate || undefined;
+    const normalizedTodoDue = todo.dueDate || undefined;
+    const draftChanged =
+      trimmedDraftTitle !== todo.title ||
+      areaId !== todo.areaId ||
+      priority !== todo.priority ||
+      normalizedDraftDue !== normalizedTodoDue;
 
-      if (draftChanged) {
-        const savedDraft = onSave(
-          { ...todo, title: trimmedDraftTitle, areaId, priority, dueDate: normalizedDraftDue },
-          { keepOpen: true },
-        );
-        if (savedDraft === false) {
-          setPromotionError('No se pudieron guardar los cambios de la tarea.');
-          return;
-        }
+    if (draftChanged) {
+      const savedDraft = onSave(
+        { ...todo, title: trimmedDraftTitle, areaId, priority, dueDate: normalizedDraftDue },
+        { keepOpen: true },
+      );
+      if (savedDraft === false) {
+        setPromotionError('No se pudieron guardar los cambios de la tarea.');
+        return;
       }
+    }
 
-      if ('block' in result) {
-        if (StorageService.savePlanner(result.block) === false) {
-          setPromotionError('No se pudo guardar el bloque en el Planner.');
-          return;
-        }
-        setActivePromotion(null);
-        setPromotionError(null);
-        setPromotedPlannerId(result.block.id);
-        sileo.success({ title: 'Enviada a Planner' });
-        onPromoted?.();
-        scheduleFocus(() => (onNavigateToTarget ? plannerTriggerRef.current : cancelBtnRef.current));
-      } else {
-        if (StorageService.saveEvent(result.event) === false) {
-          setPromotionError('No se pudo guardar el evento en la Agenda.');
-          return;
-        }
-        setActivePromotion(null);
-        setPromotionError(null);
-        setPromotedAgendaId(result.event.id);
-        sileo.success({ title: 'Agendada en Agenda' });
-        onPromoted?.();
-        scheduleFocus(() => (onNavigateToTarget ? agendaTriggerRef.current : cancelBtnRef.current));
+    if ('block' in result) {
+      if (StorageService.savePlanner(result.block) === false) {
+        setPromotionError('No se pudo guardar el bloque en el Planner.');
+        return;
       }
-    } finally {
-      setIsPromoting(false);
+      setActivePromotion(null);
+      setPromotionError(null);
+      setPromotedPlannerId(result.block.id);
+      sileo.success({ title: 'Enviada a Planner' });
+      onPromoted?.();
+      scheduleFocus(() => (onNavigateToTarget ? plannerTriggerRef.current : cancelBtnRef.current));
+    } else {
+      if (StorageService.saveEvent(result.event) === false) {
+        setPromotionError('No se pudo guardar el evento en la Agenda.');
+        return;
+      }
+      setActivePromotion(null);
+      setPromotionError(null);
+      setPromotedAgendaId(result.event.id);
+      sileo.success({ title: 'Agendada en Agenda' });
+      onPromoted?.();
+      scheduleFocus(() => (onNavigateToTarget ? agendaTriggerRef.current : cancelBtnRef.current));
     }
   };
 
@@ -433,7 +427,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
                 <button type="button" className={styles.btnSecondary} onClick={() => collapsePromotion('planner')}>
                   Cancelar
                 </button>
-                <button type="button" className={styles.btnPrimary} disabled={isPromoting} onClick={handleConfirmPromotion}>
+                <button type="button" className={styles.btnPrimary} onClick={handleConfirmPromotion}>
                   Confirmar Planner
                 </button>
               </div>
@@ -534,7 +528,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
                 <button type="button" className={styles.btnSecondary} onClick={() => collapsePromotion('agenda')}>
                   Cancelar
                 </button>
-                <button type="button" className={styles.btnPrimary} disabled={isPromoting} onClick={handleConfirmPromotion}>
+                <button type="button" className={styles.btnPrimary} onClick={handleConfirmPromotion}>
                   Confirmar Agenda
                 </button>
               </div>
