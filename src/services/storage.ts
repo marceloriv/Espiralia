@@ -454,6 +454,25 @@ export const StorageService = {
     return getScopedData<T>(getScopedKey(profileId, domain), fallback);
   },
 
+  /**
+   * Instantánea en crudo de la lista de perfiles y de unos dominios de un perfil. Devuelve cómo reponerla;
+   * la reposición da false si alguna clave no se pudo volver a escribir.
+   */
+  snapshotProfile(profileId: string, domains: string[]): () => boolean {
+    const keys = [PROFILES_KEY, ...domains.map(domain => getScopedKey(profileId, domain))];
+    const before = keys.map(key => [key, localStorage.getItem(key)] as const);
+    return () => {
+      const changed = before.filter(([key, value]) => localStorage.getItem(key) !== value);
+      // Primero se quitan todas las claves tocadas: así los valores anteriores caben en la cuota.
+      changed.forEach(([key]) => localStorage.removeItem(key));
+      let complete = true;
+      for (const [key, value] of changed) {
+        if (value !== null && !writeItem(key, value)) complete = false;
+      }
+      return complete;
+    };
+  },
+
   /** Reemplaza un dominio completo del perfil (restauración de respaldos). */
   replaceDomain(profileId: string, domain: string, value: unknown): boolean {
     return writeItem(getScopedKey(profileId, domain), JSON.stringify(value));
