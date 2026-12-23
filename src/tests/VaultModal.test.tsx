@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { VaultModal } from '../components/vault/VaultModal';
@@ -8,6 +8,7 @@ import { VaultService } from '../services/vaultService';
 import { encryptBackup } from '../services/vaultCrypto';
 import * as downloadModule from '../utils/downloadFile';
 import type { Profile } from '../types';
+import { conMensaje, simularConfirmacion } from './confirmacion';
 
 describe('VaultModal', () => {
   const mockProfile: Profile = {
@@ -160,8 +161,13 @@ describe('VaultModal', () => {
     await user.click(screen.getByRole('button', { name: /descifrar y cargar datos/i }));
     expect(await screen.findByText(/respaldo válido: perfil protegido/i)).toBeInTheDocument();
 
+    // Con indexedDB presente, sobrescribir sin PDF todavía debe limpiar los del perfil.
+    vi.stubGlobal('indexedDB', {});
+    simularConfirmacion(true);
+    await user.click(screen.getByRole('radio', { name: /sobrescribir datos/i }));
     await user.click(screen.getByRole('button', { name: /restaurar datos ahora/i }));
     expect(restoreFilesSpy).toHaveBeenCalledWith(expect.any(Object), mockProfile.id, 'overwrite');
+    vi.unstubAllGlobals();
     expect(onProfileRestored).toHaveBeenCalledTimes(1);
 
     unmount();
@@ -179,5 +185,126 @@ describe('VaultModal', () => {
     expect(onProfileRestored).not.toHaveBeenCalled();
     expect(StorageService.getActiveProfileId()).toBe(mockProfile.id);
     expect(StorageService.getProfiles().some((p) => p.name === 'Perfil Protegido' && p.id !== mockProfile.id)).toBe(true);
+  });
+});
+
+describe('VaultModal: restauración segura', () => {
+  const conPin = { pinHash: 'a'.repeat(64), pinSalt: 'b'.repeat(32) };
+  const profile: Profile = { id: 'p-seguro', name: 'Francisca', avatar: 'F', createdAt: '2026-10-15' };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+    StorageService.saveProfile(profile);
+    vi.spyOn(sileo, 'success').mockImplementation(() => '');
+  });
+
+  const cargar = async (actual: Profile, cambios: Partial<ReturnType<typeof VaultService.exportProfile>> = {}) => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onProfileRestored = vi.fn();
+    const backup = { ...VaultService.exportProfile(actual.id), ...cambios };
+    render(<VaultModal isOpen onClose={onClose} profile={actual} onProfileRestored={onProfileRestored} />);
+    await user.click(screen.getByRole('button', { name: /restaurar \/ importar/i }));
+    await user.upload(
+      screen.getByLabelText(/seleccionar archivo de respaldo/i),
+      new File([JSON.stringify(backup)], 'respaldo.json', { type: 'application/json' }),
+    );
+    await screen.findByText(/respaldo válido/i);
+    const restaurar = () => screen.getByRole('button', { name: /restaurar datos ahora/i });
+    const sobrescribir = () => screen.getByRole('radio', { name: /sobrescribir datos/i });
+    return { user, onClose, onProfileRestored, restaurar, sobrescribir };
+  };
+
+  it('propone importar como perfil nuevo y no pide confirmación', async () => {
+    const confirmacion = simularConfirmacion(false);
+    const { user, restaurar, sobrescribir } = await cargar(profile);
+
+    expect(sobrescribir()).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /nuevo perfil independiente/i })).toBeChecked();
+    await user.click(restaurar());
+
+    expect(confirmacion).not.toHaveBeenCalled();
+    expect(StorageService.getProfiles()).toHaveLength(2);
+  });
+
+  // Técnica: tabla de decisión (PIN actual × PIN del respaldo) y (con o sin PDF).
+  it.each([
+    ['sin PIN, respaldo sin PIN', {}, {}, ''],
+    ['mismo PIN', conPin, conPin, ''],
+    ['el respaldo trae PIN', {}, conPin, 'El PIN pasará a ser el del respaldo'],
+    ['el respaldo no trae PIN', conPin, {}, 'el perfil quedará sin PIN'],
+  ])('dice qué reemplaza al sobrescribir: %s', async (_caso, pinActual, pinRespaldo, aviso) => {
+    const actual = { ...profile, ...pinActual };
+    StorageService.saveProfile(actual);
+    const { sobrescribir } = await cargar(actual, { profile: { ...profile, ...pinRespaldo } });
+
+    const opcion = sobrescribir().closest('label')!;
+    expect(opcion).toHaveTextContent('Reemplaza el nombre, el avatar, el PIN, todos los datos y los PDF de este perfil');
+    expect(/El PIN pasará a ser el del respaldo|el perfil quedará sin PIN/.exec(opcion.textContent)?.[0] ?? '').toBe(aviso);
+  });
+
+  it.each([
+    ['sin PDF', [], true],
+    ['con PDF', [{ name: 'a.pdf', data: '' }], false],
+  ])('avisa del borrado de los PDF solo si el respaldo viene %s', async (_caso, files, avisa) => {
+    const { sobrescribir } = await cargar(profile, { files: files as never });
+
+    const opcion = sobrescribir().closest('label')!;
+    expect(opcion.textContent.includes('los PDF actuales se borrarán')).toBe(avisa);
+  });
+
+  it.each([
+    ['aceptada', true],
+    ['no aceptada', false],
+  ])('sobrescribe solo con la confirmación %s', async (_caso, acepta) => {
+    const confirmacion = simularConfirmacion(acepta);
+    const { user, onProfileRestored, restaurar, sobrescribir } = await cargar(profile, {
+      profile: { ...profile, name: 'Del respaldo' },
+    });
+
+    await user.click(sobrescribir());
+    await user.click(restaurar());
+
+    expect(confirmacion).toHaveBeenCalledWith(conMensaje('"Francisca"'));
+    expect(confirmacion.mock.calls[0][0].button?.title).toBe('Sobrescribir');
+    expect(StorageService.getProfiles()[0].name).toBe(acepta ? 'Del respaldo' : 'Francisca');
+    expect(onProfileRestored).toHaveBeenCalledTimes(acepta ? 1 : 0);
+  });
+
+  it('ignora una confirmación pendiente si el modal ya se cerró', async () => {
+    const confirmacion = simularConfirmacion(false);
+    const { user, restaurar, sobrescribir } = await cargar(profile, { profile: { ...profile, name: 'Del respaldo' } });
+    await user.click(sobrescribir());
+    await user.click(restaurar());
+
+    cleanup();
+    confirmacion.mock.calls[0][0].button?.onClick();
+
+    expect(StorageService.getProfiles()[0].name).toBe('Francisca');
+  });
+
+  it('muestra el error en el modal, que sigue abierto y permite reintentar', async () => {
+    vi.spyOn(VaultService, 'restore').mockRejectedValue(new Error('el perfil no cambió: sin espacio'));
+    const { user, onClose, onProfileRestored, restaurar } = await cargar(profile);
+
+    await user.click(restaurar());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/el perfil no cambió/i);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onProfileRestored).not.toHaveBeenCalled();
+    expect(restaurar()).toBeEnabled();
+  });
+
+  it('mientras restaura deshabilita el botón, no se cierra y un doble clic no crea dos perfiles', async () => {
+    const restore = vi.spyOn(VaultService, 'restore').mockReturnValue(new Promise(() => {}));
+    const { user, onClose, restaurar } = await cargar(profile);
+
+    await user.dblClick(restaurar());
+    await user.keyboard('{Escape}');
+
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(restaurar()).toBeDisabled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

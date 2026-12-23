@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, Upload, X, Lock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Profile } from '../../types';
 import { VaultService } from '../../services/vaultService';
+import { confirmar } from '../../utils/confirmar';
 import { downloadFile } from '../../utils/downloadFile';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import { encryptBackup, decryptBackup, isVaultEnvelope, type ProfileBackup, type EncryptedVaultEnvelope } from '../../services/vaultCrypto';
@@ -42,11 +43,21 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
   const [loadedBackup, setLoadedBackup] = useState<ProfileBackup | null>(null);
   const [pendingEnvelope, setPendingEnvelope] = useState<EncryptedVaultEnvelope | null>(null);
   const [decryptPassphrase, setDecryptPassphrase] = useState('');
-  const [restoreMode, setRestoreMode] = useState<'overwrite' | 'new_profile'>('overwrite');
+  const [restoreMode, setRestoreMode] = useState<'overwrite' | 'new_profile'>('new_profile');
+  const [isRestoring, setIsRestoring] = useState(false);
+  // Respaldo por el que se está preguntando: el aviso sigue visible si se cierra el modal o se cambia la elección.
+  const awaitingRef = useRef<ProfileBackup | null>(null);
+  useEffect(() => () => {
+    awaitingRef.current = null;
+  }, []);
   const [importError, setImportError] = useState<string | null>(null);
 
   const dialogRef = useDialogFocus();
-  useEscapeKey(onClose);
+  // Cerrar a media restauración escondería el resultado.
+  const close = () => {
+    if (!isRestoring) onClose();
+  };
+  useEscapeKey(close);
 
   const handleExport = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -94,6 +105,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
     setImportError(null);
     setLoadedBackup(null);
     setPendingEnvelope(null);
+    awaitingRef.current = null;
 
     const file = e.target.files?.[0];
     if (!file) return;
@@ -132,41 +144,55 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
     }
   };
 
-  const handleRestore = async () => {
-    if (!loadedBackup) return;
-
+  const runRestore = async (backup: ProfileBackup, mode: 'overwrite' | 'new_profile') => {
+    setIsRestoring(true);
+    setImportError(null);
     try {
-      const result = VaultService.restoreProfile(loadedBackup, restoreMode, profile.id);
+      const result = await VaultService.restore(backup, mode, profile.id);
       let pdfNote = '';
-      const hasBackupFiles = Boolean(loadedBackup.files?.length);
-      if (restoreMode === 'overwrite' || hasBackupFiles) {
-        try {
-          const restored = await VaultService.restoreFiles(loadedBackup, result.profile.id, restoreMode);
-          if (hasBackupFiles) {
-            pdfNote = ` ${restored} de ${loadedBackup.files!.length} PDF restaurados.`;
-          }
-        } catch (err) {
-          if (hasBackupFiles || typeof indexedDB !== 'undefined') {
-            pdfNote = ` Los PDF no se pudieron restaurar: ${(err as Error).message}`;
-          }
-        }
-      }
+      if (result.filesError) pdfNote = ` Los PDF no se pudieron restaurar: ${result.filesError}`;
+      else if (backup.files?.length) pdfNote = ` ${result.files} de ${backup.files.length} PDF restaurados.`;
       sileo.success({
         title: 'Restauración completada',
         description: `Se importaron datos para ${result.profile.name}.${pdfNote}`,
       });
-      if (restoreMode === 'overwrite') {
+      if (mode === 'overwrite') {
         onProfileRestored?.(result.profile);
       }
       onClose();
     } catch (err) {
       setImportError((err as Error).message);
+      setIsRestoring(false);
     }
   };
 
+  const handleRestore = () => {
+    if (!loadedBackup) return;
+    const backup = loadedBackup;
+    if (restoreMode === 'new_profile') {
+      void runRestore(backup, 'new_profile');
+      return;
+    }
+    awaitingRef.current = backup;
+    confirmar(
+      `¿Sobrescribir el perfil "${profile.name}" con el respaldo? Se reemplazan su nombre, avatar, PIN, datos y PDF.`,
+      () => {
+        if (awaitingRef.current === backup) void runRestore(backup, 'overwrite');
+      },
+      'Sobrescribir',
+    );
+  };
+
+  // Qué pasa con el PIN al sobrescribir, si cambia.
+  const backupPin = loadedBackup?.profile.pinHash || loadedBackup?.profile.pin;
+  let pinNotice = '';
+  if (backupPin !== (profile.pinHash || profile.pin)) {
+    pinNotice = backupPin ? ' El PIN pasará a ser el del respaldo.' : ' El respaldo no trae PIN: el perfil quedará sin PIN.';
+  }
+
   return (
     /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Velo interactivo de modal: role="presentation" evita rol interactivo en el backdrop */
-    <div className={styles.modalOverlay} onClick={onClose} role="presentation">
+    <div className={styles.modalOverlay} onClick={close} role="presentation">
       {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Contenedor interactivo de modal: role="presentation" evita rol interactivo en el wrapper */}
       <div className={styles.modalWrap} onClick={(e) => e.stopPropagation()} role="presentation">
         <div className={styles.washiTape} aria-hidden="true" />
@@ -190,7 +216,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
           <button
             type="button"
             className={styles.closeBtn}
-            onClick={onClose}
+            onClick={close}
             aria-label="Cerrar modal de bóveda"
           >
             <X size={20} aria-hidden="true" />
@@ -373,7 +399,9 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                       Sobrescribir datos en perfil actual ({profile.name})
                     </span>
                     <span className={styles.radioOptionDesc}>
-                      Reemplaza los registros de este perfil con los datos contenidos en el respaldo.
+                      Reemplaza el nombre, el avatar, el PIN, todos los datos y los PDF de este perfil por los del respaldo.
+                      {!loadedBackup.files?.length && ' El respaldo no trae PDF: los PDF actuales se borrarán.'}
+                      {pinNotice}
                     </span>
                   </label>
 
@@ -383,7 +411,10 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                       name="restore-mode"
                       value="new_profile"
                       checked={restoreMode === 'new_profile'}
-                      onChange={() => setRestoreMode('new_profile')}
+                      onChange={() => {
+                        awaitingRef.current = null;
+                        setRestoreMode('new_profile');
+                      }}
                     />
                     <span className={styles.radioOptionTitle}>
                       Importar como nuevo perfil independiente
@@ -398,7 +429,8 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                   type="button"
                   className={styles.btnPrimary}
                   style={{ width: '100%', marginTop: 12 }}
-                  onClick={() => { void handleRestore(); }}
+                  onClick={handleRestore}
+                  disabled={isRestoring}
                 >
                   Restaurar Datos Ahora
                 </button>
