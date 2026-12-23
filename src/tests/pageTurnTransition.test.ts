@@ -32,7 +32,10 @@ describe('turnPage y las transiciones de React', () => {
     ['sin soporte de View Transitions', false, false],
   ])('%s: update corre dentro de startTransition', (_caso, reduce, soporte) => {
     setReducedMotion(reduce);
-    if (soporte) vtDoc.startViewTransition = vi.fn((callback: () => void) => callback());
+    if (soporte) vtDoc.startViewTransition = vi.fn((callback: () => void) => {
+      callback();
+      return { finished: Promise.resolve() };
+    });
     const update = vi.fn();
 
     turnPage(update);
@@ -48,6 +51,7 @@ describe('turnPage y las transiciones de React', () => {
       dentroDelCallback = true;
       callback();
       dentroDelCallback = false;
+      return { finished: Promise.resolve() };
     });
     const enTransicion: boolean[] = [];
     startTransition.mockImplementationOnce((callback: () => void) => {

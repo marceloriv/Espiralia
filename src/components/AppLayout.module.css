@@ -484,7 +484,11 @@
   flex: 1;
   padding: 32px;
   overflow-y: auto;
-  /* Solo el contenido pasa la página: el encabezado y la barra lateral se quedan quietos (index.css, ::view-transition). */
+}
+
+/* Solo el contenido pasa la página: el encabezado y la barra lateral se quedan quietos (index.css, ::view-transition).
+   El nombre existe solo durante la transición (turnPage): permanente, encerraría los modales bajo las barras. */
+:global(html[data-page-turn]) .contentArea {
   view-transition-name: pagina;
 }
 

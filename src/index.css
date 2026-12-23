@@ -516,7 +516,7 @@ h1[class] {
   navigation: auto;
 }
 
-/* Pasar la página (DESIGN.md §0.7): 240ms y 8px de desplazamiento, solo en el contenido (`view-transition-name: pagina`).
+/* Pasar la página (DESIGN.md §0.7): 240ms y 8px de desplazamiento, solo en el contenido (`view-transition-name: pagina`, bajo `data-page-turn`).
    El resto de la pantalla no se anima. Con `prefers-reduced-motion` la función `turnPage` ni siquiera inicia la transición. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
