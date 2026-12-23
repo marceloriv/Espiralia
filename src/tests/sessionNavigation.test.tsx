@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,7 +14,10 @@ const FilterHarness: React.FC<{ onSetterRef?: (fn: unknown) => void }> = ({ onSe
     filterStatus: 'todas' as const,
   }));
   const nav = useSessionNavigation();
-  onSetterRef?.(setFilter);
+  // Sin dependencias: corre tras cada render confirmado, para ver si el setter cambia de identidad.
+  useEffect(() => {
+    onSetterRef?.(setFilter);
+  });
 
   return (
     <div>
