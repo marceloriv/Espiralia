@@ -753,8 +753,10 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                             className={styles.ledgerRow}
                           >
                             <td className={`${styles.ledgerTd} ${styles.docCode}`}>
-                              <span className={styles.catalogRodHole} aria-hidden="true" />
-                              <span>{item.code}</span>
+                              <div className={styles.docCodeBox}>
+                                <span className={styles.catalogRodHole} aria-hidden="true" />
+                                <span>{item.code}</span>
+                              </div>
                             </td>
                             <td className={styles.ledgerTd}>
                               <div className={styles.docTitleBox}>

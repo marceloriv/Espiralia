@@ -555,6 +555,10 @@
   font-family: var(--font-code, monospace);
   font-size: 0.75rem;
   color: var(--color-muted);
+}
+
+/* La fila se arma dentro de la celda: una celda flex no llena el alto de la fila y corta el resaltado. */
+.docCodeBox {
   display: inline-flex;
   align-items: center;
   gap: 8px;

@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -328,5 +330,31 @@ describe('FoldersView', () => {
       expect(card).toHaveAttribute('tabindex', '-1');
       expect(document.activeElement).toBe(card);
     });
+  });
+});
+
+// Técnica: estructura y CSS leído como texto, porque jsdom no calcula el diseño.
+describe('fila de la tabla de fichas', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('la celda del código sigue siendo table-cell para que el resaltado llene la fila', () => {
+    crearCarpeta('p-celda', 'f-celda', 'Proyectos');
+    StorageService.saveLink({
+      id: 'link-celda',
+      profileId: 'p-celda',
+      folderId: 'f-celda',
+      title: 'Enlace',
+      url: 'https://ejemplo.cl',
+      createdAt: '2026-10-17',
+    });
+    render(<FoldersView profileId="p-celda" />);
+
+    const celda = screen.getByRole('table').querySelector('tbody td');
+    expect(celda?.firstElementChild?.childElementCount).toBe(2);
+    const css = readFileSync('src/components/FoldersView.module.css', 'utf8');
+    expect(css.match(/^\.docCode\s*\{[^}]*\}/m)?.[0]).not.toMatch(/display:/);
+    expect(css).toMatch(/^\.docCodeBox\s*\{[^}]*display:\s*inline-flex/m);
   });
 });
