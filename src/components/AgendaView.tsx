@@ -279,9 +279,11 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
       setForm(f => (f.editingId === ev.id ? emptyEventForm(selectedDate) : f));
       reload();
     };
-    // Borrar una serie elimina todas sus repeticiones, pasadas incluidas: se confirma antes.
-    if (ev.recurrence) confirmar(`Se eliminará la serie "${ev.title}" con todas sus repeticiones.`, borrar);
-    else borrar();
+    // Una serie se borra con todas sus repeticiones, pasadas incluidas: el texto lo dice.
+    const pregunta = ev.recurrence
+      ? `Se eliminará la serie "${ev.title}" con todas sus repeticiones.`
+      : `¿Eliminar el evento "${ev.title}"? No se puede deshacer.`;
+    confirmar(pregunta, borrar);
   };
 
   // Exporta lo que el filtro deja ver: el mismo .ics que Integraciones, sin salir de la Agenda.
