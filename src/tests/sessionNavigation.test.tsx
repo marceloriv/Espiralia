@@ -331,7 +331,7 @@ describe('useTargetLanding mientras la vista sigue creciendo', () => {
     ['touchmove', () => fireEvent.touchMove(window)],
     ['pointerdown', () => fireEvent.pointerDown(window)],
     ['keydown', () => fireEvent.keyDown(window)],
-    ['2500 ms', () => act(() => void vi.advanceTimersByTime(2500))],
+    ['2500 ms', () => act(() => { vi.advanceTimersByTime(2500); })],
   ])('deja de reajustar tras %s', async (_nombre, interrumpir) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { scroll, crecerVista } = await aterrizar();
