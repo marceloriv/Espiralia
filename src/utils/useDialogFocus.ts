@@ -1,6 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+let suppressFocusRestore = false;
+
+/** Suprime temporalmente la devolución de foco al disparador durante cierres síncronos previos a una navegación. */
+export function runWithSuppressedDialogFocusRestore(fn: () => void): void {
+  const prev = suppressFocusRestore;
+  suppressFocusRestore = true;
+  try {
+    fn();
+  } finally {
+    suppressFocusRestore = prev;
+  }
+}
 
 /** Foco al montar un campo que el usuario acaba de revelar; equivale a `autoFocus` sin enfocar al cargar la página. */
 export const focusOnMount = (node: HTMLElement | null) => node?.focus();
@@ -17,7 +30,7 @@ export const useDialogFocus = (active = true) => {
   // Lectura en el primer render, antes de que `autoFocus` o un efecto muevan el foco dentro del diálogo.
   const [opener] = useState(() => document.activeElement);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     const node = ref.current;
     const focusedInside = !!node?.contains(document.activeElement);
@@ -41,7 +54,7 @@ export const useDialogFocus = (active = true) => {
     window.addEventListener('keydown', trapTab);
     return () => {
       window.removeEventListener('keydown', trapTab);
-      if (previous?.isConnected) previous.focus();
+      if (!suppressFocusRestore && previous?.isConnected) previous.focus();
     };
   }, [active, opener]);
 

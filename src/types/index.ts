@@ -161,3 +161,26 @@ export interface MoodEntry {
   disposition?: Disposition;
 }
 
+export type FilterStatus = 'todas' | 'pendientes' | 'en_progreso' | 'completadas';
+
+export type CategoryFilter = EventCategory | 'todas';
+
+export type TabType = 'all' | 'reflections' | 'quick';
+
+export type NavigationTargetType = 'todo' | 'event' | 'note' | 'goal' | 'planner' | 'link';
+
+export interface PendingJump {
+  targetView: ViewType;
+  entityType: NavigationTargetType;
+  entityId: string;
+  nonce: number;
+}
+
+export interface SessionViewFilters {
+  todo?: { selectedAreaId: string; filterStatus: FilterStatus };
+  planner?: { weekOffset: number; priorityFilter: 'todas' | Priority };
+  agenda?: { filter: CategoryFilter; selectedDate: string };
+  notes?: { activeTomo: string; activeTab: TabType; activeNoteId: string | null };
+  folders?: { selectedFolderId: string | null };
+}
+

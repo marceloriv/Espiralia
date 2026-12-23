@@ -20,3 +20,9 @@ export function turnPage(update: () => void): void {
     });
   });
 }
+
+/** Ejecuta una actualización síncrona de DOM (cerrar diálogos antes de `turnPage()` o aplicar aterrizajes). */
+export function flushViewUpdate(fn: () => void): void {
+  // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- Requerido para desmontar diálogos antes de startViewTransition y aplicar aterrizajes síncronos.
+  flushSync(fn);
+}
