@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GlobalSearchModal } from '../components/search/GlobalSearchModal';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 
 describe('GlobalSearchModal', () => {
   const profileId = 'p-modal-search';
@@ -84,5 +86,35 @@ describe('GlobalSearchModal', () => {
 
     await user.keyboard('{Escape}');
     expect(handleClose).toHaveBeenCalled();
+  });
+
+  it('registra pendingJump y ejecuta onClose antes de onNavigate al seleccionar un resultado', async () => {
+    const user = userEvent.setup();
+    const order: string[] = [];
+    const handleClose = vi.fn(() => order.push('close'));
+    const handleNavigate = vi.fn(() => order.push('navigate'));
+
+    const Probe: React.FC = () => {
+      const nav = useSessionNavigation();
+      return (
+        <span data-testid="jump-state">
+          {nav?.pendingJump ? `${nav.pendingJump.entityType}:${nav.pendingJump.entityId}` : 'none'}
+        </span>
+      );
+    };
+
+    render(
+      <SessionNavProvider key={profileId}>
+        <Probe />
+        <GlobalSearchModal isOpen={true} onClose={handleClose} onNavigate={handleNavigate} profileId={profileId} />
+      </SessionNavProvider>,
+    );
+
+    await user.type(screen.getByRole('searchbox'), 'cuaderno');
+    await user.click(await screen.findByText('Comprar cuaderno de notas'));
+
+    expect(order).toEqual(['close', 'navigate']);
+    expect(handleNavigate).toHaveBeenCalledWith('todo');
+    expect(screen.getByTestId('jump-state')).toHaveTextContent('todo:t-10');
   });
 });

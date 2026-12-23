@@ -3,6 +3,7 @@ import { ThemeToggle } from './common/ThemeToggle';
 import { LayoutDashboard, Calendar, Compass, CheckSquare, Lock, LogOut, Plus, Settings, BookOpen, Folder, Shield, Search, Share2, MoreHorizontal } from 'lucide-react';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { useHoy } from '../utils/useHoy';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import { sileo } from 'sileo';
 import type { Folder as FolderModel, Profile, ViewType } from '../types';
 import { isPinProtected } from '../services/pinHash';
@@ -79,7 +80,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const isNewNoteOpen = newNoteFolders !== null;
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const searchTriggerRef = useRef<HTMLButtonElement>(null);
+  const sessionNav = useSessionNavigation();
+  const pendingJump = sessionNav?.pendingJump ?? null;
+  const clearPendingJump = sessionNav?.clearPendingJump;
+  const prevViewRef = useRef(currentView);
   // Cada vista lee el almacenamiento al montarse; tras crear algo desde la barra se remonta para mostrarlo.
   // ponytail: remontar pierde filtros y desplazamiento de la vista; avisar a cada vista si eso molesta.
   const [contenidoVersion, setContenidoVersion] = useState(0);
@@ -90,9 +94,23 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   }, [currentView]);
 
   useEffect(() => {
+    if (prevViewRef.current !== currentView) {
+      prevViewRef.current = currentView;
+      if (pendingJump && pendingJump.targetView !== currentView) {
+        clearPendingJump?.();
+      }
+    }
+  }, [currentView, pendingJump, clearPendingJump]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isSearchOpen && document.querySelector('[aria-modal="true"]')) {
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setIsMoreOpen(false);
         setIsSearchOpen(prev => !prev);
         return;
       }
@@ -103,6 +121,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         const isEditable = target?.isContentEditable;
         if (tagName !== 'INPUT' && tagName !== 'TEXTAREA' && !isEditable) {
           e.preventDefault();
+          setIsMoreOpen(false);
           setIsSearchOpen(true);
         }
       }
@@ -110,7 +129,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isSearchOpen]);
 
   const isProtected = isPinProtected(profile);
   const lockText = isProtected ? 'Bloquear perfil' : 'Cambiar perfil';
@@ -188,7 +207,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                 type="button"
                 key={item.view}
                 className={`${styles.navItem} ${isActive ? styles.navItemActive : ''} ${item.secondary ? styles.navItemSecondary : ''}`}
-                onClick={() => onViewChange(item.view)}
+                onClick={() => {
+                  clearPendingJump?.();
+                  onViewChange(item.view);
+                }}
                 aria-current={isActive ? 'page' : undefined}
               >
                 {item.icon}
@@ -217,6 +239,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     key={item.view}
                     className={styles.moreMenuItem}
                     onClick={() => {
+                      clearPendingJump?.();
                       onViewChange(item.view);
                       setIsMoreOpen(false);
                     }}
@@ -275,10 +298,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           <h2 className={styles.headerTitle}>{VIEW_TITLES[currentView]}</h2>
           <div className={styles.headerRight}>
             <button
-              ref={searchTriggerRef}
               type="button"
               className={styles.searchTrigger}
-              onClick={() => setIsSearchOpen(true)}
+              onClick={() => {
+                setIsMoreOpen(false);
+                setIsSearchOpen(true);
+              }}
             >
               <Search size={15} aria-hidden="true" />
               <span className={styles.searchPlaceholder}>Buscar en Espiralia...</span>{' '}
@@ -344,6 +369,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         onClose={() => setIsVaultOpen(false)}
         profile={profile}
         onProfileRestored={(restored) => {
+          sessionNav?.resetFilters();
           onProfileUpdated?.(restored);
           refrescarContenido();
         }}
@@ -351,13 +377,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
       <GlobalSearchModal
         isOpen={isSearchOpen}
-        onClose={() => {
-          setIsSearchOpen(false);
-          searchTriggerRef.current?.focus();
-        }}
+        onClose={() => setIsSearchOpen(false)}
         onNavigate={(view) => {
-          onViewChange(view);
-          searchTriggerRef.current?.focus();
+          if (view !== currentView) {
+            onViewChange(view);
+          }
         }}
         profileId={profile.id}
       />
