@@ -63,6 +63,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
   const [agendaCategory, setAgendaCategory] = useState<EventCategory>('personal');
   const [manualAgendaTitle, setManualAgendaTitle] = useState('');
   const [agendaTitleEdited, setAgendaTitleEdited] = useState(false);
+  const [promotionNotes, setPromotionNotes] = useState('');
 
   const plannerTriggerRef = useRef<HTMLButtonElement>(null);
   const agendaTriggerRef = useRef<HTMLButtonElement>(null);
@@ -132,6 +133,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
       collapsePromotion(target);
       return;
     }
+    setPromotionNotes('');
     const defaultDate = parseLocalDate(dueDate) ? dueDate : toLocalDateStr(effectiveHoy);
     if (target === 'planner') {
       setPlannerDate(defaultDate);
@@ -168,7 +170,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
             priority,
             date: plannerDate,
             timeSlot: plannerTimeSlot,
-            notes: '',
+            notes: promotionNotes,
           })
         : buildAgendaEventFromTodo({
             profileId: resolvedProfileId,
@@ -177,7 +179,7 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
             startTime: agendaStartTime,
             endTime: agendaEndTime,
             category: agendaCategory,
-            notes: '',
+            notes: promotionNotes,
           });
 
     if (!result.ok) {
@@ -241,6 +243,21 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
     });
     onNavigateToTarget(view, entityType, entityId);
   };
+
+  const notesField = (id: string) => (
+    <div className={styles.promotionField}>
+      <label className={styles.formLabel} htmlFor={id}>
+        Notas (opcional)
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        className={`${styles.formInput} ${styles.promotionNotes}`}
+        value={promotionNotes}
+        onChange={e => setPromotionNotes(e.target.value)}
+      />
+    </div>
+  );
 
   return (
     /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
@@ -404,6 +421,8 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
                 </select>
               </div>
 
+              {notesField('todo-promo-planner-notes')}
+
               {promotionError && (
                 <p className={styles.promotionError} role="alert">
                   {promotionError}
@@ -502,6 +521,8 @@ export const TodoEditModal: React.FC<TodoEditModalProps> = ({
                   <option value="universidad">Universidad</option>
                 </select>
               </div>
+
+              {notesField('todo-promo-agenda-notes')}
 
               {promotionError && (
                 <p className={styles.promotionError} role="alert">

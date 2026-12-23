@@ -669,5 +669,62 @@ describe('TodoView', () => {
         savePlannerSpy.mockRestore();
       }
     });
+
+    const abrirEdicion = async (id: string) => {
+      const user = userEvent.setup();
+      StorageService.saveTodo({
+        id,
+        profileId,
+        title: 'Con notas',
+        areaId: StorageService.getAreas(profileId)[0].id,
+        priority: 'media',
+        status: 'pendiente',
+        createdAt: '2026-10-15',
+      });
+      render(<TodoView profileId={profileId} />);
+      await user.click(screen.getByRole('button', { name: /editar con notas/i }));
+      return { user, dialog: screen.getByRole('dialog', { name: /editar tarea/i }) };
+    };
+    const campoNotas = (dialog: HTMLElement) => within(dialog).getByRole('textbox', { name: 'Notas (opcional)' });
+
+    it('lleva las notas recortadas al bloque y al evento, y las vacía al abrir otro panel', async () => {
+      const { user, dialog } = await abrirEdicion('t-notas');
+
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+      await user.type(campoNotas(dialog), '  Repasar el capítulo 3  ');
+      await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+      expect(StorageService.getPlanner(profileId)[0].notes).toBe('Repasar el capítulo 3');
+
+      await user.click(within(dialog).getByRole('button', { name: /agendar en agenda/i }));
+      expect(campoNotas(dialog)).toHaveValue('');
+      await user.type(campoNotas(dialog), '  Llevar apuntes  ');
+      await user.click(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+      expect(StorageService.getEvents(profileId)[0].notes).toBe('Llevar apuntes');
+    });
+
+    it('no guarda notes si solo hay espacios', async () => {
+      const { user, dialog } = await abrirEdicion('t-espacios');
+
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+      await user.type(campoNotas(dialog), '   ');
+      await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+
+      expect(StorageService.getPlanner(profileId)[0]).not.toHaveProperty('notes');
+    });
+
+    it('conserva las notas escritas si falla el guardado por cuota', async () => {
+      const { user, dialog } = await abrirEdicion('t-cuota-notas');
+
+      await user.click(within(dialog).getByRole('button', { name: /agendar en agenda/i }));
+      await user.type(campoNotas(dialog), 'No perder esto');
+      const spy = vi.spyOn(StorageService, 'saveEvent').mockReturnValue(false);
+      try {
+        await user.click(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+        expect(within(dialog).getByRole('alert')).toBeInTheDocument();
+        expect(campoNotas(dialog)).toHaveValue('No perder esto');
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 });

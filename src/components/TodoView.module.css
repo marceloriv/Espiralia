@@ -1541,6 +1541,11 @@
   gap: 10px;
 }
 
+.promotionNotes {
+  min-height: 44px;
+  resize: vertical;
+}
+
 .promotionNotice {
   margin: 0;
   font-size: var(--text-caption);
