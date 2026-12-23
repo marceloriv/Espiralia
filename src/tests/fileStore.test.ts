@@ -108,7 +108,7 @@ describe('fileStore.importFiles en sobrescritura: todo o nada', () => {
 
     await expect(
       importFiles('p-dest', [{ name: 'nuevo.pdf', data: btoa('%PDF-1.7 nuevo') }], true),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/espacio|dato inválido/);
 
     expect((await listFiles('p-dest')).map(f => f.name)).toEqual(['previo.pdf']);
     expect((await listFiles('p-otro')).map(f => f.name)).toEqual(['ajeno.pdf']);

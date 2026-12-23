@@ -12,7 +12,7 @@ const realSetItem = Storage.prototype.setItem;
 const dump = () =>
   JSON.stringify(
     Object.keys(localStorage)
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map(key => [key, localStorage.getItem(key)]),
   );
 
@@ -186,35 +186,34 @@ describe('VaultService.restore: datos y PDF', () => {
     expect(StorageService.getTodos(result.profile.id).map(t => t.title)).toEqual(['Tarea del respaldo']);
   });
 
-  // Técnica: tabla de decisión (¿trae PDF? × estado de IndexedDB) en sobrescritura.
+  const bloqueado = {
+    open: () => {
+      const request: { error: Error; onerror?: () => void } = { error: new Error('bloqueado') };
+      queueMicrotask(() => request.onerror?.());
+      return request;
+    },
+  };
+
+  it('sin indexedDB, sobrescribir con un respaldo sin PDF funciona', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+
+    await expect(VaultService.restore(respaldo(), 'overwrite', 'p-a')).resolves.toMatchObject({ files: 0 });
+
+    expect(StorageService.getTodos('p-a').map(t => t.title)).toEqual(['Tarea del respaldo']);
+  });
+
+  // Técnica: tabla de decisión (¿trae PDF? × estado de IndexedDB) en los casos que deben fallar.
   it.each([
-    ['sin indexedDB y sin PDF en el respaldo', undefined, undefined, true],
-    ['sin indexedDB y con PDF en el respaldo', undefined, nuevoPdf, false],
-    ['con indexedDB que no abre y sin PDF', 'roto', undefined, false],
-  ] as const)('%s', async (_caso, idb, files, restaura) => {
-    vi.stubGlobal(
-      'indexedDB',
-      idb === 'roto'
-        ? {
-            open: () => {
-              const request: { error: Error; onerror?: () => void } = { error: new Error('bloqueado') };
-              queueMicrotask(() => request.onerror?.());
-              return request;
-            },
-          }
-        : undefined,
-    );
+    ['sin indexedDB y con PDF en el respaldo', undefined, nuevoPdf],
+    ['con indexedDB que no abre y sin PDF', bloqueado, undefined],
+  ])('%s: falla y el perfil no cambia', async (_caso, idb, files) => {
+    vi.stubGlobal('indexedDB', idb);
     const antes = dump();
-    const backup = { ...respaldo(), files };
 
-    const intento = VaultService.restore(backup, 'overwrite', 'p-a');
+    await expect(VaultService.restore({ ...respaldo(), files }, 'overwrite', 'p-a')).rejects.toThrow(
+      /el perfil no cambió/i,
+    );
 
-    if (restaura) {
-      await expect(intento).resolves.toMatchObject({ files: 0 });
-      expect(StorageService.getTodos('p-a').map(t => t.title)).toEqual(['Tarea del respaldo']);
-    } else {
-      await expect(intento).rejects.toThrow(/el perfil no cambió/i);
-      expect(dump()).toBe(antes);
-    }
+    expect(dump()).toBe(antes);
   });
 });

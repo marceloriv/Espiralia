@@ -68,7 +68,10 @@ export function createMemoryIndexedDB(faults: MemoryIdbFaults = {}): IDBFactory 
                   });
                 },
                 get: (id: string) => makeReq(() => map.get(id)),
-                delete: (id: string) => makeReq(() => void map.delete(id)),
+                delete: (id: string) =>
+                  makeReq(() => {
+                    map.delete(id);
+                  }),
                 index: (field: string) => ({
                   getAll: (val: string) => makeReq(() => Array.from(map.values()).filter(r => r[field] === val)),
                 }),

@@ -58,8 +58,7 @@ const run = async <T>(mode: IDBTransactionMode, op: (store: IDBObjectStore) => I
     } catch (err) {
       // Sin abortar, lo ya pedido en esta transacción se confirmaría a medias.
       tx.abort();
-      reject(err);
-      return;
+      throw err;
     }
     tx.oncomplete = () => resolve(request ? request.result : (undefined as T));
     // Sin espacio, el navegador aborta la transacción con QuotaExceededError.

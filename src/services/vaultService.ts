@@ -116,7 +116,7 @@ export class VaultService {
       const outcome = undo()
         ? 'No se pudieron restaurar los PDF, así que el perfil no cambió'
         : 'No se pudieron restaurar los PDF ni reponer todos los datos anteriores';
-      throw new Error(`${outcome}: ${reason}`);
+      throw new Error(`${outcome}: ${reason}`, { cause: err });
     }
   }
 
