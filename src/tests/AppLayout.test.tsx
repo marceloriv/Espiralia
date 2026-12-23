@@ -448,5 +448,41 @@ describe('AppLayout', () => {
     expect(onViewChange).toHaveBeenCalledWith('agenda');
     expect(screen.getByTestId('shell-jump')).toHaveTextContent('none');
   });
+
+  // Técnica: tabla de decisión (destino del salto pendiente x vista que llega desde el historial).
+  it.each([
+    ['otra vista: lo limpia', 'todo', 'none'],
+    ['la vista nueva: lo conserva', 'agenda', 't-hist'],
+  ] as const)('atrás y adelante con un salto pendiente a %s', async (_caso, destino, esperado) => {
+    const user = userEvent.setup();
+    const Probe: React.FC = () => {
+      const nav = useSessionNavigation();
+      return (
+        <div>
+          <span data-testid="history-jump">{nav?.pendingJump?.entityId ?? 'none'}</span>
+          <button
+            type="button"
+            onClick={() => nav?.setPendingJump({ targetView: destino, entityType: 'todo', entityId: 't-hist' })}
+          >
+            Fijar salto
+          </button>
+        </div>
+      );
+    };
+    const layout = (view: ViewType) => (
+      <SessionNavProvider>
+        <AppLayout profile={freeProfile} currentView={view} onViewChange={vi.fn()} onLockProfile={vi.fn()}>
+          <Probe />
+        </AppLayout>
+      </SessionNavProvider>
+    );
+
+    const { rerender } = render(layout('dashboard'));
+    await user.click(screen.getByRole('button', { name: 'Fijar salto' }));
+    // El historial cambia la vista por la ruta, sin pasar por la navegación del layout.
+    rerender(layout('agenda'));
+
+    expect(screen.getByTestId('history-jump')).toHaveTextContent(esperado);
+  });
 });
 
