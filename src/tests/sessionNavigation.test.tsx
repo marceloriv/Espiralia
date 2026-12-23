@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SessionNavProvider } from '../utils/SessionNavProvider';
 import { useSessionFilter, useSessionNavigation } from '../utils/sessionNavigation';
@@ -230,5 +230,115 @@ describe('useTargetLanding y useDialogFocus', () => {
       screen.getByRole('button', { name: 'Cerrar normal' }).click();
     });
     expect(abrir).toHaveFocus();
+  });
+});
+
+describe('useTargetLanding mientras la vista sigue creciendo', () => {
+  let crecer: () => void;
+  let conectado: boolean;
+
+  beforeEach(() => {
+    conectado = false;
+    crecer = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          crecer = () => {
+            if (conectado) callback();
+          };
+        }
+        observe() {
+          conectado = true;
+          crecer();
+        }
+        disconnect() {
+          conectado = false;
+        }
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const GrowHarness: React.FC = () => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const nav = useSessionNavigation();
+    useTargetLanding({
+      view: 'todo',
+      entityTypes: ['todo'],
+      ready: true,
+      exists: () => true,
+      onBeforeLand: vi.fn(),
+      containerRef,
+    });
+    return (
+      <div ref={containerRef} data-testid="vista">
+        <div data-focus-id="todo:t-ok" tabIndex={-1}>
+          Destino
+        </div>
+        <button
+          type="button"
+          onClick={() => nav?.setPendingJump({ targetView: 'todo', entityType: 'todo', entityId: 't-ok' })}
+        >
+          Saltar
+        </button>
+      </div>
+    );
+  };
+
+  const aterrizar = async () => {
+    render(
+      <SessionNavProvider key="p1">
+        <GrowHarness />
+      </SessionNavProvider>,
+    );
+    let alto = 100;
+    const vista = screen.getByTestId('vista');
+    vista.getBoundingClientRect = () => ({ height: alto }) as DOMRect;
+    const destino = screen.getByText('Destino');
+    const scroll = vi.fn();
+    destino.scrollIntoView = scroll;
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar' }));
+    await waitFor(() => expect(destino).toHaveAttribute('data-landing-highlight', 'true'));
+    return {
+      destino,
+      scroll,
+      crecerVista: () => {
+        alto += 100;
+        act(() => crecer());
+      },
+    };
+  };
+
+  it('repite el desplazamiento solo cuando la vista cambia de alto', async () => {
+    const { destino, scroll, crecerVista } = await aterrizar();
+    expect(scroll).toHaveBeenCalledTimes(1);
+
+    crecerVista();
+
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(scroll.mock.calls[1]).toEqual(scroll.mock.calls[0]);
+    expect(destino).toHaveFocus();
+  });
+
+  // Técnica: tabla de decisión (quién termina el reajuste).
+  it.each([
+    ['wheel', () => fireEvent.wheel(window)],
+    ['touchmove', () => fireEvent.touchMove(window)],
+    ['pointerdown', () => fireEvent.pointerDown(window)],
+    ['keydown', () => fireEvent.keyDown(window)],
+    ['2500 ms', () => act(() => void vi.advanceTimersByTime(2500))],
+  ])('deja de reajustar tras %s', async (_nombre, interrumpir) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { scroll, crecerVista } = await aterrizar();
+
+    interrumpir();
+    crecerVista();
+
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 });

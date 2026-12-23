@@ -39,9 +39,33 @@ const findFocusTarget = (container: HTMLElement | null, targetKey: string): HTML
   return null;
 };
 
-const attachLandingHighlight = (el: HTMLElement): (() => void) => {
+/** Repite el desplazamiento mientras la vista cambie de alto: FullCalendar sigue creciendo tras el primero. */
+const followGrowth = (container: HTMLElement | null, scroll: () => void): (() => void) => {
+  if (!container || typeof ResizeObserver !== 'function') return () => {};
+  // El observador avisa al empezar a observar: comparar el alto evita reiniciar el desplazamiento en curso.
+  let height = container.getBoundingClientRect().height;
+  const observer = new ResizeObserver(() => {
+    const next = container.getBoundingClientRect().height;
+    if (next === height) return;
+    height = next;
+    scroll();
+  });
+  // Si la persona desplaza, el reajuste no debe devolverla al elemento.
+  const stop = () => {
+    observer.disconnect();
+    window.removeEventListener('wheel', stop);
+    window.removeEventListener('touchmove', stop);
+  };
+  observer.observe(container);
+  window.addEventListener('wheel', stop, { passive: true });
+  window.addEventListener('touchmove', stop, { passive: true });
+  return stop;
+};
+
+const attachLandingHighlight = (el: HTMLElement, stopFollowing: () => void): (() => void) => {
   el.setAttribute(HIGHLIGHT_ATTR, 'true');
   const removeHighlight = () => {
+    stopFollowing();
     window.clearTimeout(timerId);
     window.removeEventListener('pointerdown', removeHighlight);
     window.removeEventListener('keydown', removeHighlight);
@@ -132,10 +156,13 @@ export const useTargetLanding = ({
 
       clearHighlight();
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
-      highlightCleanupRef.current = attachLandingHighlight(el);
+      const scroll = () => {
+        if (typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        }
+      };
+      scroll();
+      highlightCleanupRef.current = attachLandingHighlight(el, followGrowth(containerRef.current, scroll));
       el.focus({ preventScroll: true });
     });
     return () => {
