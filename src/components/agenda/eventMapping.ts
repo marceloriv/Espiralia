@@ -120,7 +120,10 @@ export const findLandingDate = (ev: AgendaEvent, selectedDate: string, todayStr:
   }
 
   const startSearch = validEvDate > todayStr ? validEvDate : todayStr;
-  return findMatchingDay(ev, startSearch, 1, validEvDate, validUntil) ?? validEvDate;
+  const ahead = findMatchingDay(ev, startSearch, 1, validEvDate, validUntil);
+  if (ahead) return ahead;
+  if (validEvDate > todayStr) return validEvDate;
+  return findMatchingDay(ev, todayStr, -1, validEvDate) ?? validEvDate;
 };
 
 /** ¿Cae al menos un día de la serie entre su inicio y su término? Basta revisar una semana. */

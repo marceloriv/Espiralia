@@ -518,6 +518,22 @@ describe('AgendaView', () => {
       ).toBe('2026-10-07');
     });
 
+    // Técnica: tabla de decisión (serie sin repeticiones hacia adelante: con o sin una en los 7 días previos).
+    it('en una serie activa sin repeticiones restantes busca hasta 7 días hacia atrás desde hoy', () => {
+      const serie = (date: string): AgendaEvent => ({
+        id: 's',
+        profileId,
+        title: 'Por terminar',
+        date,
+        category: 'personal',
+        recurrence: { daysOfWeek: [3], until: '2026-10-17' },
+      });
+
+      expect(findLandingDate(serie('2026-09-02'), '2026-10-16', '2026-10-16')).toBe('2026-10-14');
+      // Empieza el jueves 15: no hay miércoles hasta el término y no se busca antes del inicio.
+      expect(findLandingDate(serie('2026-10-15'), '2026-10-16', '2026-10-16')).toBe('2026-10-15');
+    });
+
     it('aterriza en evento de otra fecha y categoría sin alterar el filtro del usuario', async () => {
       const user = userEvent.setup();
       seed({ id: 'ev-jump', title: 'Cita Médica', date: '2026-12-28', category: 'urgente' });
