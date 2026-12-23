@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { AppLayout } from '../components/AppLayout';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import type { Profile, ViewType } from '../types';
 
 const freeProfile: Profile = { id: 'p-1', name: 'Francisca', avatar: 'F', createdAt: '2026-10-09' };
@@ -394,6 +396,93 @@ describe('AppLayout', () => {
       </AppLayout>,
     );
     expect(getFoldersSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignora Ctrl+K y / cuando otro modal está abierto, y restaura foco solo al cancelar búsqueda', async () => {
+    const user = userEvent.setup();
+    StorageService.saveTodo({
+      id: 't-shell',
+      profileId: freeProfile.id,
+      title: 'Tarea buscable en shell',
+      priority: 'media',
+      status: 'pendiente',
+      areaId: 'a-1',
+      createdAt: '2026-10-15',
+    });
+
+    const onViewChange = vi.fn();
+    const JumpObserver: React.FC = () => {
+      const nav = useSessionNavigation();
+      return <span data-testid="shell-jump">{nav?.pendingJump?.entityId ?? 'none'}</span>;
+    };
+
+    render(
+      <SessionNavProvider key={freeProfile.id}>
+        <AppLayout profile={freeProfile} currentView="todo" onViewChange={onViewChange} onLockProfile={vi.fn()}>
+          <JumpObserver />
+        </AppLayout>
+      </SessionNavProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /\+ acción rápida/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Control>}k{/Control}');
+    expect(screen.queryByRole('dialog', { name: /búsqueda global/i })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    const searchBtn = screen.getByRole('button', { name: /buscar en espiralia/i });
+    await user.click(searchBtn);
+    expect(screen.getByRole('dialog', { name: /búsqueda global/i })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(searchBtn));
+
+    await user.click(searchBtn);
+    await user.type(screen.getByRole('searchbox'), 'buscable');
+    await user.click(await screen.findByText('Tarea buscable en shell'));
+
+    expect(onViewChange).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(searchBtn);
+    expect(screen.getByTestId('shell-jump')).toHaveTextContent('t-shell');
+
+    await user.click(screen.getByRole('button', { name: /^agenda$/i }));
+    expect(onViewChange).toHaveBeenCalledWith('agenda');
+    expect(screen.getByTestId('shell-jump')).toHaveTextContent('none');
+  });
+
+  // Técnica: tabla de decisión (destino del salto pendiente x vista que llega desde el historial).
+  it.each([
+    ['otra vista: lo limpia', 'todo', 'none'],
+    ['la vista nueva: lo conserva', 'agenda', 't-hist'],
+  ] as const)('atrás y adelante con un salto pendiente a %s', async (_caso, destino, esperado) => {
+    const user = userEvent.setup();
+    const Probe: React.FC = () => {
+      const nav = useSessionNavigation();
+      return (
+        <div>
+          <span data-testid="history-jump">{nav?.pendingJump?.entityId ?? 'none'}</span>
+          <button
+            type="button"
+            onClick={() => nav?.setPendingJump({ targetView: destino, entityType: 'todo', entityId: 't-hist' })}
+          >
+            Fijar salto
+          </button>
+        </div>
+      );
+    };
+    const layout = (view: ViewType) => (
+      <SessionNavProvider>
+        <AppLayout profile={freeProfile} currentView={view} onViewChange={vi.fn()} onLockProfile={vi.fn()}>
+          <Probe />
+        </AppLayout>
+      </SessionNavProvider>
+    );
+
+    const { rerender } = render(layout('dashboard'));
+    await user.click(screen.getByRole('button', { name: 'Fijar salto' }));
+    // El historial cambia la vista por la ruta, sin pasar por la navegación del layout.
+    rerender(layout('agenda'));
+
+    expect(screen.getByTestId('history-jump')).toHaveTextContent(esperado);
   });
 });
 

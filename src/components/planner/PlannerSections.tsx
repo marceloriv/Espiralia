@@ -115,6 +115,7 @@ interface PlannerSidebarProps {
   onToggleHabitDay: (habitId: string, dayIndex: number) => void;
   onSelectEnergy: (value: string) => void;
   onGoalsChange: () => void;
+  landNonce?: number;
 }
 
 /** Columna lateral del Planner: prioridades de la semana, hábitos, energía diaria y metas. */
@@ -128,6 +129,7 @@ export const PlannerSidebar: React.FC<PlannerSidebarProps> = ({
   onToggleHabitDay,
   onSelectEnergy,
   onGoalsChange,
+  landNonce,
 }) => (
   <aside className={styles.drawerArea}>
     <div className={styles.topPrioritiesCard}>
@@ -219,6 +221,6 @@ export const PlannerSidebar: React.FC<PlannerSidebarProps> = ({
       </div>
     </div>
 
-    <GoalsDrawer profileId={profileId} onGoalsChange={onGoalsChange} />
+    <GoalsDrawer profileId={profileId} onGoalsChange={onGoalsChange} landNonce={landNonce} />
   </aside>
 );

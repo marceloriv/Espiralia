@@ -16,7 +16,12 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onToggleSubItem, onDel
   const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   return (
-    <article className={styles.goalCard} aria-labelledby={`goal-title-${goal.id}`}>
+    <article
+      data-focus-id={`goal:${goal.id}`}
+      tabIndex={-1}
+      className={styles.goalCard}
+      aria-labelledby={`goal-title-${goal.id}`}
+    >
       <div className={styles.headerRow}>
         {goal.category && <span className={styles.categoryBadge}>{goal.category}</span>}
         <span className={styles.categoryBadge}>{goal.period === 'mensual' ? 'Mensual' : 'Semanal'}</span>

@@ -26,7 +26,10 @@ describe('turnPage', () => {
   it('inicia la transición cuando hay soporte y el usuario no pidió menos movimiento', () => {
     setReducedMotion(false);
     const update = vi.fn();
-    const start = vi.fn((cb: () => void) => cb());
+    const start = vi.fn((cb: () => void) => {
+      cb();
+      return { finished: Promise.resolve() };
+    });
     vtDoc.startViewTransition = start;
 
     turnPage(update);
@@ -62,7 +65,13 @@ describe('CSS de pasar la página y del grano', () => {
     expect(indexCss).toMatch(/::view-transition-new\(pagina\)\s*\{[^}]*pagina-entra 240ms/);
     expect(indexCss).toMatch(/@keyframes pagina-entra\s*\{[^}]*translateX\(8px\)/);
     expect(indexCss).toMatch(/::view-transition-old\(root\),\s*::view-transition-new\(root\)\s*\{[^}]*animation:\s*none/);
-    expect(appLayoutCss).toMatch(/\.contentArea\s*\{[^}]*view-transition-name:\s*pagina/);
+  });
+
+  it('el nombre de la página solo existe durante la transición, para no encerrar los modales bajo las barras', () => {
+    expect(appLayoutCss.match(/^\.contentArea\s*\{[^}]*\}/m)?.[0]).not.toContain('view-transition-name');
+    expect(appLayoutCss).toMatch(
+      /:global\(html\[data-page-turn\]\) \.contentArea\s*\{[^}]*view-transition-name:\s*pagina/,
+    );
   });
 
   it('con prefers-reduced-motion se apagan las animaciones de la transición', () => {
@@ -76,5 +85,57 @@ describe('CSS de pasar la página y del grano', () => {
     expect(body).not.toMatch(/position:\s*fixed/);
     // `mix-blend-mode: normal` no mezcla nada: solo anula el plus-lighter del navegador durante el cambio de tema (src/utils/theme.ts).
     expect(indexCss.replace(/mix-blend-mode:\s*normal;/g, '')).not.toMatch(/mix-blend-mode/);
+  });
+});
+
+describe('atributo data-page-turn', () => {
+  const marcado = () => document.documentElement.hasAttribute('data-page-turn');
+  // Cada transición queda pendiente hasta que la prueba la resuelve o la rechaza.
+  const simular = () => {
+    const pendientes: { resolve: () => void; reject: (error: Error) => void }[] = [];
+    const durante: boolean[] = [];
+    vtDoc.startViewTransition = vi.fn((cb: () => void) => {
+      durante.push(marcado());
+      cb();
+      return { finished: new Promise<void>((resolve, reject) => pendientes.push({ resolve, reject })) };
+    });
+    return { pendientes, durante };
+  };
+
+  it('está puesto antes de capturar la página y se quita al terminar', async () => {
+    setReducedMotion(false);
+    const { pendientes, durante } = simular();
+
+    turnPage(vi.fn());
+    expect(durante).toEqual([true]);
+    expect(marcado()).toBe(true);
+    pendientes[0].resolve();
+
+    await vi.waitFor(() => expect(marcado()).toBe(false));
+  });
+
+  it('con dos cambios seguidos, el primero no quita el atributo del segundo', async () => {
+    setReducedMotion(false);
+    const { pendientes } = simular();
+
+    turnPage(vi.fn());
+    turnPage(vi.fn());
+    pendientes[0].resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(marcado()).toBe(true);
+    pendientes[1].resolve();
+
+    await vi.waitFor(() => expect(marcado()).toBe(false));
+  });
+
+  it('se quita también si la transición falla', async () => {
+    setReducedMotion(false);
+    const { pendientes } = simular();
+
+    turnPage(vi.fn());
+    pendientes[0].reject(new Error('cancelada'));
+
+    await vi.waitFor(() => expect(marcado()).toBe(false));
   });
 });

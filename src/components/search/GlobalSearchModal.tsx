@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useDialogFocus } from '../../utils/useDialogFocus';
+import { flushViewUpdate } from '../../utils/pageTurn';
+import { useSessionNavigation } from '../../utils/sessionNavigation';
+import { runWithSuppressedDialogFocusRestore, useDialogFocus } from '../../utils/useDialogFocus';
 import { useEscapeKey } from '../../utils/useEscapeKey';
 import {
   Search,
@@ -41,6 +43,7 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
   const [rawIndex, setRawIndex] = useState(0);
   const [results, setResults] = useState<GroupedSearchResults>(EMPTY_RESULTS);
   const inputRef = useRef<HTMLInputElement>(null);
+  const sessionNav = useSessionNavigation();
   const getItemId = (item: SearchResultItem) => `search-opt-${item.type}-${item.id}`;
 
   const dialogRef = useDialogFocus();
@@ -86,6 +89,18 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
     }
   }, [selectedIndex, flatResults]);
 
+  const selectResult = (item: SearchResultItem) => {
+    sessionNav?.setPendingJump({
+      targetView: item.targetView,
+      entityType: item.type,
+      entityId: item.id,
+    });
+    runWithSuppressedDialogFocusRestore(() => {
+      flushViewUpdate(() => onClose());
+    });
+    onNavigate(item.targetView);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -105,15 +120,13 @@ const GlobalSearchModalContent: React.FC<Omit<GlobalSearchModalProps, 'isOpen'>>
       e.preventDefault();
       const target = flatResults[selectedIndex >= 0 ? selectedIndex : 0];
       if (target) {
-        onNavigate(target.targetView);
-        onClose();
+        selectResult(target);
       }
     }
   };
 
   const handleItemClick = (item: SearchResultItem) => {
-    onNavigate(item.targetView);
-    onClose();
+    selectResult(item);
   };
 
   const renderGroup = (

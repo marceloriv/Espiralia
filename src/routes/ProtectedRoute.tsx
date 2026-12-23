@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { RouteLoadingFallback } from '../components/RouteLoadingFallback';
 import type { ViewType, Profile } from '../types';
 import { turnPage } from '../utils/pageTurn';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
 
 const AppLayout = lazy(() => import('../components/AppLayout').then(m => ({ default: m.AppLayout })));
 
@@ -38,15 +39,17 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
-      <AppLayout
-        profile={activeProfile}
-        currentView={currentView}
-        onViewChange={handleViewChange}
-        onLockProfile={onLockProfile}
-        onProfileUpdated={onProfileUpdated}
-      >
-        <Outlet />
-      </AppLayout>
+      <SessionNavProvider key={activeProfile.id}>
+        <AppLayout
+          profile={activeProfile}
+          currentView={currentView}
+          onViewChange={handleViewChange}
+          onLockProfile={onLockProfile}
+          onProfileUpdated={onProfileUpdated}
+        >
+          <Outlet />
+        </AppLayout>
+      </SessionNavProvider>
     </Suspense>
   );
 };

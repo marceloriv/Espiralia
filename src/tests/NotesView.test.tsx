@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NotesView } from '../components/NotesView';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 
 describe('NotesView', () => {
   const profileId = 'p-notes-view';
@@ -202,5 +204,51 @@ describe('NotesView', () => {
     });
 
     expect(screen.getByRole('button', { name: /^plena$/i })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('aterriza en nota de otro tomo, sale de edición de pliego y sincroniza borradores', async () => {
+    const user = userEvent.setup();
+    StorageService.saveNote({
+      id: 'n-t2',
+      profileId,
+      title: 'Idea de Arquitectura',
+      content: 'Contenido en tomo 2',
+      isReflection: false,
+      folderId: 'tomo-02',
+      tags: [],
+      createdAt: '2026-10-15',
+      updatedAt: '2026-10-15',
+    });
+
+    const Harness: React.FC = () => {
+      const nav = useSessionNavigation();
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => nav?.setPendingJump({ targetView: 'notes', entityType: 'note', entityId: 'n-t2' })}
+          >
+            Saltar a nota
+          </button>
+          <NotesView profileId={profileId} />
+        </div>
+      );
+    };
+
+    render(
+      <SessionNavProvider key={profileId}>
+        <Harness />
+      </SessionNavProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /editar pliego/i }));
+    await user.click(screen.getByRole('button', { name: 'Saltar a nota' }));
+
+    await waitFor(() => {
+      const card = document.querySelector('[data-focus-id="note:n-t2"]');
+      expect(card).not.toBeNull();
+      expect(document.activeElement).toBe(card);
+    });
+    expect(screen.getByRole('button', { name: /editar pliego/i })).toBeInTheDocument();
   });
 });

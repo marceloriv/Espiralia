@@ -10,6 +10,7 @@ export interface BujoCardProps {
   note: Note;
   folder?: Folder;
   isActive?: boolean;
+  'data-focus-id'?: string;
   onSelect: (note: Note) => void;
   onEdit: (note: Note) => void;
   onDelete: (note: Note) => void;
@@ -19,6 +20,7 @@ export const BujoCard: React.FC<BujoCardProps> = ({
   note,
   folder,
   isActive = false,
+  'data-focus-id': dataFocusId,
   onSelect,
   onEdit,
   onDelete,
@@ -73,6 +75,7 @@ export const BujoCard: React.FC<BujoCardProps> = ({
       as="article"
       tinte={TINTE_DE_MODULO.notas}
       className={`${styles.card} ${isActive ? styles.cardActive : ''}`}
+      data-focus-id={dataFocusId}
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
       tabIndex={0}

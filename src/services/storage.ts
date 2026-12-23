@@ -1,13 +1,14 @@
 import type { Profile, AgendaEvent, PlannerBlock, TodoItem, Area, TaskStatus, Priority, Goal, Note, Folder, LinkItem, HabitTrackerItem, MoodEntry, Disposition } from '../types';
-import { isoWeekKey } from '../utils/localDate';
+import { isoWeekKey, parseIsoWeekMonday } from '../utils/localDate';
 
 const PROFILES_KEY = 'espiralia_profiles';
 const ACTIVE_PROFILE_KEY = 'espiralia_active_profile_id';
 
 const getScopedKey = (profileId: string, domain: string) => `espiralia_${profileId}_${domain}`;
 
-/** Semana de un bloque del Planner. Los guardados antes de que existiera `weekKey` cuentan como de la semana en curso. */
-export const blockWeekKey = (block: PlannerBlock): string => block.weekKey ?? isoWeekKey(new Date());
+/** Semana de un bloque del Planner. Los guardados antes de que existiera `weekKey` o con formato corrupto cuentan como de la semana de `hoy`. */
+export const blockWeekKey = (block: PlannerBlock, hoy: Date = new Date()): string =>
+  block.weekKey && parseIsoWeekMonday(block.weekKey) ? block.weekKey : isoWeekKey(hoy);
 
 const SEMANA_SIN_MARCAS = (): boolean[] => Array<boolean>(7).fill(false);
 

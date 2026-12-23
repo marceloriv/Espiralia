@@ -16,6 +16,11 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 const mockResizeObserver = class ResizeObserver {
+  // Misma firma que el nativo: sin constructor, CodeQL da por sobrante el callback que pasa la app.
+  readonly callback: ResizeObserverCallback;
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
   observe = vi.fn();
   unobserve = vi.fn();
   disconnect = vi.fn();
