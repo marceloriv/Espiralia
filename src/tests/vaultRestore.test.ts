@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { VaultService } from '../services/vaultService';
 import { StorageService } from '../services/storage';
 import type { ProfileBackup } from '../services/vaultCrypto';
+import { addFile, listFiles } from '../services/fileStore';
+import { createMemoryIndexedDB, type MemoryIdbFaults } from './memoryIndexedDB';
 
 type Mode = 'overwrite' | 'new_profile';
 
@@ -128,5 +130,91 @@ describe('VaultService.restoreProfile: todo o nada', () => {
     expect(localStorage.getItem('espiralia_p-a_habits')).toBe(habits);
     expect(localStorage.getItem('espiralia_p-a_moods')).toBe(moods);
     expect(StorageService.getTodos('p-a').map(t => t.title)).toEqual(['Tarea del respaldo']);
+  });
+});
+
+describe('VaultService.restore: datos y PDF', () => {
+  const nuevoPdf = [{ name: 'nuevo.pdf', data: btoa('%PDF-1.7 nuevo') }] as unknown as ProfileBackup['files'];
+  const nombres = async (profileId: string) => (await listFiles(profileId)).map(f => f.name);
+
+  let faults: MemoryIdbFaults;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    sembrar('p-a', 'Ana');
+    sembrar('p-b', 'Beto');
+    faults = {};
+    vi.stubGlobal('indexedDB', createMemoryIndexedDB(faults));
+    await addFile('p-a', 'f', new File(['%PDF-1.7 previo'], 'previo.pdf'));
+    await addFile('p-b', 'f', new File(['%PDF-1.7 ajeno'], 'ajeno.pdf'));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('restaura datos y PDF sin tocar otro perfil', async () => {
+    const result = await VaultService.restore({ ...respaldo(), files: nuevoPdf }, 'overwrite', 'p-a');
+
+    expect(result.files).toBe(1);
+    expect(result.filesError).toBeUndefined();
+    expect(await nombres('p-a')).toEqual(['nuevo.pdf']);
+    expect(await nombres('p-b')).toEqual(['ajeno.pdf']);
+    expect(StorageService.getTodos('p-a').map(t => t.title)).toEqual(['Tarea del respaldo']);
+  });
+
+  it('en sobrescritura, si los PDF fallan no cambia nada y lo dice', async () => {
+    const antes = dump();
+    faults.put = 'abort';
+
+    await expect(VaultService.restore({ ...respaldo(), files: nuevoPdf }, 'overwrite', 'p-a')).rejects.toThrow(
+      /el perfil no cambió/i,
+    );
+
+    expect(dump()).toBe(antes);
+    expect(await nombres('p-a')).toEqual(['previo.pdf']);
+  });
+
+  it('en un perfil nuevo, si los PDF fallan conserva los datos e informa', async () => {
+    faults.put = 'abort';
+
+    const result = await VaultService.restore({ ...respaldo(), files: nuevoPdf }, 'new_profile', 'p-a');
+
+    expect(result.filesError).toMatch(/espacio/i);
+    expect(StorageService.getProfiles()).toHaveLength(3);
+    expect(StorageService.getTodos(result.profile.id).map(t => t.title)).toEqual(['Tarea del respaldo']);
+  });
+
+  // Técnica: tabla de decisión (¿trae PDF? × estado de IndexedDB) en sobrescritura.
+  it.each([
+    ['sin indexedDB y sin PDF en el respaldo', undefined, undefined, true],
+    ['sin indexedDB y con PDF en el respaldo', undefined, nuevoPdf, false],
+    ['con indexedDB que no abre y sin PDF', 'roto', undefined, false],
+  ] as const)('%s', async (_caso, idb, files, restaura) => {
+    vi.stubGlobal(
+      'indexedDB',
+      idb === 'roto'
+        ? {
+            open: () => {
+              const request: { error: Error; onerror?: () => void } = { error: new Error('bloqueado') };
+              queueMicrotask(() => request.onerror?.());
+              return request;
+            },
+          }
+        : undefined,
+    );
+    const antes = dump();
+    const backup = { ...respaldo(), files };
+
+    const intento = VaultService.restore(backup, 'overwrite', 'p-a');
+
+    if (restaura) {
+      await expect(intento).resolves.toMatchObject({ files: 0 });
+      expect(StorageService.getTodos('p-a').map(t => t.title)).toEqual(['Tarea del respaldo']);
+    } else {
+      await expect(intento).rejects.toThrow(/el perfil no cambió/i);
+      expect(dump()).toBe(antes);
+    }
   });
 });

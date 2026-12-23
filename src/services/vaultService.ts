@@ -95,6 +95,32 @@ export class VaultService {
   }
 
   /**
+   * Restaura datos y PDF. En sobrescritura es todo o nada; en un perfil nuevo, si fallan los PDF se conservan
+   * los datos (no se destruyó nada) y el motivo llega en `filesError`.
+   */
+  public static async restore(
+    backup: ProfileBackup,
+    mode: 'overwrite' | 'new_profile',
+    targetProfileId?: string
+  ): Promise<{ profile: Profile; counts: Record<string, number>; files: number; filesError?: string }> {
+    const { profile, counts, undo } = this.applyBackup(backup, mode, targetProfileId);
+    // Sin PDF en el respaldo solo queda borrar los del perfil sobrescrito, y sin indexedDB no hay ninguno.
+    if (!backup.files?.length && (mode === 'new_profile' || typeof indexedDB === 'undefined')) {
+      return { profile, counts, files: 0 };
+    }
+    try {
+      return { profile, counts, files: await this.restoreFiles(backup, profile.id, mode) };
+    } catch (err) {
+      const reason = (err as Error).message;
+      if (mode === 'new_profile') return { profile, counts, files: 0, filesError: reason };
+      const outcome = undo()
+        ? 'No se pudieron restaurar los PDF, así que el perfil no cambió'
+        : 'No se pudieron restaurar los PDF ni reponer todos los datos anteriores';
+      throw new Error(`${outcome}: ${reason}`);
+    }
+  }
+
+  /**
    * Valida estrictamente que el objeto recibido cumpla con el esquema ProfileBackup.
    */
   public static validateBackup(data: unknown): data is ProfileBackup {
