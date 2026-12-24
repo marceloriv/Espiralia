@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, ArrowRight } from 'lucide-react';
 import { sileo } from 'sileo';
 import type { Profile } from '../types';
@@ -39,6 +39,13 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
   const [createPinError, setCreatePinError] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Perfiles protegidos que esperan su PIN para exportarse, de uno en uno.
+  const [exportQueue, setExportQueue] = useState<Profile[]>([]);
+  const downloadedRef = useRef(false);
+  const pinInputRef = useRef<HTMLInputElement>(null);
+  const exporting = exportQueue.length > 0;
+  const pinTarget = exportQueue[0] ?? selectedProfileForPin;
+
   useEffect(() => {
     document.title = 'Acceso · Espiralia';
   }, []);
@@ -69,11 +76,52 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
     }
   };
 
-  const executeVerify = React.useCallback(async () => {
-    const target = selectedProfileForPin || profiles.find(isPinProtected) || profiles[0] || null;
+  // Un archivo por perfil, en el mismo formato que importa la bóveda del cuaderno (VaultModal).
+  const downloadBackups = async (targets: Profile[]) => {
+    // Los respaldos se leen en paralelo (cada perfil es independiente) y se descargan después, en el orden de la lista.
+    // Con los PDF de Carpetas si IndexedDB responde; si no, el respaldo de ese perfil sale igual sin ellos.
+    const backups = await Promise.all(
+      targets.map(p => VaultService.exportProfileWithFiles(p.id).catch(() => VaultService.exportProfile(p.id))),
+    );
+    targets.forEach((p, i) =>
+      downloadFile(JSON.stringify(backups[i], null, 2), VaultService.backupFilename(p.name, 'json'), 'application/json'),
+    );
+    if (targets.length > 0) downloadedRef.current = true;
+  };
+
+  const announceExport = () => {
+    if (!downloadedRef.current) return;
+    sileo.success({ title: 'Respaldo exportado', description: 'Restáuralo desde dentro del cuaderno, en Bóveda Offline.' });
+  };
+
+  const nextInQueue = () => {
+    const rest = exportQueue.slice(1);
+    setExportQueue(rest);
+    setPinInput('');
+    setPinError(false);
+    if (rest.length === 0) announceExport();
+    else pinInputRef.current?.focus();
+  };
+
+  // Cerrar el diálogo al exportar solo salta ese perfil: quien olvidó un PIN puede exportar los demás.
+  const closePinDialog = () => {
+    if (!exporting) setSelectedProfileForPin(null);
+    // Con el PIN verificándose no se salta: la descarga en curso avanza la cola por sí sola.
+    else if (!busy) nextInQueue();
+  };
+
+  const executeVerify = async () => {
+    const target = exporting ? exportQueue[0] : selectedProfileForPin || profiles.find(isPinProtected) || profiles[0] || null;
     if (!target || busy) return;
     setBusy(true);
     const ok = await verifyPin(target, pinInput).catch(() => false);
+    if (ok && exporting) {
+      // Exportar no abre sesión: ni perfil activo ni onSelectProfile.
+      await downloadBackups([target]);
+      setBusy(false);
+      nextInQueue();
+      return;
+    }
     setBusy(false);
 
     if (ok) {
@@ -84,27 +132,28 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
       setPinError(true);
       sileo.error({ title: 'PIN incorrecto' });
     }
-  }, [selectedProfileForPin, profiles, busy, pinInput, onSelectProfile]);
+  };
 
-  useEscapeKey(() => setSelectedProfileForPin(null), !!selectedProfileForPin && !isCreating);
+  useEscapeKey(closePinDialog, !!pinTarget && !isCreating);
   const createDialogRef = useDialogFocus(isCreating);
-  const pinDialogRef = useDialogFocus(!!selectedProfileForPin && !isCreating);
+  const pinDialogRef = useDialogFocus(!!pinTarget && !isCreating);
 
-  // Un archivo por perfil, en el mismo formato que importa la bóveda del cuaderno (VaultModal).
   const handleExportBackups = async () => {
-    if (profiles.length === 0) {
+    // Lectura fresca: otra pestaña pudo poner un PIN.
+    const current = StorageService.getProfiles();
+    if (current.length === 0) {
       sileo.info({ title: 'No hay perfiles para respaldar' });
       return;
     }
-    // Los respaldos se leen en paralelo (cada perfil es independiente) y se descargan después, en el orden de la lista.
-    // Con los PDF de Carpetas si IndexedDB responde; si no, el respaldo de ese perfil sale igual sin ellos.
-    const backups = await Promise.all(
-      profiles.map(p => VaultService.exportProfileWithFiles(p.id).catch(() => VaultService.exportProfile(p.id))),
-    );
-    profiles.forEach((p, i) =>
-      downloadFile(JSON.stringify(backups[i], null, 2), VaultService.backupFilename(p.name, 'json'), 'application/json'),
-    );
-    sileo.success({ title: 'Respaldo exportado', description: 'Restáuralo desde dentro del cuaderno, en Bóveda Offline.' });
+    setProfiles(current);
+    setSelectedProfileForPin(null);
+    setPinInput('');
+    setPinError(false);
+    downloadedRef.current = false;
+    await downloadBackups(current.filter(p => !isPinProtected(p)));
+    const locked = current.filter(isPinProtected);
+    setExportQueue(locked);
+    if (locked.length === 0) announceExport();
   };
 
   const handleVerifyPin = async (e?: React.SyntheticEvent) => {
@@ -256,7 +305,12 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
         <button
           type="button"
           className={styles.footerTextBtn}
-          onClick={() => sileo.info({ title: 'Espiralia no puede restablecer un PIN: solo guarda su hash en este navegador.' })}
+          onClick={() =>
+            sileo.info({
+              title: 'Espiralia no puede restablecer un PIN: solo guarda su hash en este navegador.',
+              description: 'Sin el PIN no se puede abrir el perfil ni exportar sus datos.',
+            })
+          }
         >
           ¿Olvidaste tu PIN?
         </button>
@@ -354,7 +408,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
       )}
 
       {/* Modal PIN */}
-      {selectedProfileForPin && (
+      {pinTarget && (
         /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
         <div
           ref={pinDialogRef}  className={styles.modalBackdrop}
@@ -363,9 +417,9 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
           aria-labelledby="verify-pin-title"
         >
           <div className={styles.modalBox}>
-            <h3 id="verify-pin-title" className={styles.cardHeading}>Ingresa tu PIN</h3>
+            <h3 id="verify-pin-title" className={styles.cardHeading}>{exporting ? 'PIN para exportar' : 'Ingresa tu PIN'}</h3>
             <p className={styles.brandSubtitle} style={{ textAlign: 'center', marginBottom: 16 }}>
-              Perfil: {selectedProfileForPin.name}
+              Perfil: {pinTarget.name}
             </p>
 
             {/* Indicador visual de la cerradura de combinación: refleja el input real, 4 casillas y hasta 6. */}
@@ -387,6 +441,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
                   PIN de acceso
                 </label>
                 <input
+                  ref={pinInputRef}
                   id="verify-pin-input"
                   type="password"
                   inputMode="numeric"
@@ -413,12 +468,12 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
                 <button
                   type="button"
                   className={styles.btnSecondary}
-                  onClick={() => setSelectedProfileForPin(null)}
+                  onClick={closePinDialog}
                 >
-                  Cancelar
+                  {exportQueue.length > 1 ? 'Omitir' : 'Cancelar'}
                 </button>
                 <button type="submit" className={styles.btnSubmit} disabled={busy}>
-                  Desbloquear
+                  {exporting ? 'Exportar respaldo' : 'Desbloquear'}
                 </button>
               </div>
             </form>
