@@ -57,6 +57,12 @@ const loadWeekPriorities = (profileId: string) =>
     .filter(t => t.status !== 'completada' && t.priority === 'alta')
     .slice(0, 3);
 
+// WCAG 2.4.11: Chrome no desplaza un control que ya asoma en la grilla, aunque quede bajo el desvanecido.
+// Con el ratón no se mueve nada: el control se correría bajo el puntero.
+const mostrarFocoDeTeclado = (e: React.FocusEvent) => {
+  if (e.target.matches(':focus-visible')) e.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+};
+
 export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfileId, profile }) => {
   const hoy = useHoy();
   const profileId = profile?.id ?? propProfileId ?? '';
@@ -310,7 +316,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
 
       {/* Grid Principal & Barra Lateral Stitch */}
       <div className={styles.mainContent}>
-        <section className={styles.gridArea} aria-label="Grilla semanal de bloques">
+        <section className={styles.gridArea} aria-label="Grilla semanal de bloques" onFocus={mostrarFocoDeTeclado}>
           <Pliego as="div" className={styles.weekPliego}>
             <div className={styles.weeklyGrid}>
               {legacyBlocks.length > 0 && (

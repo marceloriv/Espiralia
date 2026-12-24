@@ -210,6 +210,8 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
+  /* El foco no queda bajo el desvanecido de 48px (WCAG 2.4.11). */
+  scroll-padding-inline: 48px;
   padding: 1.25rem;
   background-color: var(--color-canvas);
 }
