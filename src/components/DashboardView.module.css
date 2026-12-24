@@ -2611,7 +2611,10 @@
 .mainLeftCol .cardHeader,
 .mainLeftCol .distractionHeader {
   align-items: flex-end;
-  height: calc(var(--renglon) * 2);
+  /* Si el texto envuelve, la cabecera crece de a renglones enteros en vez de pisar lo de abajo. */
+  min-height: calc(var(--renglon) * 2);
+  align-content: flex-end;
+  row-gap: 0;
   margin: 0;
   padding: 0;
   border: none;
@@ -2668,8 +2671,20 @@
 .mainLeftCol .cardLink {
   display: flex;
   align-items: flex-end;
-  height: calc(var(--renglon) * 2);
+  min-height: calc(var(--renglon) * 2);
 }
+/* Al envolver, el hueco entre etiquetas y el relleno de la insignia descuadraban el rayado. Escritorio queda igual. */
+@media (max-width: 1024px) {
+  .mainLeftCol .focusChipsRow {
+    row-gap: 0;
+  }
+
+  .mainLeftCol .priorityHighBadge {
+    height: var(--renglon);
+    padding-block: 0;
+  }
+}
+
 
 .distractionVacio {
   padding: 6px 0;
