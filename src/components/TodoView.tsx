@@ -379,6 +379,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       {/* 3. Pliego de Contenido Integrado */}
       {activeArea && effectiveSelectedAreaId !== 'todas' ? (
         <AreaIntegratedWorkspace
+          key={activeArea.id}
           area={activeArea}
           profileId={profileId}
           onDataChanged={loadData}

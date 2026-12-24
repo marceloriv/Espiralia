@@ -34,7 +34,7 @@ const PILLARS: PillarFolder[] = [
     tabLabel: '02 / DIARIO',
     tabPosition: 'center',
     title: '2. Introspección & Diario',
-    desc: 'Escritura reflexiva, registro de estados emocionales y diario de sesiones sin límites ni juicios. Lo que escribes queda únicamente en tu disco.',
+    desc: 'Escritura reflexiva, registro de estados emocionales y diario de sesiones sin límites ni juicios. Lo que escribes se guarda solo en este navegador.',
     metricIcon: <Feather size={14} color="var(--color-primary)" aria-hidden="true" />,
     metricText: 'Escritura libre • Se queda en este navegador',
     accentClass: styles.accentSage,

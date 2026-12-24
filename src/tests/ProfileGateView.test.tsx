@@ -6,6 +6,7 @@ import { ProfileGateView } from '../components/ProfileGateView';
 import { StorageService } from '../services/storage';
 import { VaultService } from '../services/vaultService';
 import type { ProfileBackup } from '../services/vaultCrypto';
+import type { Profile } from '../types';
 
 describe('ProfileGateView', () => {
   beforeEach(() => {
@@ -51,9 +52,10 @@ describe('ProfileGateView', () => {
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: /olvidaste tu pin/i }));
 
-    const { title } = infoSpy.mock.calls[0][0] as { title: string };
+    const { title, description } = infoSpy.mock.calls[0][0] as { title: string; description: string };
     expect(title).toMatch(/no puede restablecer un pin/i);
     expect(title).not.toMatch(/restaura/i);
+    expect(description).toBe('Sin el PIN no se puede abrir el perfil ni exportar sus datos.');
   });
 
   describe('exportar respaldo desde el acceso', () => {
@@ -67,10 +69,14 @@ describe('ProfileGateView', () => {
         return 'blob:respaldo';
       });
       vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      vi.spyOn(sileo, 'success');
       vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
         files.push({ name: this.download, blob: lastBlob });
       });
     });
+    // La descarga sigue en curso hasta el aviso: se espera a él para que nada caiga en la prueba siguiente.
+    const terminada = () => waitFor(() => expect(sileo.success).toHaveBeenCalledOnce());
+
 
     // Técnica: partición de equivalencia sobre la cantidad de perfiles (ninguno, uno, varios).
     it('sin perfiles avisa y no descarga nada', async () => {
@@ -93,7 +99,8 @@ describe('ProfileGateView', () => {
       await user.click(screen.getByRole('button', { name: /exportar respaldo/i }));
 
       // La exportación es asíncrona: espera a leer los PDF de cada perfil antes de descargar.
-      await vi.waitFor(() => expect(files).toHaveLength(2));
+      await waitFor(() => expect(files).toHaveLength(2));
+      await terminada();
       expect(files.map(f => f.name)).toEqual([
         expect.stringMatching(/^espiralia-ana-p-rez-\d{4}-\d{2}-\d{2}\.json$/),
         expect.stringMatching(/^espiralia-beto-\d{4}-\d{2}-\d{2}\.json$/),
@@ -110,13 +117,212 @@ describe('ProfileGateView', () => {
       render(<ProfileGateView onSelectProfile={vi.fn()} />);
 
       await user.click(screen.getByRole('button', { name: /exportar respaldo/i }));
-      await vi.waitFor(() => expect(files).toHaveLength(1));
+      await waitFor(() => expect(files).toHaveLength(1));
+      await terminada();
 
       const backup: unknown = JSON.parse(await files[0].blob.text());
       expect(VaultService.validateBackup(backup)).toBe(true);
       const { profile, counts } = VaultService.restoreProfile(backup as ProfileBackup, 'new_profile');
       expect(counts.todos).toBe(1);
       expect(StorageService.getTodos(profile.id).map(t => t.title)).toEqual(['Entregar informe']);
+    });
+
+    // Un perfil con PIN no sale en texto plano sin su PIN. Técnica: tabla de decisión (con o sin PIN × PIN tecleado).
+    describe('perfiles protegidos por PIN', () => {
+      const libre = { id: 'p-libre', name: 'Ana', avatar: 'A', createdAt: '2026-10-09' };
+      const carlos = { id: 'p-carlos', name: 'Carlos', avatar: 'C', pin: '4321', createdAt: '2026-10-09' };
+      const laura = { id: 'p-laura', name: 'Laura', avatar: 'L', pin: '5678', createdAt: '2026-10-09' };
+
+      const abrir = async (...perfiles: Profile[]) => {
+        perfiles.forEach(p => StorageService.saveProfile(p));
+        const user = userEvent.setup();
+        const onSelectProfile = vi.fn();
+        render(<ProfileGateView onSelectProfile={onSelectProfile} />);
+        // El acceso abre solo el diálogo del primer perfil protegido: se cierra para llegar al pie.
+        await user.keyboard('{Escape}');
+        const exportar = () => user.click(screen.getByRole('button', { name: /exportar respaldo \(\.json\)/i }));
+        const dialogo = () => screen.queryByRole('dialog', { name: 'PIN para exportar' });
+        const teclear = async (valor: string) => {
+          await user.type(screen.getByLabelText(/pin de acceso/i), valor);
+          await user.click(within(dialogo()!).getByRole('button', { name: 'Exportar respaldo' }));
+        };
+        return { user, onSelectProfile, exportar, dialogo, teclear };
+      };
+      const nombres = () => files.map(f => f.name.split('-')[1]);
+
+      it('sin PIN se descarga al momento y no pide nada', async () => {
+        const success = vi.spyOn(sileo, 'success');
+        const { exportar, dialogo } = await abrir(libre);
+
+        await exportar();
+
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
+        expect(nombres()).toEqual(['ana']);
+        expect(dialogo()).not.toBeInTheDocument();
+      });
+
+      it('con PIN correcto descarga ese perfil y no abre sesión', async () => {
+        const success = vi.spyOn(sileo, 'success');
+        const activar = vi.spyOn(StorageService, 'setActiveProfileId');
+        const { exportar, dialogo, teclear, onSelectProfile } = await abrir(carlos);
+
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        expect(dialogo()).toHaveTextContent('Carlos');
+        expect(files).toHaveLength(0);
+        await teclear('4321');
+
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
+        expect(nombres()).toEqual(['carlos']);
+        expect(dialogo()).not.toBeInTheDocument();
+        expect(activar).not.toHaveBeenCalled();
+        expect(onSelectProfile).not.toHaveBeenCalled();
+      });
+
+      it('con PIN incorrecto muestra el error y no descarga nada', async () => {
+        const success = vi.spyOn(sileo, 'success');
+        const { exportar, dialogo, teclear } = await abrir(carlos);
+
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        await teclear('0000');
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(/pin incorrecto/i);
+        expect(dialogo()).toBeInTheDocument();
+        expect(files).toHaveLength(0);
+        expect(success).not.toHaveBeenCalled();
+      });
+
+      it('mezcla: el libre baja al momento y el protegido tras su PIN', async () => {
+        const { exportar, teclear } = await abrir(libre, carlos);
+
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        expect(nombres()).toEqual(['ana']);
+        await teclear('4321');
+
+        await waitFor(() => expect(nombres()).toEqual(['ana', 'carlos']));
+        await terminada();
+      });
+
+      it.each([
+        ['Omitir', async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Omitir' }))],
+        ['Escape', async (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+      ])('con %s se salta un perfil y sigue con el siguiente, con el campo limpio y enfocado', async (_caso, omitir) => {
+        const { user, exportar, dialogo, teclear } = await abrir(carlos, laura);
+
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        await teclear('0000');
+        await screen.findByRole('alert');
+        await omitir(user);
+
+        expect(dialogo()).toHaveTextContent('Laura');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.getByLabelText(/pin de acceso/i)).toHaveValue('');
+        expect(screen.getByLabelText(/pin de acceso/i)).toHaveFocus();
+        // Es el último de la cola: ya no hay nada que omitir.
+        expect(within(dialogo()!).queryByRole('button', { name: 'Omitir' })).not.toBeInTheDocument();
+        await teclear('5678');
+        await waitFor(() => expect(nombres()).toEqual(['laura']));
+        await terminada();
+      });
+
+      it('cancelar el último sin haber descargado nada no anuncia éxito', async () => {
+        const success = vi.spyOn(sileo, 'success');
+        const { user, exportar, dialogo } = await abrir(carlos);
+
+        await exportar();
+        await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+
+        expect(dialogo()).not.toBeInTheDocument();
+        expect(files).toHaveLength(0);
+        expect(success).not.toHaveBeenCalled();
+      });
+
+      it('pide el PIN que otra pestaña puso después de abrir la pantalla', async () => {
+        const { exportar, dialogo } = await abrir(libre);
+        StorageService.saveProfile({ ...libre, pin: '4321' });
+
+        await exportar();
+
+        expect(await screen.findByRole('dialog', { name: 'PIN para exportar' })).toBe(dialogo());
+        expect(files).toHaveLength(0);
+      });
+
+
+      it('si la descarga falla avisa, no salta el perfil y suelta la espera', async () => {
+        const error = vi.spyOn(sileo, 'error');
+        const { exportar, dialogo, teclear } = await abrir(carlos);
+        vi.mocked(URL.createObjectURL).mockImplementation(() => {
+          throw new Error('sin permiso');
+        });
+
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        await teclear('4321');
+
+        await waitFor(() => expect(error).toHaveBeenCalledWith({ title: 'No se pudo exportar el respaldo' }));
+        expect(screen.queryByText('Verificando tu PIN…')).not.toBeInTheDocument();
+        expect(dialogo()).toBeInTheDocument();
+      });
+
+      it('si falla la descarga de los libres avisa y sigue pidiendo los protegidos', async () => {
+        const error = vi.spyOn(sileo, 'error');
+        vi.mocked(URL.createObjectURL).mockImplementationOnce(() => {
+          throw new Error('sin permiso');
+        });
+        const { exportar, dialogo } = await abrir(libre, carlos);
+
+        await exportar();
+
+        expect(await screen.findByRole('dialog', { name: 'PIN para exportar' })).toBe(dialogo());
+        expect(error).toHaveBeenCalledWith({ title: 'No se pudo exportar el respaldo' });
+      });
+      it('después de exportar, el perfil se sigue pudiendo desbloquear', async () => {
+        const { user, exportar, teclear, onSelectProfile } = await abrir(carlos);
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        await teclear('4321');
+        await waitFor(() => expect(files).toHaveLength(1));
+        await terminada();
+
+        await user.click(screen.getByText('Carlos'));
+        await user.type(screen.getByLabelText(/pin de acceso/i), '4321');
+        await user.click(screen.getByRole('button', { name: 'Desbloquear' }));
+
+        await waitFor(() => expect(onSelectProfile).toHaveBeenCalledOnce());
+      });
+
+      // WCAG 2.4.3: al cerrar el diálogo el foco vuelve a quien lo abrió, no a BODY.
+      it('al cancelar la exportación devuelve el foco a «Exportar respaldo»', async () => {
+        const { user, exportar } = await abrir(carlos);
+        await exportar();
+        await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+
+        expect(screen.getByRole('button', { name: /exportar respaldo \(\.json\)/i })).toHaveFocus();
+      });
+
+      it('al completar la exportación devuelve el foco a «Exportar respaldo»', async () => {
+        const success = vi.spyOn(sileo, 'success');
+        const { exportar, teclear } = await abrir(carlos);
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        await teclear('4321');
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
+
+        expect(screen.getByRole('button', { name: /exportar respaldo \(\.json\)/i })).toHaveFocus();
+      });
+
+      it('al cancelar el desbloqueo devuelve el foco al perfil', async () => {
+        const { user } = await abrir(carlos);
+        const perfil = screen.getByRole('button', { name: /carlos/i });
+        await user.click(perfil);
+        expect(screen.getByLabelText(/pin de acceso/i)).toHaveFocus();
+        await user.keyboard('{Escape}');
+
+        expect(perfil).toHaveFocus();
+      });
     });
   });
 

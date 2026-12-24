@@ -493,14 +493,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   return (
                     <li key={t.id} className={styles.criticalRow}>
                       <span className={styles.priorityNum}>{String(idx + 1).padStart(2, '0')}.</span>
-                      <input
-                        type="checkbox"
-                        id={`dash-todo-${t.id}`}
-                        className={styles.checkbox}
-                        aria-label={`completar ${t.title}`}
-                        checked={t.completed}
-                        onChange={() => handleToggleTodo(t.id)}
-                      />
+                      <label className={styles.rowCheckHit} htmlFor={`dash-todo-${t.id}`}>
+                        <input
+                          type="checkbox"
+                          id={`dash-todo-${t.id}`}
+                          className={styles.checkbox}
+                          aria-label={`completar ${t.title}`}
+                          checked={t.completed}
+                          onChange={() => handleToggleTodo(t.id)}
+                        />
+                      </label>
                       <div className={styles.criticalTextCol}>
                         <span className={`${styles.rowTitle} ${t.completed ? styles.rowTitleDone : ''}`}>{t.title}</span>
                         {due && <span className={styles.dueTag}>{due}</span>}

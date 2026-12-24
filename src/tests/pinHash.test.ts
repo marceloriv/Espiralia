@@ -6,6 +6,7 @@ import {
   hashPin,
   isPinProtected,
   migrateLegacyPins,
+  migrateStoredPins,
   upgradePinHash,
   verifyPin,
 } from '../services/pinHash';
@@ -128,5 +129,51 @@ describe('upgradePinHash', () => {
     const current: Profile = { ...base, ...(await hashPin('2468')) };
     expect(await upgradePinHash(current, '2468')).toBe(current);
     expect(await upgradePinHash(base, '')).toBe(base);
+  });
+});
+
+// El hash tarda cientos de ms: lo que pase entretanto (borrar, renombrar, cambiar el PIN) manda.
+describe('cambios durante el cálculo del hash', () => {
+  const legado: Profile = { ...base, pin: '4321' };
+  const sembrar = (profile: Profile) => {
+    localStorage.clear();
+    StorageService.saveProfile(profile);
+  };
+
+  it('migrar no resucita un perfil borrado', async () => {
+    sembrar(legado);
+    const migracion = migrateStoredPins();
+    StorageService.deleteProfile(legado.id);
+    await migracion;
+    expect(StorageService.getProfiles()).toEqual([]);
+  });
+
+  it('migrar conserva el nombre nuevo y cambia solo el PIN por su hash', async () => {
+    sembrar(legado);
+    const migracion = migrateStoredPins();
+    StorageService.saveProfile({ ...legado, name: 'Ana María' });
+    expect(await migracion).toBe(true);
+
+    const [guardado] = StorageService.getProfiles();
+    expect(guardado.name).toBe('Ana María');
+    expect(guardado).not.toHaveProperty('pin');
+    expect(await verifyPin(guardado, '4321')).toBe(true);
+  });
+
+  it('migrar no pisa un PIN que cambió', async () => {
+    sembrar(legado);
+    const migracion = migrateStoredPins();
+    StorageService.saveProfile({ ...legado, pin: '9999' });
+    await migracion;
+    expect(StorageService.getProfiles()[0].pin).toBe('9999');
+  });
+
+  it('subir las iteraciones no resucita un perfil borrado', async () => {
+    const antiguo: Profile = { ...base, ...(await hashPin('2468', undefined, LEGACY_PBKDF2_ITERATIONS)) };
+    sembrar(antiguo);
+    const subida = upgradePinHash(antiguo, '2468');
+    StorageService.deleteProfile(antiguo.id);
+    expect(await subida).toBe(antiguo);
+    expect(StorageService.getProfiles()).toEqual([]);
   });
 });

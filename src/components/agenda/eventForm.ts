@@ -1,7 +1,9 @@
 import type { AgendaEvent, EventCategory, EventRecurrence } from '../../types';
 import { defaultEndTime } from '../../utils/localDate';
+import { occursOn } from './eventMapping';
 
 export const MAX_TITLE_LENGTH = 120;
+export const MAX_NOTES_LENGTH = 2000;
 export const DEFAULT_CATEGORY: EventCategory = 'personal';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -101,7 +103,39 @@ export const validateEventForm = (
     event.startTime = form.startTime;
     event.endTime = form.endTime;
   }
-  if (form.notes) event.notes = form.notes;
+  const notes = form.notes?.trim();
+  if (notes) event.notes = notes;
   if (recurrenceResult.recurrence) event.recurrence = recurrenceResult.recurrence;
   return { ok: true, event };
+};
+
+/** Algo escrito a mano: un formulario nuevo con esto es un borrador. */
+export const hasFormText = (form: EventFormState): boolean => Boolean(form.title.trim() || form.notes?.trim());
+
+/** Los días de repetición no tienen orden y unas notas en blanco son lo mismo que no tenerlas. */
+export const sameEventForm = (a: EventFormState, b: EventFormState): boolean => {
+  const comparable = (form: EventFormState, key: keyof EventFormState): string => {
+    if (key === 'daysOfWeek') return [...form.daysOfWeek].sort((x, y) => x - y).join();
+    if (key === 'notes') return form.notes?.trim() ?? '';
+    return String(form[key] ?? '');
+  };
+  const keys = Object.keys({ ...a, ...b }) as (keyof EventFormState)[];
+  return keys.every(key => comparable(a, key) === comparable(b, key));
+};
+
+/**
+ * Lleva al formulario en edición solo lo que el arrastre cambió; lo escrito en los demás campos se conserva.
+ * Si el día marcado con «soloDia» ya no es de la serie movida, se desmarca.
+ */
+export const afterDrag = (form: EventFormState, before: AgendaEvent, after: AgendaEvent): EventFormState => {
+  const antes = eventFormFromEvent(before);
+  const ahora = eventFormFromEvent(after);
+  const movido = (['date', 'allDay', 'startTime', 'endTime', 'daysOfWeek', 'until'] as const).filter(
+    key => String(antes[key]) !== String(ahora[key]),
+  );
+  return {
+    ...form,
+    ...Object.fromEntries(movido.map(key => [key, ahora[key]])),
+    soloDia: form.soloDia && occursOn(after, form.soloDia) ? form.soloDia : undefined,
+  };
 };

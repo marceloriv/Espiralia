@@ -43,16 +43,29 @@
   transition: transform 0.2s ease;
 }
 
+/* Cabecera y post-it comparten fila: la fila mide lo que el más alto y el post-it no tapa lo de abajo. */
 @media (min-width: 640px) {
-  .sovereigntyPostit {
-    position: absolute;
-    top: 1.25rem;
-    right: 2.5rem;
-    width: 220px;
+  .headerRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .headerRow > .sovereigntyPostit {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
     margin-bottom: 0;
-    z-index: 30;
+  }
+
+  .headerRow > .header {
+    grid-column: 1;
+    grid-row: 1;
+    margin-bottom: 0;
   }
 }
+
 
 .sovereigntyPostit:hover {
   transform: rotate(0deg);
@@ -101,13 +114,6 @@
   padding-bottom: 1.75rem;
   border-bottom: 1px solid var(--color-hairline);
   max-width: 860px;
-}
-
-/* Desde 640px el post-it de aforismo flota a la derecha (220px + 2.5rem de margen): el título no debe pasar por debajo. */
-@media (min-width: 640px) {
-  .header {
-    max-width: min(860px, calc(100% - 270px));
-  }
 }
 
 .titleRow {

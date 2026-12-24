@@ -9,7 +9,9 @@ import { useTargetLanding } from '../utils/useTargetLanding';
 import { StorageService } from '../services/storage';
 import { NoteModal } from './notes/NoteModal';
 import { BujoCard } from './notes/BujoCard';
-import { usePliegoDraft } from './notes/usePliegoDraft';
+import { BorradoresPendientes } from './notes/BorradoresPendientes';
+import { useNoteDrafts, usePliegoDraft } from './notes/usePliegoDraft';
+import { useFocoEnBorrador } from './notes/useFocoEnBorrador';
 import { BujoBlocksView, PliegoMeta } from './notes/PliegoParts';
 import { Pliego } from './common/Pliego';
 import { parseBujoContent, countWords, getCategoryRibbonColor, wordsWrittenLabel } from '../utils/bujoFormatter';
@@ -81,6 +83,9 @@ function getNoteTomo(note: Note): string {
   return '01'; // Por defecto pertenece a Tomo 01 (Diario Íntimo)
 }
 
+/** Fuera del componente: el React Compiler no admite funciones impuras como Date.now en su cuerpo. */
+const nuevoIdDeNota = () => `note-${Date.now()}`;
+
 export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, profile }) => {
   const hoy = useHoy();
   const profileId = profile?.id ?? propProfileId ?? '';
@@ -108,6 +113,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const { conBorrador } = useNoteDrafts();
   const todayStr = toLocalDateStr(hoy);
   const [basalEnergy, setBasalEnergy] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
   const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
@@ -167,6 +173,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         updatedAt: now,
       };
       if (StorageService.saveNote(updated) === false) return false;
+      dropDraft(updated.id);
       try {
         sileo.success({ title: 'Nota actualizada', description: 'Los cambios se han guardado.' });
       } catch {
@@ -174,7 +181,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       }
     } else {
       const newNote: Note = {
-        id: `note-${Date.now()}`,
+        id: nuevoIdDeNota(),
         profileId,
         ...noteData,
         folderId: targetFolderId,
@@ -261,6 +268,13 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     content: displayContent,
   });
 
+  const { tituloRef, pedir: pedirFoco } = useFocoEnBorrador(draftKey);
+  const irAlBorrador = (tomoId: string, noteId: string | null) => {
+    clearPinnedTarget();
+    pedirFoco();
+    setSessionFilters(prev => ({ ...prev, activeTomo: tomoId, activeNoteId: noteId }));
+  };
+
   const activeWordCount = useMemo(() => countWords(toSave.content), [toSave.content]);
 
   const handleSelectActiveNote = (note: Note) => setActiveNoteId(note.id);
@@ -284,7 +298,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     } else {
       const currentTomo = TOMOS_CONFIG.find((t) => t.id === activeTomo) ?? TOMOS_CONFIG[0];
       const newNote: Note = {
-        id: `note-${Date.now()}`,
+        id: nuevoIdDeNota(),
         profileId,
         title: toSave.title,
         content: toSave.content,
@@ -434,6 +448,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       </div>
 
       {/* 2. Pliego Físico Abierto Papercraft Stitch */}
+      <BorradoresPendientes tomos={TOMOS_CONFIG} notes={notes} tomoDe={getNoteTomo} visibleKey={draftKey} onIr={irAlBorrador} />
       <Pliego as="div" className={styles.folioContainer}>
         {/* Grid de Pliego Manuscrito (8 Cols Izquierda, 4 Cols Derecha) */}
         <div className={styles.folioGrid}>
@@ -464,6 +479,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
                 <div className={styles.pliegoEditorContainer}>
                   <input
                     type="text"
+                    ref={tituloRef}
                     className={styles.pliegoTitleInput}
                     value={draft.title}
                     onChange={(e) => editDraft({ title: e.target.value })}
@@ -592,9 +608,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       {/* 3. Sección de Archivo de Notas & Búsqueda */}
       <section className={styles.archiveSection}>
         <div className={styles.filterBar}>
-          <div className={styles.tabs} aria-label="Filtro de notas">
+          <fieldset className={styles.tabs} aria-label="Filtro de notas">
             <button
               type="button"
+              aria-pressed={activeTab === 'all'}
               className={tabClass(activeTab === 'all')}
               onClick={() => {
                 clearPinnedTarget();
@@ -605,6 +622,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'reflections'}
               className={tabClass(activeTab === 'reflections')}
               onClick={() => {
                 clearPinnedTarget();
@@ -616,6 +634,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'quick'}
               className={tabClass(activeTab === 'quick')}
               onClick={() => {
                 clearPinnedTarget();
@@ -625,7 +644,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
               <FileText size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />
               Notas Rápidas ({tomoNotes.filter((n) => !n.isReflection).length})
             </button>
-          </div>
+          </fieldset>
 
           <div style={{ position: 'relative' }}>
             <input
@@ -683,7 +702,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveNote}
-        initialNote={editingNote}
+        initialNote={conBorrador(editingNote)}
         // folderId guarda el tomo ('tomo-0X') o una carpeta real y no se puede renombrar (hay datos guardados):
         // solo una nota que ya vive en una carpeta puede cambiar de carpeta desde aquí.
         folders={editingNote?.folderId && !esTomo(editingNote.folderId) ? folders : []}

@@ -13,6 +13,7 @@ import { sileo } from 'sileo';
 import { confirmar } from '../../utils/confirmar';
 import type { Area, TodoItem, AgendaEvent, Note, LinkItem, EventCategory } from '../../types';
 import { StorageService } from '../../services/storage';
+import { useSessionFilter } from '../../utils/sessionNavigation';
 import { toLocalDateStr } from '../../utils/localDate';
 import styles from './AreaIntegratedWorkspace.module.css';
 
@@ -44,9 +45,15 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
     StorageService.getLinks(profileId).filter(l => l.areaId === area.id)
   );
 
-  const [inputTitle, setInputTitle] = useState('');
-  const [quickEventTitle, setQuickEventTitle] = useState('');
+  // Lo escrito vive en la sesión, por área: cambiar de vista o de área no lo pierde ni lo mezcla.
+  const [areaDrafts, setAreaDrafts] = useSessionFilter('areaDrafts', () => ({}));
+  const vacio = { todo: '', event: '' };
+  const draft = areaDrafts[area.id] ?? vacio;
+  const editDraft = (patch: Partial<typeof vacio>) =>
+    setAreaDrafts(prev => ({ ...prev, [area.id]: { ...(prev[area.id] ?? vacio), ...patch } }));
+  // Solo abrirlo o escribir en él pide el foco: al volver con texto guardado, el formulario se ve sin robarlo.
   const [isAddingEvent, setIsAddingEvent] = useState(false);
+  const showEventForm = isAddingEvent || draft.event !== '';
 
   const loadData = useCallback(() => {
     setTodos(StorageService.getTodos(profileId).filter(t => t.areaId === area.id));
@@ -72,7 +79,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
 
   const handleAddTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const trimmed = inputTitle.trim();
+    const trimmed = draft.todo.trim();
     if (!trimmed) return;
 
     const newTodo: TodoItem = {
@@ -88,7 +95,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
     };
 
     if (StorageService.saveTodo(newTodo) === false) return;
-    setInputTitle('');
+    editDraft({ todo: '' });
     sileo.success({ title: `Tarea agregada a ${area.name}` });
     loadData();
     onDataChanged?.();
@@ -112,7 +119,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
 
   const handleQuickAddEvent = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const trimmed = quickEventTitle.trim();
+    const trimmed = draft.event.trim();
     if (!trimmed) return;
 
     const areaName = area.name.trim().toLowerCase();
@@ -132,7 +139,7 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
     };
 
     if (StorageService.saveEvent(newEvent) === false) return;
-    setQuickEventTitle('');
+    editDraft({ event: '' });
     setIsAddingEvent(false);
     sileo.success({ title: `Evento agendado para ${area.name}` });
     loadData();
@@ -166,8 +173,8 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
               type="text"
               className={styles.todoInput}
               placeholder={`Nueva tarea para ${area.name}...`}
-              value={inputTitle}
-              onChange={e => setInputTitle(e.target.value)}
+              value={draft.todo}
+              onChange={e => editDraft({ todo: e.target.value })}
             />
             <button type="submit" className={styles.btnAddTodo} aria-label="Agregar tarea">
               <Plus size={16} aria-hidden="true" />
@@ -218,19 +225,22 @@ export const AreaIntegratedWorkspace: React.FC<AreaIntegratedWorkspaceProps> = (
             <span className={styles.columnCount}>{events.length} eventos</span>
           </div>
 
-          {isAddingEvent ? (
+          {showEventForm ? (
             <form onSubmit={handleQuickAddEvent} style={{ display: 'flex', gap: 6 }}>
               <input
                 type="text"
                 className={styles.todoInput}
                 placeholder="Título del evento..."
                 aria-label={`Título del evento para ${area.name}`}
-                value={quickEventTitle}
-                onChange={e => setQuickEventTitle(e.target.value)}
-                ref={focusOnMount}
+                value={draft.event}
+                onChange={e => {
+                  setIsAddingEvent(true);
+                  editDraft({ event: e.target.value });
+                }}
+                ref={isAddingEvent ? focusOnMount : undefined}
               />
               <button type="submit" className={styles.btnAddTodo}>Guardar</button>
-              <button type="button" className={styles.btnDeleteTask} onClick={() => setIsAddingEvent(false)} aria-label="Cancelar evento nuevo">✕</button>
+              <button type="button" className={styles.btnDeleteTask} onClick={() => { setIsAddingEvent(false); editDraft({ event: '' }); }} aria-label="Cancelar evento nuevo">✕</button>
             </form>
           ) : (
             <button

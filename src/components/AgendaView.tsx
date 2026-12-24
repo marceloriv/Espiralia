@@ -21,7 +21,7 @@ import { StorageService } from '../services/storage';
 import { IcsService } from '../services/icsService';
 import { downloadFile } from '../utils/downloadFile';
 import { defaultEndTime, isoWeekNumber, parseLocalDate, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
-import { emptyEventForm, eventFormFromEvent, validateEventForm } from './agenda/eventForm';
+import { afterDrag, emptyEventForm, eventFormFromEvent, hasFormText, sameEventForm, validateEventForm } from './agenda/eventForm';
 import type { EventFormState } from './agenda/eventForm';
 import {
   CATEGORIES,
@@ -140,7 +140,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
       setSelectedDate(targetDate);
       setGotoValue(targetDate);
       // Con algo a medias el formulario queda intacto; vacío, solo sigue a la fecha.
-      setForm(f => (f.editingId || f.title.trim() ? f : { ...f, date: targetDate }));
+      setForm(f => (f.editingId || hasFormText(f) ? f : { ...f, date: targetDate }));
     },
     containerRef,
   });
@@ -167,6 +167,27 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
     .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
 
   const resetForm = (date: string) => setForm(emptyEventForm(date));
+
+  const borradorAMedias = (): boolean => {
+    const guardado = events.find(e => e.id === form.editingId);
+    return guardado ? !sameEventForm(form, eventFormFromEvent(guardado)) : hasFormText(form);
+  };
+
+  // Lo que se reemplaza o descarta a medias se pregunta antes; sin cambios se hace directo.
+  const descartarBorrador = (accion: () => void) => {
+    if (!borradorAMedias()) {
+      accion();
+      return;
+    }
+    const titulo = form.title.trim() || events.find(e => e.id === form.editingId)?.title;
+    const cual = titulo ? `de "${titulo}"` : 'del evento sin título';
+    confirmar(`¿Descartar los cambios sin guardar ${cual}?`, accion, 'Descartar');
+  };
+
+  const cargarEnFormulario = (ev: AgendaEvent) => {
+    if (form.editingId === ev.id) return;
+    descartarBorrador(() => setForm(eventFormFromEvent(ev)));
+  };
 
   // Formato del título del mes actual
   const [yearStr, monthStr] = selectedDate.split('-');
@@ -214,7 +235,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
     const date = info.event.start ? toLocalDateStr(info.event.start) : ev.date;
     setSelectedDate(date);
     setGotoValue(date);
-    setForm(eventFormFromEvent(ev));
+    cargarEnFormulario(ev);
   };
 
   const handleEventChange = (info: EventChangeInfo) => {
@@ -223,7 +244,10 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
       info.revert();
       return;
     }
-    commitTimeChange(ev, { start: info.event.start, end: info.event.end, allDay: info.event.allDay, revert: info.revert });
+    const guardado = commitTimeChange(ev, { start: info.event.start, end: info.event.end, allDay: info.event.allDay, revert: info.revert });
+    // Guardar el formulario en edición no debe deshacer el arrastre.
+    const movido = guardado ? StorageService.getEvents(activeProfileId).find(e => e.id === ev.id) : undefined;
+    if (movido) setForm(f => (f.editingId === ev.id ? afterDrag(f, ev, movido) : f));
     reload();
   };
 
@@ -237,7 +261,8 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
 
   const handleRemoveOccurrence = (ev: AgendaEvent) => {
     const date = selectedDate;
-    confirmar(`¿Quitar el ${date} de la serie "${ev.title}"? Las demás repeticiones se mantienen.`, () => {
+    const pierde = form.editingId === ev.id && borradorAMedias() ? ' También se descartan los cambios sin guardar del formulario.' : '';
+    confirmar(`¿Quitar el ${date} de la serie "${ev.title}"? Las demás repeticiones se mantienen.${pierde}`, () => {
       if (!quitarDiaDeSerie(ev, date)) {
         reload();
         return;
@@ -480,34 +505,37 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
                           </span>
                         )}
                       </span>
+                      {ev.notes && <span className={styles.eventNotes}>{ev.notes}</span>}
                     </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label={`editar ${ev.title}`}
-                      onClick={() => setForm(eventFormFromEvent(ev))}
-                    >
-                      <Pencil size={16} aria-hidden="true" />
-                    </button>
-                    {ev.recurrence && (
+                    <div className={styles.eventActions}>
                       <button
                         type="button"
                         className={styles.iconBtn}
-                        aria-label={`quitar ${ev.title} del ${selectedDate}`}
-                        title="Quitar este día de la serie"
-                        onClick={() => handleRemoveOccurrence(ev)}
+                        aria-label={`editar ${ev.title}`}
+                        onClick={() => cargarEnFormulario(ev)}
                       >
-                        <CalendarMinus size={16} aria-hidden="true" />
+                        <Pencil size={16} aria-hidden="true" />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label={ev.recurrence ? `eliminar serie ${ev.title}` : `eliminar ${ev.title}`}
-                      onClick={() => handleDelete(ev)}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
+                      {ev.recurrence && (
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          aria-label={`quitar ${ev.title} del ${selectedDate}`}
+                          title="Quitar este día de la serie"
+                          onClick={() => handleRemoveOccurrence(ev)}
+                        >
+                          <CalendarMinus size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.iconBtn}
+                        aria-label={ev.recurrence ? `eliminar serie ${ev.title}` : `eliminar ${ev.title}`}
+                        onClick={() => handleDelete(ev)}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -520,7 +548,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
             form={form}
             update={update}
             onSubmit={handleSubmit}
-            onCancel={() => resetForm(selectedDate)}
+            onCancel={() => descartarBorrador(() => resetForm(selectedDate))}
             selectedDate={
               !form.editingId || events.some(e => e.id === form.editingId && occursOn(e, selectedDate))
                 ? selectedDate

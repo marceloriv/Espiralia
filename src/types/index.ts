@@ -189,5 +189,7 @@ export interface SessionViewFilters {
   /** Por destino: el id de la nota, o 'nuevo:<tomo>' si el tomo muestra su hoja en blanco. */
   noteDrafts?: Record<string, { title: string; content: string }>;
   agendaForm?: EventFormState;
+  /** Tarea y evento rápidos del espacio de cada área. */
+  areaDrafts?: Record<string, { todo: string; event: string }>;
 }
 

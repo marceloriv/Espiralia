@@ -569,6 +569,13 @@
   box-shadow: var(--shadow-paper);
 }
 
+.moreMenuSeparator {
+  width: 100%;
+  margin: 4px 0;
+  border: none;
+  border-top: 1px solid var(--color-hairline);
+}
+
 .moreMenuItem {
   display: flex;
   align-items: center;

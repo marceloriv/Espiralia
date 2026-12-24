@@ -488,3 +488,27 @@ describe('PlannerView integración semanal y metas', () => {
     });
   });
 });
+
+// WCAG 2.4.11: Chrome no desplaza un control que ya asoma, aunque quede bajo el desvanecido del borde.
+describe('PlannerView: el foco de teclado no queda oculto en la grilla', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('trae a la vista el control al que se llega con Tab, y no con el ratón', async () => {
+    const traer = vi.fn();
+    Element.prototype.scrollIntoView = traer;
+    const user = userEvent.setup();
+    render(<PlannerView profileId="p-planner" />);
+    const agregar = within(screen.getByRole('region', { name: 'Grilla semanal de bloques' })).getAllByRole('button')[0];
+
+    await user.click(agregar);
+    await user.keyboard('{Escape}');
+    traer.mockClear();
+    await user.tab();
+
+    expect(traer).toHaveBeenLastCalledWith({ block: 'nearest', inline: 'nearest' });
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+});

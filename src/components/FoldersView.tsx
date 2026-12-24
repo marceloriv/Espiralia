@@ -27,6 +27,8 @@ import { VaultService, normalizeWebUrl } from '../services/vaultService';
 import { FolderModal } from './folders/FolderModal';
 import { LinkModal } from './folders/LinkModal';
 import { NoteModal } from './notes/NoteModal';
+import { recordBackup } from '../services/backupRecord';
+import { useNoteDrafts } from './notes/usePliegoDraft';
 import { Papel } from './common/Papel';
 import { TINTE_DE_MODULO } from './common/tintes';
 import styles from './FoldersView.module.css';
@@ -63,6 +65,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
 
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const { conBorrador, dropDraft } = useNoteDrafts();
 
   // PDFs: viven en IndexedDB, así que se cargan de forma asíncrona y pueden fallar o tardar.
   const [files, setFiles] = useState<StoredFile[]>([]);
@@ -327,6 +330,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         updatedAt: new Date().toISOString(),
       };
       if (StorageService.saveNote(updated) === false) return false;
+      dropDraft(updated.id);
       try {
         sileo.success({ title: 'Nota actualizada', description: `Se guardaron los cambios en ${noteData.title}` });
       } catch { /* el aviso es opcional: la nota ya se guardó */ }
@@ -524,6 +528,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const handleDeleteNote = (note: Note) => {
     confirmar(`¿Eliminar la nota "${note.title}"? No se puede deshacer.`, () => {
       if (StorageService.deleteNote(profileId, note.id) === false) return;
+      dropDraft(note.id);
       sileo.info({ title: 'Nota eliminada', description: `Se eliminó la nota ${note.title}.` });
       loadData();
     });
@@ -533,6 +538,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const handleExportJson = async () => {
     const backup = await VaultService.exportProfileWithFiles(profileId).catch(() => VaultService.exportProfile(profileId));
     downloadFile(JSON.stringify(backup, null, 2), VaultService.backupFilename(backup.profile.name, 'json'), 'application/json');
+    recordBackup(profileId);
     sileo.success({ title: 'Copia completa descargada', description: 'Restáurala desde Bóveda Offline.' });
   };
 
@@ -1122,7 +1128,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         isOpen={isNoteModalOpen}
         onClose={() => setIsNoteModalOpen(false)}
         onSave={handleSaveNote}
-        initialNote={editingNote}
+        initialNote={conBorrador(editingNote)}
         folders={folders}
       />
     </div>
