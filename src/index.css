@@ -248,7 +248,7 @@
   /* Tokens de compatibilidad y alias historicos */
   --color-surface: var(--color-surface-soft);
   --color-background: var(--bg-card);
-  --color-surface-bright: #FFFFFF;
+  --color-surface-bright: #FFFDF9;
   --color-secondary: var(--color-primary-active);
   --color-tertiary: var(--color-accent-teal);
   --color-danger: var(--color-error);

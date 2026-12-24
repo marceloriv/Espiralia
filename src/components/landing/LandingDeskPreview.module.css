@@ -237,7 +237,7 @@
 }
 
 .priorityItem:hover {
-  background-color: #ffffff;
+  background-color: var(--color-surface-bright);
   border-color: var(--color-primary);
 }
 
@@ -261,7 +261,7 @@
   height: 18px;
   border: 1.5px solid var(--color-hairline);
   border-radius: 4px;
-  background-color: #ffffff;
+  background-color: var(--color-surface-bright);
   cursor: pointer;
   display: grid;
   place-content: center;
@@ -492,7 +492,7 @@
 }
 
 .moodBtnActive {
-  background-color: #ffffff;
+  background-color: var(--color-surface-bright);
   border-color: var(--color-hairline);
   color: var(--color-primary);
   font-weight: 600;
