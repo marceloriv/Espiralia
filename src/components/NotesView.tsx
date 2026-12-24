@@ -114,9 +114,12 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     setDiaSincronizado(todayStr);
     setBasalEnergy(StorageService.getTodayMood(profileId, todayStr) ?? '');
   }
-  const [isEditingPliego, setIsEditingPliego] = useState(false);
-  const [pliegoDraftTitle, setPliegoDraftTitle] = useState('');
-  const [pliegoDraftContent, setPliegoDraftContent] = useState('');
+  // Borradores del pliego, uno por destino; "editando" es que exista el del destino visible.
+  const [noteDrafts, setNoteDrafts] = useSessionFilter('noteDrafts', () => ({}));
+  const dropDraft = useCallback(
+    (key: string) => setNoteDrafts(prev => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== key))),
+    [setNoteDrafts],
+  );
   const isFirstMountRef = useRef(true);
 
   const loadData = useCallback(() => {
@@ -198,10 +201,8 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
   const handleDeleteNote = (note: Note) => {
     confirmar(`¿Seguro que deseas eliminar "${note.title}"?`, () => {
       if (StorageService.deleteNote(profileId, note.id) === false) return;
-      if (activeNoteId === note.id) {
-        setActiveNoteId(null);
-        setIsEditingPliego(false);
-      }
+      if (activeNoteId === note.id) setActiveNoteId(null);
+      dropDraft(note.id);
       try {
         sileo.info({ title: 'Nota eliminada', description: 'Se eliminó la nota.' });
       } catch {
@@ -258,32 +259,32 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     return hoy.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }, [activeNote, hoy]);
 
-  const activeWordCount = useMemo(() => {
-    const textToCount = isEditingPliego ? pliegoDraftContent : displayContent;
-    return countWords(textToCount);
-  }, [isEditingPliego, pliegoDraftContent, displayContent]);
+  // La clave sale de la nota que de verdad se muestra, no de la última elegida.
+  const draftKey = activeNote?.id ?? `nuevo:${activeTomo}`;
+  const draft = Object.hasOwn(noteDrafts, draftKey) ? noteDrafts[draftKey] : undefined;
+  const editDraft = (patch: Partial<{ title: string; content: string }>) =>
+    setNoteDrafts(prev => ({ ...prev, [draftKey]: { ...prev[draftKey], ...patch } }));
 
-  const handleSelectActiveNote = (note: Note) => {
-    setActiveNoteId(note.id);
-    setIsEditingPliego(false);
-    setPliegoDraftTitle(note.title);
-    setPliegoDraftContent(note.content);
-  };
+  const activeWordCount = useMemo(() => countWords(draft?.content ?? displayContent), [draft, displayContent]);
+
+  const handleSelectActiveNote = (note: Note) => setActiveNoteId(note.id);
 
   const handleToggleEditPliego = () => {
-    if (!isEditingPliego) {
-      setPliegoDraftTitle(activeNote ? activeNote.title : displayTitle);
-      setPliegoDraftContent(activeNote ? activeNote.content : displayContent);
-      setIsEditingPliego(true);
-    } else {
-      setIsEditingPliego(false);
+    if (!draft) {
+      setNoteDrafts(prev => ({ ...prev, [draftKey]: { title: displayTitle, content: displayContent } }));
+      return;
     }
+    if (draft.title === displayTitle && draft.content === displayContent) {
+      dropDraft(draftKey);
+      return;
+    }
+    confirmar('¿Descartar los cambios sin guardar de este pliego?', () => dropDraft(draftKey), 'Descartar');
   };
 
   const handleSavePliego = () => {
     const now = new Date().toISOString();
-    const titleToSave = pliegoDraftTitle.trim() || displayTitle;
-    const contentToSave = isEditingPliego ? pliegoDraftContent : displayContent;
+    const titleToSave = draft?.title.trim() || displayTitle;
+    const contentToSave = draft ? draft.content : displayContent;
 
     if (activeNote) {
       const updatedNote: Note = {
@@ -319,7 +320,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         // Ignorar
       }
     }
-    setIsEditingPliego(false);
+    dropDraft(draftKey);
     loadData();
   };
 
@@ -356,9 +357,6 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       if (!target) return;
       setActiveTomo(getNoteTomo(target));
       setActiveNoteId(target.id);
-      setIsEditingPliego(false);
-      setPliegoDraftTitle(target.title);
-      setPliegoDraftContent(target.content);
     },
     containerRef,
   });
@@ -480,20 +478,20 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
                 aria-hidden="true"
               />
 
-              {isEditingPliego ? (
+              {draft ? (
                 <div className={styles.pliegoEditorContainer}>
                   <input
                     type="text"
                     className={styles.pliegoTitleInput}
-                    value={pliegoDraftTitle}
-                    onChange={(e) => setPliegoDraftTitle(e.target.value)}
+                    value={draft.title}
+                    onChange={(e) => editDraft({ title: e.target.value })}
                     aria-label="Editar título del pliego"
                     placeholder="Título del pliego..."
                   />
                   <textarea
                     className={styles.pliegoContentTextarea}
-                    value={pliegoDraftContent}
-                    onChange={(e) => setPliegoDraftContent(e.target.value)}
+                    value={draft.content}
+                    onChange={(e) => editDraft({ content: e.target.value })}
                     aria-label="Editar contenido del pliego"
                     placeholder="Escribe usando sintaxis bujo (§ Sección, [caja: ...])..."
                     rows={12}
@@ -593,9 +591,9 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
               type="button"
               className={styles.btnEditPliego}
               onClick={handleToggleEditPliego}
-              aria-label={isEditingPliego ? 'Ver Pliego' : 'Editar Pliego'}
+              aria-label={draft ? 'Ver Pliego' : 'Editar Pliego'}
             >
-              <span>{isEditingPliego ? 'Ver Pliego' : 'Editar Pliego'}</span>
+              <span>{draft ? 'Ver Pliego' : 'Editar Pliego'}</span>
             </button>
             <button
               type="button"
