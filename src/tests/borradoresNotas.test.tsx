@@ -24,6 +24,8 @@ const nota = (id: string, folderId: string, title: string) =>
   StorageService.saveNote({ id, profileId: perfil.id, folderId, title, content: `Texto de ${title}`, isReflection: false, tags: [], createdAt: '2026-10-01', updatedAt: '2026-10-01' });
 
 const contenidoDe = (id: string) => StorageService.getNotes(perfil.id).find(n => n.id === id)?.content;
+/** El título también puede estar en la fila de borradores: aquí se pulsa el de la tarjeta. */
+const tarjeta = (titulo: string) => screen.getByLabelText(titulo, { selector: '[tabindex="0"]' });
 
 describe('borradores de Notas', () => {
   beforeEach(() => {
@@ -64,17 +66,17 @@ describe('borradores de Notas', () => {
     nota('n-1', 'tomo-01', 'Primera');
     if (conNota) nota('n-2', 'tomo-02', 'Segunda');
     montar(vista);
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     await escribirPliego(user, 'Cambio en curso');
 
     await user.click(tomo('02. Ideas & Taller'));
-    if (conNota) await user.click(screen.getByText('Segunda'));
+    if (conNota) await user.click(tarjeta('Segunda'));
     expect(tituloPliego()).not.toBeInTheDocument();
     await user.click(guardarPliego());
 
     expect(contenidoDe('n-1')).toBe('Texto de Primera');
     await user.click(tomo('01. Diario Íntimo'));
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     expect(textoPliego()).toHaveValue('Cambio en curso');
   });
 
@@ -83,17 +85,17 @@ describe('borradores de Notas', () => {
     nota('n-1', 'tomo-01', 'Primera');
     nota('n-2', 'tomo-01', 'Otra');
     montar(vista);
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     await escribirPliego(user, 'Uno');
-    await user.click(screen.getByText('Otra'));
+    await user.click(tarjeta('Otra'));
     await escribirPliego(user, 'Dos');
 
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     expect(textoPliego()).toHaveValue('Uno');
     await user.click(guardarPliego());
     expect(contenidoDe('n-1')).toBe('Uno');
     expect(contenidoDe('n-2')).toBe('Texto de Otra');
-    await user.click(screen.getByText('Otra'));
+    await user.click(tarjeta('Otra'));
     expect(textoPliego()).toHaveValue('Dos');
   });
 
@@ -114,7 +116,7 @@ describe('borradores de Notas', () => {
     nota('n-1', 'tomo-01', 'Primera');
     simularConfirmacion(true);
     montar(vista);
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     await escribirPliego(user, 'Se va con la nota');
 
     await user.click(screen.getByRole('button', { name: 'Eliminar nota Primera' }));
@@ -145,7 +147,7 @@ describe('borradores de Notas', () => {
     nota('n-1', 'tomo-01', 'Primera');
     nota('n-2', 'tomo-02', 'Segunda');
     montar(vista, { targetView: 'notes', entityType: 'note', entityId: 'n-2' });
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     await escribirPliego(user, 'En curso');
 
     await user.click(screen.getByRole('button', { name: 'saltar' }));
@@ -153,7 +155,7 @@ describe('borradores de Notas', () => {
     expect(tituloPliego()).not.toBeInTheDocument();
 
     await user.click(tomo('01. Diario Íntimo'));
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     expect(textoPliego()).toHaveValue('En curso');
   });
 });
@@ -195,7 +197,7 @@ describe('el modal de nota parte del borrador del pliego', () => {
   ])('en %s abre con el borrador, cancelar lo deja y guardar lo consume', async (donde, abrir) => {
     const user = userEvent.setup();
     montarAmbas();
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     await escribirPliego(user, 'Del pliego');
     await user.clear(screen.getByLabelText(/editar título del pliego/i));
 
@@ -218,7 +220,7 @@ describe('el modal de nota parte del borrador del pliego', () => {
     const user = userEvent.setup();
     simularConfirmacion(true);
     montarAmbas();
-    await user.click(screen.getByText('Primera'));
+    await user.click(tarjeta('Primera'));
     await escribirPliego(user, 'Se va con la nota');
     await user.click(screen.getByRole('button', { name: 'ir a carpetas' }));
 
@@ -227,5 +229,65 @@ describe('el modal de nota parte del borrador del pliego', () => {
     await user.click(screen.getByRole('button', { name: 'ir a carpetas' }));
 
     expect(tituloPliego()).not.toBeInTheDocument();
+  });
+});
+
+describe('aviso de borradores pendientes en otro destino', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.hash = '';
+    vi.restoreAllMocks();
+    StorageService.saveProfile(perfil);
+    nota('n-1', 'tomo-01', 'Primera');
+    nota('n-2', 'tomo-02', 'Segunda');
+  });
+
+  const fila = () => screen.queryByRole('region', { name: 'Borradores sin guardar' });
+  const pendientes = () => within(fila()!).getAllByRole('button').map(b => b.textContent);
+  const ir = (user: UserEvent, nombre: string) => user.click(within(fila()!).getByRole('button', { name: nombre }));
+
+  it('lista cada destino con cambios, menos el visible, y lleva a él con el borrador abierto', async () => {
+    const user = userEvent.setup();
+    montar(vista);
+    await escribirPliego(user, 'En la hoja nueva');
+    expect(fila()).not.toBeInTheDocument();
+
+    await user.click(tomo('02. Ideas & Taller'));
+    await user.click(tarjeta('Segunda'));
+    expect(pendientes()).toEqual(['Hoja nueva de 01. Diario Íntimo']);
+    await escribirPliego(user, 'En la segunda');
+    await user.click(tomo('01. Diario Íntimo'));
+    await user.click(tarjeta('Primera'));
+    expect(pendientes()).toEqual(['Hoja nueva de 01. Diario Íntimo', 'Segunda']);
+
+    await ir(user, 'Segunda');
+    expect(tomo('02. Ideas & Taller')).toHaveAttribute('aria-current', 'page');
+    expect(textoPliego()).toHaveValue('En la segunda');
+    expect(screen.getByLabelText(/editar título del pliego/i)).toHaveFocus();
+
+    await ir(user, 'Hoja nueva de 01. Diario Íntimo');
+    expect(textoPliego()).toHaveValue('En la hoja nueva');
+    expect(pendientes()).toEqual(['Segunda']);
+  });
+
+  // Técnica: partición de equivalencia (sin cambios, nota borrada).
+  it('no cuenta un «Editar» sin cambios ni el borrador de una nota que ya no existe', async () => {
+    const user = userEvent.setup();
+    montar(vista);
+    await user.click(tarjeta('Primera'));
+    await user.click(screen.getByRole('button', { name: /editar pliego/i }));
+    await user.click(tomo('02. Ideas & Taller'));
+    expect(fila()).not.toBeInTheDocument();
+
+    await user.click(tarjeta('Segunda'));
+    await escribirPliego(user, 'Se borra por fuera');
+    await user.click(tomo('01. Diario Íntimo'));
+    expect(pendientes()).toEqual(['Segunda']);
+    await user.click(screen.getByRole('button', { name: 'salir de la vista' }));
+    StorageService.deleteNote(perfil.id, 'n-2');
+    await user.click(screen.getByRole('button', { name: 'volver a la vista' }));
+
+    expect(fila()).not.toBeInTheDocument();
   });
 });

@@ -9,6 +9,7 @@ import { useTargetLanding } from '../utils/useTargetLanding';
 import { StorageService } from '../services/storage';
 import { NoteModal } from './notes/NoteModal';
 import { BujoCard } from './notes/BujoCard';
+import { BorradoresPendientes } from './notes/BorradoresPendientes';
 import { useNoteDrafts, usePliegoDraft } from './notes/usePliegoDraft';
 import { BujoBlocksView, PliegoMeta } from './notes/PliegoParts';
 import { Pliego } from './common/Pliego';
@@ -263,6 +264,20 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     content: displayContent,
   });
 
+  // El aviso desaparece al llegar al destino: el foco pasa al título del borrador abierto, no a BODY.
+  const tituloRef = useRef<HTMLInputElement>(null);
+  const enfocarBorradorRef = useRef(false);
+  useEffect(() => {
+    if (!enfocarBorradorRef.current) return;
+    enfocarBorradorRef.current = false;
+    tituloRef.current?.focus();
+  }, [draftKey]);
+  const irAlBorrador = (tomoId: string, noteId: string | null) => {
+    clearPinnedTarget();
+    enfocarBorradorRef.current = true;
+    setSessionFilters(prev => ({ ...prev, activeTomo: tomoId, activeNoteId: noteId }));
+  };
+
   const activeWordCount = useMemo(() => countWords(toSave.content), [toSave.content]);
 
   const handleSelectActiveNote = (note: Note) => setActiveNoteId(note.id);
@@ -436,6 +451,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       </div>
 
       {/* 2. Pliego Físico Abierto Papercraft Stitch */}
+      <BorradoresPendientes tomos={TOMOS_CONFIG} notes={notes} tomoDe={getNoteTomo} visibleKey={draftKey} onIr={irAlBorrador} />
       <Pliego as="div" className={styles.folioContainer}>
         {/* Grid de Pliego Manuscrito (8 Cols Izquierda, 4 Cols Derecha) */}
         <div className={styles.folioGrid}>
@@ -466,6 +482,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
                 <div className={styles.pliegoEditorContainer}>
                   <input
                     type="text"
+                    ref={tituloRef}
                     className={styles.pliegoTitleInput}
                     value={draft.title}
                     onChange={(e) => editDraft({ title: e.target.value })}
