@@ -266,6 +266,19 @@ describe('ProfileGateView', () => {
         expect(screen.queryByText('Verificando tu PIN…')).not.toBeInTheDocument();
         expect(dialogo()).toBeInTheDocument();
       });
+
+      it('si falla la descarga de los libres avisa y sigue pidiendo los protegidos', async () => {
+        const error = vi.spyOn(sileo, 'error');
+        vi.mocked(URL.createObjectURL).mockImplementationOnce(() => {
+          throw new Error('sin permiso');
+        });
+        const { exportar, dialogo } = await abrir(libre, carlos);
+
+        await exportar();
+
+        expect(await screen.findByRole('dialog', { name: 'PIN para exportar' })).toBe(dialogo());
+        expect(error).toHaveBeenCalledWith({ title: 'No se pudo exportar el respaldo' });
+      });
       it('después de exportar, el perfil se sigue pudiendo desbloquear', async () => {
         const { user, exportar, teclear, onSelectProfile } = await abrir(carlos);
         await exportar();

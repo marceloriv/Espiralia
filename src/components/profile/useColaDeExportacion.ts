@@ -35,7 +35,8 @@ export const useColaDeExportacion = () => {
 
   const start = async (profiles: Profile[]) => {
     downloadedRef.current = false;
-    await download(profiles.filter(p => !isPinProtected(p)));
+    // Si los libres fallan se avisa, pero los protegidos igual se piden.
+    await download(profiles.filter(p => !isPinProtected(p))).catch(() => sileo.error({ title: 'No se pudo exportar el respaldo' }));
     enqueue(profiles.filter(isPinProtected));
   };
 
