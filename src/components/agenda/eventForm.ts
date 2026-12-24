@@ -1,5 +1,6 @@
 import type { AgendaEvent, EventCategory, EventRecurrence } from '../../types';
 import { defaultEndTime } from '../../utils/localDate';
+import { occursOn } from './eventMapping';
 
 export const MAX_TITLE_LENGTH = 120;
 export const MAX_NOTES_LENGTH = 2000;
@@ -120,4 +121,21 @@ export const sameEventForm = (a: EventFormState, b: EventFormState): boolean => 
   };
   const keys = Object.keys({ ...a, ...b }) as (keyof EventFormState)[];
   return keys.every(key => comparable(a, key) === comparable(b, key));
+};
+
+/**
+ * Lleva al formulario en edición solo lo que el arrastre cambió; lo escrito en los demás campos se conserva.
+ * Si el día marcado con «soloDia» ya no es de la serie movida, se desmarca.
+ */
+export const afterDrag = (form: EventFormState, before: AgendaEvent, after: AgendaEvent): EventFormState => {
+  const antes = eventFormFromEvent(before);
+  const ahora = eventFormFromEvent(after);
+  const movido = (['date', 'allDay', 'startTime', 'endTime', 'daysOfWeek', 'until'] as const).filter(
+    key => String(antes[key]) !== String(ahora[key]),
+  );
+  return {
+    ...form,
+    ...Object.fromEntries(movido.map(key => [key, ahora[key]])),
+    soloDia: form.soloDia && occursOn(after, form.soloDia) ? form.soloDia : undefined,
+  };
 };

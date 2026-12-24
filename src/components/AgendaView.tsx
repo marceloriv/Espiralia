@@ -21,7 +21,7 @@ import { StorageService } from '../services/storage';
 import { IcsService } from '../services/icsService';
 import { downloadFile } from '../utils/downloadFile';
 import { defaultEndTime, isoWeekNumber, parseLocalDate, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
-import { emptyEventForm, eventFormFromEvent, hasFormText, sameEventForm, validateEventForm } from './agenda/eventForm';
+import { afterDrag, emptyEventForm, eventFormFromEvent, hasFormText, sameEventForm, validateEventForm } from './agenda/eventForm';
 import type { EventFormState } from './agenda/eventForm';
 import {
   CATEGORIES,
@@ -241,7 +241,10 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
       info.revert();
       return;
     }
-    commitTimeChange(ev, { start: info.event.start, end: info.event.end, allDay: info.event.allDay, revert: info.revert });
+    const guardado = commitTimeChange(ev, { start: info.event.start, end: info.event.end, allDay: info.event.allDay, revert: info.revert });
+    // Guardar el formulario en edición no debe deshacer el arrastre.
+    const movido = guardado ? StorageService.getEvents(activeProfileId).find(e => e.id === ev.id) : undefined;
+    if (movido) setForm(f => (f.editingId === ev.id ? afterDrag(f, ev, movido) : f));
     reload();
   };
 
