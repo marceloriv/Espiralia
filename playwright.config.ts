@@ -20,6 +20,8 @@ export default defineConfig({
     locale: 'es-CL',
     timezoneId: 'America/Santiago',
     contextOptions: { reducedMotion: 'reduce' },
+    // Solo sin-conexion.e2e.ts prueba el service worker; en las demás descargaría toda la app en cada prueba.
+    serviceWorkers: 'block',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

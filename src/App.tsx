@@ -3,6 +3,7 @@ import { HashRouter } from 'react-router-dom';
 import { StorageService, STORAGE_ERROR_EVENT } from './services/storage';
 import { migrateStoredPins } from './services/pinHash';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { AvisoVersion } from './components/AvisoVersion';
 import { AppRoutes } from './routes';
 import type { Profile } from './types';
 
@@ -70,6 +71,7 @@ export function App() {
         onLockProfile={handleLockProfile}
         onProfileUpdated={handleProfileUpdated}
       />
+      <AvisoVersion />
     </HashRouter>
   );
 }

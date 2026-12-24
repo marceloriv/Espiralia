@@ -1,5 +1,11 @@
 import React from 'react';
+import { activarVersion } from '../utils/serviceWorker';
 import styles from './ErrorBoundary.module.css';
+
+/** Si hay una versión nueva esperando, puede traer el arreglo del fallo: se activa antes de recargar. */
+const recargar = () => {
+  void activarVersion().finally(() => window.location.reload());
+};
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -37,7 +43,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       children,
       alternativa,
       texto = 'Tus datos siguen guardados en este navegador. Recarga la página para volver a Espiralia.',
-      onReload = () => window.location.reload(),
+      onReload = recargar,
     } = this.props;
     if (!this.state.hasError) return <>{children}</>;
     if (alternativa !== undefined) return <>{alternativa}</>;
