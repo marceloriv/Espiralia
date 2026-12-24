@@ -168,15 +168,18 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
 
   const resetForm = (date: string) => setForm(emptyEventForm(date));
 
+  const borradorAMedias = (): boolean => {
+    const guardado = events.find(e => e.id === form.editingId);
+    return guardado ? !sameEventForm(form, eventFormFromEvent(guardado)) : hasFormText(form);
+  };
+
   // Lo que se reemplaza o descarta a medias se pregunta antes; sin cambios se hace directo.
   const descartarBorrador = (accion: () => void) => {
-    const guardado = events.find(e => e.id === form.editingId);
-    const aMedias = guardado ? !sameEventForm(form, eventFormFromEvent(guardado)) : hasFormText(form);
-    if (!aMedias) {
+    if (!borradorAMedias()) {
       accion();
       return;
     }
-    const titulo = form.title.trim() || guardado?.title;
+    const titulo = form.title.trim() || events.find(e => e.id === form.editingId)?.title;
     const cual = titulo ? `de "${titulo}"` : 'del evento sin título';
     confirmar(`¿Descartar los cambios sin guardar ${cual}?`, accion, 'Descartar');
   };
@@ -258,7 +261,8 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
 
   const handleRemoveOccurrence = (ev: AgendaEvent) => {
     const date = selectedDate;
-    confirmar(`¿Quitar el ${date} de la serie "${ev.title}"? Las demás repeticiones se mantienen.`, () => {
+    const pierde = form.editingId === ev.id && borradorAMedias() ? ' También se descartan los cambios sin guardar del formulario.' : '';
+    confirmar(`¿Quitar el ${date} de la serie "${ev.title}"? Las demás repeticiones se mantienen.${pierde}`, () => {
       if (!quitarDiaDeSerie(ev, date)) {
         reload();
         return;

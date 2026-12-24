@@ -127,3 +127,39 @@ describe('arrastrar el evento que se está editando', () => {
     expect(StorageService.getEvents(profileId).filter(e => e.title === 'Natación')).toHaveLength(1);
   });
 });
+
+describe('quitar un día de la serie que se está editando', () => {
+  const AVISO = 'También se descartan los cambios sin guardar del formulario.';
+  const quitar = () => screen.getByRole('button', { name: `quitar Natación del ${hoy}` });
+
+  // Técnica: tabla de decisión (con o sin cambios × confirma o no).
+  it.each([
+    ['sin cambios no menciona el formulario', false, false],
+    ['con cambios avisa que se descartan', true, true],
+  ])('%s; cancelar conserva el borrador', async (_caso, cambia, avisa) => {
+    sembrar('ev-s', 'Natación', diaria);
+    const pregunta = simularConfirmacion(false);
+    const user = userEvent.setup();
+    render(<AgendaView profileId={profileId} />);
+    await user.click(editar('Natación'));
+    if (cambia) await user.type(titulo(), ' larga');
+
+    await user.click(quitar());
+
+    expect(pregunta.mock.calls[0][0].mensaje.endsWith(AVISO)).toBe(avisa);
+    expect(titulo()).toHaveValue(cambia ? 'Natación larga' : 'Natación');
+  });
+
+  it('un borrador de otro evento no se menciona ni se descarta', async () => {
+    sembrar('ev-s', 'Natación', diaria);
+    const pregunta = simularConfirmacion(true);
+    const user = userEvent.setup();
+    render(<AgendaView profileId={profileId} />);
+    await user.type(titulo(), 'Otra cosa');
+
+    await user.click(quitar());
+
+    expect(pregunta.mock.calls[0][0].mensaje).not.toContain(AVISO);
+    expect(titulo()).toHaveValue('Otra cosa');
+  });
+});
