@@ -5,11 +5,11 @@ import type { Profile } from '../types';
 import { StorageService } from '../services/storage';
 import { PIN_PATTERN, isPinProtected, migrateStoredPins, upgradePinHash, verifyPin } from '../services/pinHash';
 import { createNewProfile } from '../services/profileOperations';
-import { VaultService } from '../services/vaultService';
+import { useColaDeExportacion } from './profile/useColaDeExportacion';
+import { DialogoPin } from './profile/DialogoPin';
 import { Pliego } from './common/Pliego';
 import { Papel } from './common/Papel';
 import { VentanaCarga } from './common/VentanaCarga';
-import { downloadFile } from '../utils/downloadFile';
 import { useDialogFocus } from '../utils/useDialogFocus';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { Marca } from './common/Marca';
@@ -19,6 +19,10 @@ interface ProfileGateViewProps {
   onSelectProfile: (profile: Profile) => void;
   onNavigateLanding?: () => void;
 }
+
+/** En cola manda el primero; si no, el elegido y, a falta de él, el que haya. */
+const objetivoDelPin = (cola: Profile[], elegido: Profile | null, profiles: Profile[]): Profile | null =>
+  cola[0] ?? elegido ?? profiles.find(isPinProtected) ?? profiles[0] ?? null;
 
 export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
   onSelectProfile,
@@ -39,9 +43,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
   const [createPinError, setCreatePinError] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Perfiles protegidos que esperan su PIN para exportarse, de uno en uno.
-  const [exportQueue, setExportQueue] = useState<Profile[]>([]);
-  const downloadedRef = useRef(false);
+  const { queue: exportQueue, start: startExport, next: nextExport, download } = useColaDeExportacion();
   const pinInputRef = useRef<HTMLInputElement>(null);
   const exporting = exportQueue.length > 0;
   const pinTarget = exportQueue[0] ?? selectedProfileForPin;
@@ -76,31 +78,10 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
     }
   };
 
-  // Un archivo por perfil, en el mismo formato que importa la bóveda del cuaderno (VaultModal).
-  const downloadBackups = async (targets: Profile[]) => {
-    // Los respaldos se leen en paralelo (cada perfil es independiente) y se descargan después, en el orden de la lista.
-    // Con los PDF de Carpetas si IndexedDB responde; si no, el respaldo de ese perfil sale igual sin ellos.
-    const backups = await Promise.all(
-      targets.map(p => VaultService.exportProfileWithFiles(p.id).catch(() => VaultService.exportProfile(p.id))),
-    );
-    targets.forEach((p, i) =>
-      downloadFile(JSON.stringify(backups[i], null, 2), VaultService.backupFilename(p.name, 'json'), 'application/json'),
-    );
-    if (targets.length > 0) downloadedRef.current = true;
-  };
-
-  const announceExport = () => {
-    if (!downloadedRef.current) return;
-    sileo.success({ title: 'Respaldo exportado', description: 'Restáuralo desde dentro del cuaderno, en Bóveda Offline.' });
-  };
-
   const nextInQueue = () => {
-    const rest = exportQueue.slice(1);
-    setExportQueue(rest);
     setPinInput('');
     setPinError(false);
-    if (rest.length === 0) announceExport();
-    else pinInputRef.current?.focus();
+    if (nextExport()) pinInputRef.current?.focus();
   };
 
   // Cerrar el diálogo al exportar solo salta ese perfil: quien olvidó un PIN puede exportar los demás.
@@ -111,15 +92,16 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
   };
 
   const executeVerify = async () => {
-    const target = exporting ? exportQueue[0] : selectedProfileForPin || profiles.find(isPinProtected) || profiles[0] || null;
+    const target = objetivoDelPin(exportQueue, selectedProfileForPin, profiles);
     if (!target || busy) return;
     setBusy(true);
     const ok = await verifyPin(target, pinInput).catch(() => false);
     if (ok && exporting) {
       // Exportar no abre sesión: ni perfil activo ni onSelectProfile.
-      await downloadBackups([target]);
+      const descargado = await download([target]).then(() => true, () => false);
       setBusy(false);
-      nextInQueue();
+      if (descargado) nextInQueue();
+      else sileo.error({ title: 'No se pudo exportar el respaldo' });
       return;
     }
     setBusy(false);
@@ -149,11 +131,7 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
     setSelectedProfileForPin(null);
     setPinInput('');
     setPinError(false);
-    downloadedRef.current = false;
-    await downloadBackups(current.filter(p => !isPinProtected(p)));
-    const locked = current.filter(isPinProtected);
-    setExportQueue(locked);
-    if (locked.length === 0) announceExport();
+    await startExport(current);
   };
 
   const handleVerifyPin = async (e?: React.SyntheticEvent) => {
@@ -409,76 +387,22 @@ export const ProfileGateView: React.FC<ProfileGateViewProps> = ({
 
       {/* Modal PIN */}
       {pinTarget && (
-        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
-        <div
-          ref={pinDialogRef}  className={styles.modalBackdrop}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="verify-pin-title"
-        >
-          <div className={styles.modalBox}>
-            <h3 id="verify-pin-title" className={styles.cardHeading}>{exporting ? 'PIN para exportar' : 'Ingresa tu PIN'}</h3>
-            <p className={styles.brandSubtitle} style={{ textAlign: 'center', marginBottom: 16 }}>
-              Perfil: {pinTarget.name}
-            </p>
-
-            {/* Indicador visual de la cerradura de combinación: refleja el input real, 4 casillas y hasta 6. */}
-            <div className={styles.combinationLockFrame} aria-hidden="true">
-              <div className={styles.tumblerNotchTop} />
-              <div className={styles.pinBoxes}>
-                {Array.from({ length: Math.min(6, Math.max(4, pinInput.length)) }, (_, i) => (
-                  <div key={i} className={styles.pinBox}>
-                    {pinInput[i] ? '●' : ''}
-                  </div>
-                ))}
-              </div>
-              <div className={styles.tumblerNotchBottom} />
-            </div>
-
-            <form onSubmit={e => { void handleVerifyPin(e); }}>
-              <div className={styles.formGroup}>
-                <label htmlFor="verify-pin-input" className={styles.formLabel}>
-                  PIN de acceso
-                </label>
-                <input
-                  ref={pinInputRef}
-                  id="verify-pin-input"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
-                  className={styles.formInput}
-                  value={pinInput}
-                  onChange={e => {
-                    setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6));
-                    setPinError(false);
-                  }}
-                  aria-invalid={pinError ? 'true' : 'false'}
-                  aria-describedby={pinError ? 'pin-error-alert' : undefined}
-                  autoFocus
-                  required
-                />
-                {pinError && (
-                  <p id="pin-error-alert" className={styles.errorMessage} role="alert">
-                    PIN incorrecto. Inténtalo de nuevo.
-                  </p>
-                )}
-              </div>
-
-              <div className={styles.modalActions}>
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={closePinDialog}
-                >
-                  {exportQueue.length > 1 ? 'Omitir' : 'Cancelar'}
-                </button>
-                <button type="submit" className={styles.btnSubmit} disabled={busy}>
-                  {exporting ? 'Exportar respaldo' : 'Desbloquear'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <DialogoPin
+          dialogRef={pinDialogRef}
+          inputRef={pinInputRef}
+          profile={pinTarget}
+          exporting={exporting}
+          hayMas={exportQueue.length > 1}
+          pinInput={pinInput}
+          pinError={pinError}
+          busy={busy}
+          onPinChange={valor => {
+            setPinInput(valor);
+            setPinError(false);
+          }}
+          onSubmit={e => { void handleVerifyPin(e); }}
+          onClose={closePinDialog}
+        />
       )}
     </div>
   );
