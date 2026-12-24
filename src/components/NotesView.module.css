@@ -110,6 +110,7 @@
 .binderSpineBtn {
   position: relative;
   flex: 0 1 200px;
+  scroll-margin-inline: 4px; /* sitio para el contorno de foco */
   min-width: 132px;
   height: 54px;
   background: var(--binder-spine-bg);
@@ -132,6 +133,11 @@
 .binderSpineBtn:hover {
   transform: translateY(-3px);
   filter: brightness(1.04);
+}
+
+/* El ajuste al inicio de cada pestaña devolvería la fila y dejaría cortada la que tiene el foco del teclado. */
+.binderCabinetRow:has(:focus-visible) {
+  scroll-snap-type: none;
 }
 
 .binderSpineBtn:focus-visible {

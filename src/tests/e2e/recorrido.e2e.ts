@@ -13,18 +13,8 @@ for (const tema of ['light', 'dark'] as const) {
 
         await expect(page.locator('html')).toHaveCSS('color-scheme', tema);
         expect(await sobrante(page, 'html')).toBe(0);
-        // Integraciones en móvil tiene un desborde pendiente: lo cubren las pruebas de abajo.
-        if (vista !== 'integrations' || ancho === 1440) expect(await sobrante(page, '#main-content')).toBe(0);
+        expect(await sobrante(page, '#main-content')).toBe(0);
       });
     }
   }
-}
-
-for (const ancho of [320, 375]) {
-  test(`integrations a ${ancho}px: el contenido no se desplaza a lo ancho`, async ({ page }) => {
-    test.fail(true, 'Pendiente: la etiqueta «Sin OAuth requerido» se sale de su tarjeta. Al corregirla, unir con el recorrido.');
-    await abrirVista(page, 'integrations', { ancho });
-
-    expect(await sobrante(page, '#main-content')).toBe(0);
-  });
 }

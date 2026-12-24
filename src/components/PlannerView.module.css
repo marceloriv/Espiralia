@@ -519,6 +519,7 @@
 }
 
 .habitRow {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   margin-top: 6px;
@@ -539,6 +540,14 @@
 .daysCircles {
   display: flex;
   justify-content: space-between;
+}
+
+/* Siete días de 44px ocupan 308px. Donde no caben, el fin de semana baja a una segunda línea. */
+@container (width < 308px) {
+  .daysCircles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 /* El botón mide 44px (R-03); el círculo visible es más chico. */

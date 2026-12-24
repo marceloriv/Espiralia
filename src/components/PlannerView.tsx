@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { mostrarFocoDeTeclado } from '../utils/focoDeTeclado';
 import { useHoy } from '../utils/useHoy';
 import { useHabitTracker } from '../utils/useHabitTracker';
 import { Eraser, Plus } from 'lucide-react';
@@ -56,18 +57,6 @@ const loadWeekPriorities = (profileId: string) =>
   StorageService.getTodos(profileId)
     .filter(t => t.status !== 'completada' && t.priority === 'alta')
     .slice(0, 3);
-
-// WCAG 2.4.11: Chrome no desplaza un control que ya asoma en la grilla, aunque quede bajo el desvanecido.
-// Con el ratón no se mueve nada: el control se correría bajo el puntero.
-const traerFoco = (e: FocusEvent) => {
-  const control = e.target as Element;
-  if (control.matches(':focus-visible')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-};
-// Por ref y no como onFocus: la grilla es una región, no un control.
-const mostrarFocoDeTeclado = (area: HTMLElement | null) => {
-  area?.addEventListener('focusin', traerFoco);
-  return () => area?.removeEventListener('focusin', traerFoco);
-};
 
 export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfileId, profile }) => {
   const hoy = useHoy();

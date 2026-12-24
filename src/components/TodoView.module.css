@@ -265,6 +265,11 @@
   color: var(--color-ink);
 }
 
+/* La fila recorta lo que sobresale: el contorno va por dentro. */
+.folderTab:focus-visible {
+  outline-offset: -2px;
+}
+
 .folderTabActive {
   background-color: var(--color-surface-card);
   color: var(--color-ink);
