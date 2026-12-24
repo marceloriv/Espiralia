@@ -62,7 +62,6 @@
   flex-direction: column;
   padding-top: 8px;
   padding-bottom: 12px;
-  transform: rotate(-0.4deg);
 }
 
 @keyframes modalEnter {
