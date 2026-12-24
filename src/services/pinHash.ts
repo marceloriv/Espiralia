@@ -48,14 +48,26 @@ export const verifyPin = async (profile: Profile, pin: string): Promise<boolean>
 };
 
 /**
+ * El hash tarda cientos de ms y el perfil puede cambiar entretanto. Se relee y el hash se guarda sobre el perfil
+ * actual solo si todavía existe y su PIN es el mismo: guardar la copia vieja resucitaría un perfil borrado.
+ */
+const saveHashIfUnchanged = (original: Profile, hashed: Profile): Profile | null => {
+  const current = StorageService.getProfiles().find(p => p.id === original.id);
+  if (!current || current.pin !== original.pin || current.pinHash !== original.pinHash) return null;
+  const { pinHash, pinSalt, pinIterations } = hashed;
+  const next: Profile = { ...current, pinHash, pinSalt, pinIterations };
+  delete next.pin;
+  return StorageService.saveProfile(next) === false ? null : next;
+};
+
+/**
  * Tras un PIN verificado, rehace el hash con las iteraciones actuales y lo persiste.
  * Devuelve el perfil actualizado, o el mismo si no hay nada que subir. Nunca lanza: un fallo deja el hash anterior.
  */
 export const upgradePinHash = async (profile: Profile, pin: string): Promise<Profile> => {
   if (!profile.pinHash || (profile.pinIterations ?? LEGACY_PBKDF2_ITERATIONS) >= PBKDF2_ITERATIONS) return profile;
   try {
-    const upgraded: Profile = { ...profile, ...(await hashPin(pin)) };
-    return StorageService.saveProfile(upgraded) === false ? profile : upgraded;
+    return saveHashIfUnchanged(profile, { ...profile, ...(await hashPin(pin)) }) ?? profile;
   } catch {
     return profile;
   }
@@ -72,11 +84,14 @@ export const migrateLegacyPins = (profiles: Profile[]): Promise<Profile[]> =>
     }),
   );
 
-/** Migra y persiste los PIN legados guardados. Devuelve true si hubo cambios; rechaza si Web Crypto no está disponible. */
+/**
+ * Migra y persiste los PIN legados guardados. Devuelve true si había alguno por migrar (conviene releer los
+ * perfiles); rechaza si Web Crypto no está disponible.
+ */
 export const migrateStoredPins = async (): Promise<boolean> => {
-  const stored = StorageService.getProfiles();
-  if (!stored.some(p => p.pin !== undefined && !p.pinHash)) return false;
-  const migrated = await migrateLegacyPins(stored);
-  migrated.forEach(p => StorageService.saveProfile(p));
+  const pending = StorageService.getProfiles().filter(p => p.pin !== undefined && !p.pinHash);
+  if (pending.length === 0) return false;
+  const migrated = await migrateLegacyPins(pending);
+  pending.forEach((original, i) => saveHashIfUnchanged(original, migrated[i]));
   return true;
 };
