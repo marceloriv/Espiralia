@@ -105,3 +105,11 @@ export const validateEventForm = (
   if (recurrenceResult.recurrence) event.recurrence = recurrenceResult.recurrence;
   return { ok: true, event };
 };
+
+/** Los días de repetición no tienen orden: marcarlos de nuevo no es un cambio. */
+export const sameEventForm = (a: EventFormState, b: EventFormState): boolean => {
+  const comparable = (form: EventFormState, key: keyof EventFormState) =>
+    key === 'daysOfWeek' ? [...form.daysOfWeek].sort((x, y) => x - y).join() : form[key];
+  const keys = Object.keys({ ...a, ...b }) as (keyof EventFormState)[];
+  return keys.every(key => comparable(a, key) === comparable(b, key));
+};

@@ -17,6 +17,8 @@ interface EventFormPanelProps {
 /** Formulario para crear o editar un evento de Agenda. Separado de AgendaBoard, que solo orquesta estado y calendario. */
 export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, onSubmit, onCancel, selectedDate }) => {
   const editandoSerie = Boolean(form.editingId && form.repeatWeekly);
+  // Marcado, nombra el día que se va a cambiar aunque después se esté mirando otro.
+  const dia = form.soloDia ?? selectedDate;
   const toggleDay = (day: number) =>
     update({
       daysOfWeek: form.daysOfWeek.includes(day) ? form.daysOfWeek.filter(d => d !== day) : [...form.daysOfWeek, day],
@@ -31,14 +33,14 @@ export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, on
       <h3 className={styles.panelTitle}>
         {form.editingId ? 'Editar evento' : `Nuevo evento para ${form.date}`}
       </h3>
-      {editandoSerie && selectedDate && (
+      {editandoSerie && dia && (
         <label className={styles.checkRow}>
           <input
             type="checkbox"
             checked={Boolean(form.soloDia)}
-            onChange={e => update({ soloDia: e.target.checked ? selectedDate : undefined })}
+            onChange={e => update({ soloDia: e.target.checked ? dia : undefined })}
           />
-          Cambiar solo el {selectedDate}
+          Cambiar solo el {dia}
         </label>
       )}
       {editandoSerie && !form.soloDia && (

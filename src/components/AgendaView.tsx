@@ -21,7 +21,7 @@ import { StorageService } from '../services/storage';
 import { IcsService } from '../services/icsService';
 import { downloadFile } from '../utils/downloadFile';
 import { defaultEndTime, isoWeekNumber, parseLocalDate, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
-import { emptyEventForm, eventFormFromEvent, validateEventForm } from './agenda/eventForm';
+import { emptyEventForm, eventFormFromEvent, sameEventForm, validateEventForm } from './agenda/eventForm';
 import type { EventFormState } from './agenda/eventForm';
 import {
   CATEGORIES,
@@ -168,6 +168,23 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
 
   const resetForm = (date: string) => setForm(emptyEventForm(date));
 
+  // Lo que se reemplaza o descarta a medias se pregunta antes; sin cambios se hace directo.
+  const descartarBorrador = (accion: () => void) => {
+    const guardado = events.find(e => e.id === form.editingId);
+    const aMedias = guardado ? !sameEventForm(form, eventFormFromEvent(guardado)) : Boolean(form.title.trim());
+    if (!aMedias) {
+      accion();
+      return;
+    }
+    const titulo = form.title.trim() || guardado?.title;
+    confirmar(`¿Descartar los cambios sin guardar de "${titulo}"?`, accion, 'Descartar');
+  };
+
+  const cargarEnFormulario = (ev: AgendaEvent) => {
+    if (form.editingId === ev.id) return;
+    descartarBorrador(() => setForm(eventFormFromEvent(ev)));
+  };
+
   // Formato del título del mes actual
   const [yearStr, monthStr] = selectedDate.split('-');
   const monthIdx = Number.parseInt(monthStr, 10) - 1;
@@ -214,7 +231,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
     const date = info.event.start ? toLocalDateStr(info.event.start) : ev.date;
     setSelectedDate(date);
     setGotoValue(date);
-    setForm(eventFormFromEvent(ev));
+    cargarEnFormulario(ev);
   };
 
   const handleEventChange = (info: EventChangeInfo) => {
@@ -485,7 +502,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
                       type="button"
                       className={styles.iconBtn}
                       aria-label={`editar ${ev.title}`}
-                      onClick={() => setForm(eventFormFromEvent(ev))}
+                      onClick={() => cargarEnFormulario(ev)}
                     >
                       <Pencil size={16} aria-hidden="true" />
                     </button>
@@ -520,7 +537,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
             form={form}
             update={update}
             onSubmit={handleSubmit}
-            onCancel={() => resetForm(selectedDate)}
+            onCancel={() => descartarBorrador(() => resetForm(selectedDate))}
             selectedDate={
               !form.editingId || events.some(e => e.id === form.editingId && occursOn(e, selectedDate))
                 ? selectedDate
