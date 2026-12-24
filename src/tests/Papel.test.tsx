@@ -79,6 +79,13 @@ describe('Papel', () => {
       expect(base).toMatch(/drop-shadow/);
     });
 
+    // Con filter, un giro pequeño emborrona el texto a escala 100 % (DESIGN.md §0.3, 2026-12-23).
+    it('la tarjeta queda derecha y solo la pieza va inclinada', () => {
+      const base = css.match(/\.sombra\s*\{[^}]*\}/)?.[0] ?? '';
+      expect(base).not.toMatch(/rotate/);
+      expect(css).toMatch(/\.sombra\[data-forma='pieza'\]\s*\{[^}]*transform:\s*rotate\(1\.2deg\)/);
+    });
+
     it('la tarjeta marca el borde rasgado con un filo claro', () => {
       const base = css.match(/\.sombra\s*\{[^}]*\}/)?.[0] ?? '';
       expect(base).toMatch(/drop-shadow\(0 -1px 0 [^)]*surface-bright/);
