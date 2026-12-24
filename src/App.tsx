@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { HashRouter } from 'react-router-dom';
 import { StorageService, STORAGE_ERROR_EVENT } from './services/storage';
 import { migrateStoredPins } from './services/pinHash';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { AvisoVersion } from './components/AvisoVersion';
 import { AppRoutes } from './routes';
 import type { Profile } from './types';
 
@@ -57,15 +59,19 @@ export function App() {
 
   return (
     <HashRouter>
-      <Suspense fallback={null}>
-        <ToastHost />
-      </Suspense>
+      {/* Sin su archivo no hay avisos, pero la app sigue. */}
+      <ErrorBoundary alternativa={null}>
+        <Suspense fallback={null}>
+          <ToastHost />
+        </Suspense>
+      </ErrorBoundary>
       <AppRoutes
         activeProfile={activeProfile}
         onSelectProfile={handleSelectProfile}
         onLockProfile={handleLockProfile}
         onProfileUpdated={handleProfileUpdated}
       />
+      <AvisoVersion />
     </HashRouter>
   );
 }

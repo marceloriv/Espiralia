@@ -1,5 +1,9 @@
 import { defineConfig, type Plugin } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import { serviceWorker, type EstadoServiceWorker } from './scripts/serviceWorker.ts'
+
+// Emergencia: con 'retirado', el siguiente deploy borra el service worker y sus cachés de cada navegador (AGENTS.md §13).
+const SERVICE_WORKER: EstadoServiceWorker = 'activo'
 
 // En desarrollo el CSP de index.html se quita: el preámbulo de React Refresh es un script en línea y lo bloquearía.
 const sinCspEnDesarrollo = (): Plugin => ({
@@ -11,7 +15,7 @@ const sinCspEnDesarrollo = (): Plugin => ({
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
-  plugins: [react({ compiler: true }), sinCspEnDesarrollo()],
+  plugins: [react({ compiler: true }), sinCspEnDesarrollo(), serviceWorker(SERVICE_WORKER)],
   build: {
     rolldownOptions: {
       output: {

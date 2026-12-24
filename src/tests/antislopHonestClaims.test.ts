@@ -36,7 +36,7 @@ const BANNED_EVERYWHERE: RegExp[] = [
   /Biorritmo/,
   /0 bytes transmitidos/,
   /LOCAL ENCRIPTADO/,
-  // Auditoría 002 (2026-11-03): localStorage no es "seguro" ni ilimitado, no hay respaldo automático ni service worker.
+  // Auditoría 002 (2026-11-03): localStorage no es "seguro" ni ilimitado y no hay respaldo automático. El service worker (2026-12-24) solo guarda la app, no los datos.
   /almacenamiento seguro/i,
   /Privacidad total/i,
   /Sin límites de caracteres/i,

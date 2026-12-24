@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { RouteLoadingFallback } from '../components/RouteLoadingFallback';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import type { ViewType, Profile } from '../types';
 import { turnPage } from '../utils/pageTurn';
 import { SessionNavProvider } from '../utils/SessionNavProvider';
@@ -47,7 +48,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           onLockProfile={onLockProfile}
           onProfileUpdated={onProfileUpdated}
         >
-          <Outlet />
+          <ErrorBoundary
+            ruta={location.pathname}
+            texto="Tus datos siguen guardados en este navegador. Puedes abrir otra vista desde el menú. Al recargar se pierde lo que no hayas guardado."
+          >
+            <Outlet />
+          </ErrorBoundary>
         </AppLayout>
       </SessionNavProvider>
     </Suspense>

@@ -1,0 +1,49 @@
+/* Aviso de versión nueva (DESIGN.md §7.9). index.css reserva su alto para que nunca tape el control enfocado. */
+
+.aviso {
+  position: fixed;
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+  /* Bajo la barra móvil (40) para que su menú «Más» se abra encima, y bajo todos los modales. */
+  z-index: 35;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  width: min(26rem, calc(100% - 2 * var(--spacing-lg)));
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.texto {
+  flex: 1 1 100%;
+  font-size: var(--text-body-md);
+}
+
+.acciones {
+  composes: acciones from './common/Dialogo.module.css';
+  flex-wrap: wrap;
+}
+
+.primario {
+  composes: btnPrimario from './common/Dialogo.module.css';
+}
+
+.secundario {
+  composes: btnSecundario from './common/Dialogo.module.css';
+}
+
+@media (max-width: 768px) {
+  .aviso {
+    right: var(--spacing-xs);
+    bottom: calc(64px + var(--spacing-xs) + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 2 * var(--spacing-xs));
+    padding: var(--spacing-sm);
+  }
+}

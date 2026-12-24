@@ -665,6 +665,21 @@ html {
   }
 }
 
+/* El aviso de versión nueva es fijo abajo: reserva su alto en rem, que crece con el tamaño de letra del usuario. */
+html:has([data-aviso-version]) {
+  scroll-padding-bottom: 11rem;
+}
+
+body:has([data-aviso-version]) {
+  padding-bottom: 9rem;
+}
+
+@media (max-width: 768px) {
+  html:has([data-aviso-version]) {
+    scroll-padding-bottom: calc(72px + 10rem);
+  }
+}
+
 /* Varios modales usan z-index 1000: los avisos van encima. */
 section[data-sileo-viewport] {
   z-index: 1100;
