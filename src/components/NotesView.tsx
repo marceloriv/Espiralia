@@ -9,7 +9,7 @@ import { useTargetLanding } from '../utils/useTargetLanding';
 import { StorageService } from '../services/storage';
 import { NoteModal } from './notes/NoteModal';
 import { BujoCard } from './notes/BujoCard';
-import { usePliegoDraft } from './notes/usePliegoDraft';
+import { useNoteDrafts, usePliegoDraft } from './notes/usePliegoDraft';
 import { BujoBlocksView, PliegoMeta } from './notes/PliegoParts';
 import { Pliego } from './common/Pliego';
 import { parseBujoContent, countWords, getCategoryRibbonColor, wordsWrittenLabel } from '../utils/bujoFormatter';
@@ -108,6 +108,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const { conBorrador } = useNoteDrafts();
   const todayStr = toLocalDateStr(hoy);
   const [basalEnergy, setBasalEnergy] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
   const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
@@ -167,6 +168,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         updatedAt: now,
       };
       if (StorageService.saveNote(updated) === false) return false;
+      dropDraft(updated.id);
       try {
         sileo.success({ title: 'Nota actualizada', description: 'Los cambios se han guardado.' });
       } catch {
@@ -683,7 +685,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveNote}
-        initialNote={editingNote}
+        initialNote={editingNote && conBorrador(editingNote)}
         // folderId guarda el tomo ('tomo-0X') o una carpeta real y no se puede renombrar (hay datos guardados):
         // solo una nota que ya vive en una carpeta puede cambiar de carpeta desde aquí.
         folders={editingNote?.folderId && !esTomo(editingNote.folderId) ? folders : []}
