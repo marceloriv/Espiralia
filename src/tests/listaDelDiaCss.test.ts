@@ -14,3 +14,10 @@ describe('lista del día de la Agenda', () => {
     expect(regla('.eventActions')).toContain('margin-left: auto');
   });
 });
+
+describe('leyenda del almanaque', () => {
+  it('baja de línea cuando no hay ancho para las categorías', () => {
+    expect(regla('.toolbarLegend')).toContain('flex-wrap: wrap');
+    expect(regla('.toolbarLegend')).toContain('gap: 6px 12px');
+  });
+});
