@@ -28,8 +28,14 @@ export const focusOnMount = (node: HTMLElement | null) => node?.focus();
 export const useDialogFocus = (active = true) => {
   const ref = useRef<HTMLDivElement>(null);
   const shouldSuppressRef = useRef(false);
-  // Lectura en el primer render, antes de que `autoFocus` o un efecto muevan el foco dentro del diálogo.
-  const [opener] = useState(() => document.activeElement);
+  // El disparador se lee en el render que abre el diálogo, antes de que `autoFocus` o un efecto muevan el foco
+  // dentro. Un diálogo siempre montado lo relee cada vez que `active` pasa a true.
+  const [opener, setOpener] = useState(() => document.activeElement);
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (active) setOpener(document.activeElement);
+  }
 
   useLayoutEffect(() => {
     if (!active) return;

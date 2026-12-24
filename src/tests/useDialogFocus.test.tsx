@@ -75,3 +75,37 @@ describe('useDialogFocus: trampa de foco', () => {
     expect(nombre).toHaveFocus();
   });
 });
+
+// Un diálogo que sigue montado mientras está cerrado: el disparador se lee al abrirse, no al montar.
+const SiempreMontado = () => {
+  const [open, setOpen] = useState(false);
+  const ref = useDialogFocus(open);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>Primero</button>
+      <button type="button" onClick={() => setOpen(true)}>Segundo</button>
+      {open && (
+        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Fixture de prueba para useDialogFocus en modales custom */
+        <div ref={ref} role="dialog" aria-label="Siempre montado">
+          <input aria-label="PIN" autoFocus />
+          <button type="button" onClick={() => setOpen(false)}>Cerrar</button>
+        </div>
+      )}
+    </>
+  );
+};
+
+describe('useDialogFocus: diálogo siempre montado con autoFocus', () => {
+  it('devuelve el foco al botón que lo abrió, también en la segunda apertura desde otro botón', async () => {
+    const user = userEvent.setup();
+    render(<SiempreMontado />);
+
+    for (const nombre of ['Primero', 'Segundo']) {
+      const disparador = screen.getByRole('button', { name: nombre });
+      await user.click(disparador);
+      expect(screen.getByRole('textbox', { name: 'PIN' })).toHaveFocus();
+      await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+      expect(disparador).toHaveFocus();
+    }
+  });
+});

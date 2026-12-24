@@ -264,6 +264,36 @@ describe('ProfileGateView', () => {
 
         await waitFor(() => expect(onSelectProfile).toHaveBeenCalledOnce());
       });
+
+      // WCAG 2.4.3: al cerrar el diálogo el foco vuelve a quien lo abrió, no a BODY.
+      it('al cancelar la exportación devuelve el foco a «Exportar respaldo»', async () => {
+        const { user, exportar } = await abrir(carlos);
+        await exportar();
+        await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+
+        expect(screen.getByRole('button', { name: /exportar respaldo \(\.json\)/i })).toHaveFocus();
+      });
+
+      it('al completar la exportación devuelve el foco a «Exportar respaldo»', async () => {
+        const success = vi.spyOn(sileo, 'success');
+        const { exportar, teclear } = await abrir(carlos);
+        await exportar();
+        await screen.findByRole('dialog', { name: 'PIN para exportar' });
+        await teclear('4321');
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
+
+        expect(screen.getByRole('button', { name: /exportar respaldo \(\.json\)/i })).toHaveFocus();
+      });
+
+      it('al cancelar el desbloqueo devuelve el foco al perfil', async () => {
+        const { user } = await abrir(carlos);
+        const perfil = screen.getByRole('button', { name: /carlos/i });
+        await user.click(perfil);
+        expect(screen.getByLabelText(/pin de acceso/i)).toHaveFocus();
+        await user.keyboard('{Escape}');
+
+        expect(perfil).toHaveFocus();
+      });
     });
   });
 
