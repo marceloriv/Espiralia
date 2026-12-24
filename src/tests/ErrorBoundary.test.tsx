@@ -33,4 +33,20 @@ describe('ErrorBoundary', () => {
     await user.click(screen.getByRole('button', { name: 'Recargar' }));
     expect(onReload).toHaveBeenCalledTimes(1);
   });
+
+  it('se reinicia al cambiar de ruta y no antes', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(<ErrorBoundary ruta="/agenda"><Bomba /></ErrorBoundary>);
+    rerender(<ErrorBoundary ruta="/agenda"><p>Dashboard</p></ErrorBoundary>);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    rerender(<ErrorBoundary ruta="/dashboard"><p>Dashboard</p></ErrorBoundary>);
+    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('con alternativa no muestra la pantalla de error', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(<ErrorBoundary alternativa={null}><Bomba /></ErrorBoundary>);
+    expect(container).toBeEmptyDOMElement();
+  });
 });

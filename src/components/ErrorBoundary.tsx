@@ -4,10 +4,16 @@ import styles from './ErrorBoundary.module.css';
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   onReload?: () => void;
+  /** Dirección actual: al cambiar, se vuelve a intentar el contenido. */
+  ruta?: string;
+  texto?: string;
+  /** Sustituye a la pantalla de error; `null` no muestra nada. */
+  alternativa?: React.ReactNode;
 }
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  ruta?: string;
 }
 
 /**
@@ -15,21 +21,30 @@ interface ErrorBoundaryState {
  * y deja recargar; los datos no se tocan, porque viven en localStorage. React ya registra el error en la consola.
  */
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false };
+  state: ErrorBoundaryState = { hasError: false, ruta: this.props.ruta };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
+  static getDerivedStateFromError(): Partial<ErrorBoundaryState> {
     return { hasError: true };
   }
 
+  // `React.lazy` recuerda la descarga fallida: esa vista sigue pidiendo recargar, pero las demás se abren.
+  static getDerivedStateFromProps({ ruta }: ErrorBoundaryProps, estado: ErrorBoundaryState): ErrorBoundaryState | null {
+    return ruta === estado.ruta ? null : { hasError: false, ruta };
+  }
+
   render(): React.JSX.Element {
-    if (!this.state.hasError) return <>{this.props.children}</>;
-    const { onReload = () => window.location.reload() } = this.props;
+    const {
+      children,
+      alternativa,
+      texto = 'Tus datos siguen guardados en este navegador. Recarga la página para volver a Espiralia.',
+      onReload = () => window.location.reload(),
+    } = this.props;
+    if (!this.state.hasError) return <>{children}</>;
+    if (alternativa !== undefined) return <>{alternativa}</>;
     return (
       <div className={styles.pantalla} role="alert">
         <h1 className={styles.titulo}>Algo salió mal</h1>
-        <p className={styles.texto}>
-          Tus datos siguen guardados en este navegador. Recarga la página para volver a Espiralia.
-        </p>
+        <p className={styles.texto}>{texto}</p>
         <button type="button" className={styles.boton} onClick={onReload}>
           Recargar
         </button>
