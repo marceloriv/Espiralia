@@ -237,7 +237,7 @@ describe('AppLayout', () => {
 
   // Barra inferior móvil: 4 destinos fijos y un botón "Más" para el resto (los 7 no caben a 375px).
   describe('Botón Más de la barra móvil', () => {
-    it('abre un menú con Notas, Carpetas e Integraciones', async () => {
+    it('abre un menú con las secciones restantes, Ajustes y la Bóveda', async () => {
       const user = userEvent.setup();
       renderLayout();
 
@@ -249,7 +249,7 @@ describe('AppLayout', () => {
 
       expect(more).toHaveAttribute('aria-expanded', 'true');
       const menu = screen.getByRole('menu', { name: /más secciones/i });
-      expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Notas', 'Carpetas', 'Integraciones']);
+      expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Notas', 'Carpetas', 'Integraciones', 'Ajustes & PIN', 'Bóveda Offline']);
     });
 
     it('Escape cierra el menú', async () => {
@@ -271,6 +271,27 @@ describe('AppLayout', () => {
 
       expect(onViewChange).toHaveBeenCalledWith('folders');
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    // En móvil la barra lateral no muestra su pie: estos dos accesos solo existen aquí.
+    it.each([
+      ['Ajustes & PIN', /ajustes/i],
+      ['Bóveda Offline', /bóveda/i],
+    ])('ofrece "%s", abre su diálogo y al cerrarlo devuelve el foco a "Más"', async (acceso, dialogo) => {
+      const user = userEvent.setup();
+      renderLayout();
+      const more = screen.getByRole('button', { name: 'Más' });
+
+      await user.click(more);
+      expect(screen.getByRole('separator')).toBeInTheDocument();
+      await user.click(screen.getByRole('menuitem', { name: acceso }));
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: dialogo })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(more).toHaveFocus();
     });
   });
 
