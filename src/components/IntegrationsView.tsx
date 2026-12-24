@@ -161,37 +161,39 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
     <div className={styles.container}>
       {/* Master Paper Planner Sheet */}
       <article className={styles.masterPaperSheet}>
-        {/* Sovereignty Sticky Note with Brass Paperclip */}
-        <aside className={styles.sovereigntyPostit}>
-          <div className={styles.brassPaperclip} aria-hidden="true">
-            <svg fill="none" height="42" viewBox="0 0 24 42" width="24">
-              <path
-                d="M7 10 V 28 C 7 32 17 32 17 28 V 6 C 17 2 3 2 3 8 V 32 C 3 39 21 39 21 30 V 12"
-                stroke="#B89552"
-                strokeLinecap="round"
-                strokeWidth="2.6"
-              ></path>
-            </svg>
-          </div>
-          <div>
-            <span className={styles.postitLabel}>Aforismo</span>
-            <p className={styles.postitQuote}>
-              «Tus compromisos y pensamientos no necesitan servidores; viven en tu propio pliego ♡»
+        <div className={styles.headerRow}>
+          {/* Sovereignty Sticky Note with Brass Paperclip */}
+          <aside className={styles.sovereigntyPostit}>
+            <div className={styles.brassPaperclip} aria-hidden="true">
+              <svg fill="none" height="42" viewBox="0 0 24 42" width="24">
+                <path
+                  d="M7 10 V 28 C 7 32 17 32 17 28 V 6 C 17 2 3 2 3 8 V 32 C 3 39 21 39 21 30 V 12"
+                  stroke="#B89552"
+                  strokeLinecap="round"
+                  strokeWidth="2.6"
+                ></path>
+              </svg>
+            </div>
+            <div>
+              <span className={styles.postitLabel}>Aforismo</span>
+              <p className={styles.postitQuote}>
+                «Tus compromisos y pensamientos no necesitan servidores; viven en tu propio pliego ♡»
+              </p>
+              <span className={styles.postitAuthor}>Bóveda local de Espiralia</span>
+            </div>
+          </aside>
+
+          {/* 1. Cabecera Editorial */}
+          <header className={styles.header}>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>Integraciones &amp; Enlace Externo</h1>
+            </div>
+
+            <p className={styles.subtitle}>
+              Exporta e importa tu agenda en archivos .ics, sin servidores intermediarios ni cuentas en la nube. Tus datos viven en este navegador.
             </p>
-            <span className={styles.postitAuthor}>Bóveda local de Espiralia</span>
-          </div>
-        </aside>
-
-        {/* 1. Cabecera Editorial */}
-        <header className={styles.header}>
-          <div className={styles.titleRow}>
-            <h1 className={styles.title}>Integraciones &amp; Enlace Externo</h1>
-          </div>
-
-          <p className={styles.subtitle}>
-            Exporta e importa tu agenda en archivos .ics, sin servidores intermediarios ni cuentas en la nube. Tus datos viven en este navegador.
-          </p>
-        </header>
+          </header>
+        </div>
 
         {/* Workspace Layout */}
         <div className={styles.workspaceLayout}>
