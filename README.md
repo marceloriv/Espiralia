@@ -27,6 +27,8 @@ pnpm exec vitest run
 pnpm exec vitest run src/tests/<archivo>.test.tsx
 # cobertura (umbral de 80% en líneas y ramas)
 pnpm test:coverage
+# pruebas en Chrome real; usa el Chrome instalado y el último build
+pnpm build && pnpm exec playwright test
 # linter
 pnpm exec eslint .
 # compilar el bundle de producción (valida tipos y build)
@@ -41,7 +43,7 @@ src/
 ├── routes/       # Rutas públicas y protegidas con react-router-dom (HashRouter)
 ├── services/     # StorageService con aislamiento por perfil, PIN con hash, respaldo cifrado
 ├── types/        # Modelos de datos
-├── tests/        # Todas las pruebas (Vitest + Testing Library)
+├── tests/        # Todas las pruebas (Vitest + Testing Library; `e2e/` con Playwright)
 └── index.css     # Tokens de diseño
 ```
 

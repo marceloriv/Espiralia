@@ -35,7 +35,7 @@ Espiralia es una SPA (Single Page Application) de productividad personal en clie
 - Gestor de paquetes: pnpm 10.x
 - Enrutamiento: React Router 7 (`react-router-dom` con `HashRouter` en `src/routes/`)
 - Iconografía: Lucide React (1.54+)
-- Pruebas: Vitest 5.x + Testing Library React 16.x
+- Pruebas: Vitest 5.x + Testing Library React 16.x; Playwright 1.66 (`@playwright/test`) para pruebas en Chrome real
 
 ## 3. Estructura del proyecto
 
@@ -45,7 +45,7 @@ src/
 ├── routes/       # Definición de rutas protegidas y públicas con react-router-dom
 ├── services/     # StorageService con aislamiento por profileId en localStorage
 ├── types/        # Modelos de datos (Profile, AgendaEvent, PlannerBlock, TodoItem, ViewType)
-├── tests/        # Suite unificada de pruebas unitarias y de integración (OBLIGATORIO: todos los tests van aquí)
+├── tests/        # Suite unificada de pruebas unitarias y de integración (OBLIGATORIO: todos los tests van aquí); `e2e/` son las de navegador
 └── index.css     # Tokens de diseño oficiales Claude/Espiralia (variables CSS globales)
 ```
 
@@ -60,6 +60,8 @@ pnpm install
 pnpm exec vitest run
 # test acotado a un archivo (preferir en desarrollo)
 pnpm exec vitest run src/tests/<archivo>.test.tsx
+# pruebas en Chrome real (320, 375 y 1440 px); usa el Chrome instalado y el último `dist`
+pnpm build && pnpm exec playwright test
 # levantar entorno local de desarrollo
 pnpm dev
 # compilar bundle de producción (validación de tipos y build)
@@ -131,6 +133,8 @@ Cobertura alta con asserts débiles es cobertura falsa: un test que ejecuta cód
 **Tests inestables (*flaky*)**: un test que falla de forma intermitente es un test roto, no ruido. Política: arreglo inmediato con aislamiento de estado de `localStorage` — nunca "correr de nuevo hasta que pase", eso entrena al equipo a ignorar el rojo.
 
 Framework: Vitest + `@testing-library/react`. Ubicación: `src/tests/` exclusivamente (nunca crear carpetas de test fuera de `src/tests/`).
+
+**Pruebas de navegador** (`src/tests/e2e/*.e2e.ts`, Playwright): solo para lo que jsdom no puede comprobar, como desbordes, solapes, foco tapado, errores de consola, peticiones externas y descargas. Corren sobre `dist`, así que antes hace falta `pnpm build`. Vitest no las recoge porque solo incluye `*.test` y `*.spec`. En CI, el job "Navegador" es informativo y no lleva reintentos; pasa a obligatorio tras unas 10 ejecuciones seguidas sin fallos intermitentes. Un defecto conocido se declara en el propio spec (`test.fail` o la lista `PENDIENTES`), y la prueba falla cuando se corrige para que se retire de ahí.
 
 Técnica de diseño de casos declarada por caso no trivial (partición de equivalencia, valores límite, tabla de decisión) — están tipificadas en ISO/IEC/IEEE 29119-4, ver §17.3; elegir la técnica es parte del trabajo, no un adorno documental.
 
