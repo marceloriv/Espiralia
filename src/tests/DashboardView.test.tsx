@@ -113,6 +113,19 @@ describe('DashboardView', () => {
     expect(within(screen.getByRole('list', { name: /resumen/i })).getByText('0 críticos')).toBeInTheDocument();
   });
 
+  it('la casilla de «No olvidar» tiene una zona pulsable propia', async () => {
+    const user = userEvent.setup();
+    saveTodo({ id: 'c1', title: 'Pagar arriendo' });
+    renderDashboard();
+    const casilla = screen.getByRole('checkbox', { name: 'completar Pagar arriendo' });
+
+    const zona = casilla.closest('label');
+    expect(zona).not.toBeNull();
+    await user.click(zona as HTMLElement);
+
+    expect(StorageService.getTodos(profile.id).find(t => t.id === 'c1')?.completed).toBe(true);
+  });
+
   it('muestra el planner semanal y los empty states', () => {
     StorageService.savePlanner({
       id: 'b1',

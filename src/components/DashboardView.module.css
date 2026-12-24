@@ -1280,6 +1280,19 @@
   flex-shrink: 0;
 }
 
+/* Zona pulsable de la casilla: 44px de ancho y el alto de la fila, para no solaparse con la fila contigua.
+   El margen negativo deja la casilla y el texto donde estaban. */
+.rowCheckHit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  flex-shrink: 0;
+  width: var(--tap-min);
+  margin: 0 -13px;
+  cursor: pointer;
+}
+
 .priorityNum {
   font-family: var(--font-primary);
   font-weight: bold;
