@@ -1,6 +1,6 @@
 import React from 'react';
 import type { EventCategory } from '../../types';
-import { MAX_TITLE_LENGTH } from './eventForm';
+import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from './eventForm';
 import type { EventFormState } from './eventForm';
 import { CATEGORIES, FILTER_LABELS, WEEK_DAYS } from './eventMapping';
 import styles from '../AgendaView.module.css';
@@ -135,6 +135,20 @@ export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, on
             </option>
           ))}
         </select>
+      </div>
+
+      <div className={styles.formGroup}>
+        <label className={styles.fieldLabel} htmlFor="agenda-notes">
+          Notas (opcional)
+        </label>
+        <textarea
+          id="agenda-notes"
+          className={`${styles.inputField} ${styles.notesField}`}
+          rows={3}
+          maxLength={MAX_NOTES_LENGTH}
+          value={form.notes ?? ''}
+          onChange={e => update({ notes: e.target.value })}
+        />
       </div>
 
       {!form.soloDia && (

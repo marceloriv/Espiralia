@@ -2,6 +2,7 @@ import type { AgendaEvent, EventCategory, EventRecurrence } from '../../types';
 import { defaultEndTime } from '../../utils/localDate';
 
 export const MAX_TITLE_LENGTH = 120;
+export const MAX_NOTES_LENGTH = 2000;
 export const DEFAULT_CATEGORY: EventCategory = 'personal';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -101,15 +102,22 @@ export const validateEventForm = (
     event.startTime = form.startTime;
     event.endTime = form.endTime;
   }
-  if (form.notes) event.notes = form.notes;
+  const notes = form.notes?.trim();
+  if (notes) event.notes = notes;
   if (recurrenceResult.recurrence) event.recurrence = recurrenceResult.recurrence;
   return { ok: true, event };
 };
 
-/** Los días de repetición no tienen orden: marcarlos de nuevo no es un cambio. */
+/** Algo escrito a mano: un formulario nuevo con esto es un borrador. */
+export const hasFormText = (form: EventFormState): boolean => Boolean(form.title.trim() || form.notes?.trim());
+
+/** Los días de repetición no tienen orden y unas notas en blanco son lo mismo que no tenerlas. */
 export const sameEventForm = (a: EventFormState, b: EventFormState): boolean => {
-  const comparable = (form: EventFormState, key: keyof EventFormState) =>
-    key === 'daysOfWeek' ? [...form.daysOfWeek].sort((x, y) => x - y).join() : form[key];
+  const comparable = (form: EventFormState, key: keyof EventFormState): string => {
+    if (key === 'daysOfWeek') return [...form.daysOfWeek].sort((x, y) => x - y).join();
+    if (key === 'notes') return form.notes?.trim() ?? '';
+    return String(form[key] ?? '');
+  };
   const keys = Object.keys({ ...a, ...b }) as (keyof EventFormState)[];
   return keys.every(key => comparable(a, key) === comparable(b, key));
 };

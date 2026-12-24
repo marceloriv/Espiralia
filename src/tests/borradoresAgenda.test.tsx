@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AgendaView } from '../components/AgendaView';
 import { StorageService } from '../services/storage';
+import type { AgendaEvent } from '../types';
 import { toLocalDateStr, addDaysToDateStr } from '../utils/localDate';
 import { crearDesdeAccionRapida, enElAlmacenamiento, irYVolver, montar, montarConBarra, perfil } from './cuaderno';
 import { simularConfirmacion } from './confirmacion';
@@ -222,5 +223,85 @@ describe('cargar otro evento con el formulario a medias', () => {
     await user.click(otraRepeticion);
 
     expect(screen.getByRole('checkbox', { name: /cambiar solo el/i })).toHaveAccessibleName(`Cambiar solo el ${hoy}`);
+  });
+});
+
+describe('notas del evento', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.hash = '';
+    vi.restoreAllMocks();
+    StorageService.saveProfile(perfil);
+  });
+
+  const notas = () => screen.getByRole('textbox', { name: 'Notas (opcional)' });
+  const lista = () => screen.getByRole('list', { name: 'Eventos del día' });
+  const editar = (nombre: string) => screen.getByRole('button', { name: `editar ${nombre}` });
+  const guardados = () => StorageService.getEvents(perfil.id);
+  const sembrar = (extra: Partial<AgendaEvent> = {}) =>
+    StorageService.saveEvent({ id: 'ev-n', profileId: perfil.id, title: 'Control', date: hoy, startTime: '09:00', ...extra });
+
+  it('se guardan con sus saltos de línea y se leen en la lista del día', async () => {
+    const user = userEvent.setup();
+    montar(vista);
+    await user.type(tituloEvento(), 'Control');
+    await user.type(notas(), 'Llevar exámenes{Enter}Ayuno de 8 horas');
+    await user.click(screen.getByRole('button', { name: 'Agregar evento' }));
+
+    expect(guardados()[0].notes).toBe('Llevar exámenes\nAyuno de 8 horas');
+    expect(within(lista()).getByText(/llevar exámenes/i).textContent).toBe('Llevar exámenes\nAyuno de 8 horas');
+  });
+
+  // Técnica: partición de equivalencia (vacío, solo espacios).
+  it.each([['vaciado', ''], ['con solo espacios', '   ']])('un campo %s quita las notas', async (_caso, resto) => {
+    const user = userEvent.setup();
+    sembrar({ notes: 'Antiguas' });
+    montar(vista);
+    await user.click(editar('Control'));
+    await user.clear(notas());
+    if (resto) await user.type(notas(), resto);
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(guardados()[0]).not.toHaveProperty('notes');
+  });
+
+  it('escribir y borrar en un evento sin notas no cuenta como cambio', async () => {
+    const pregunta = simularConfirmacion(false);
+    const user = userEvent.setup();
+    sembrar();
+    montar(vista);
+    await user.click(editar('Control'));
+    await user.type(notas(), 'x{Backspace}');
+
+    await user.click(screen.getByRole('button', { name: /cancelar edición/i }));
+
+    expect(pregunta).not.toHaveBeenCalled();
+  });
+
+  it('un evento nuevo con notas y sin título se pregunta antes de descartar', async () => {
+    const pregunta = simularConfirmacion(false);
+    const user = userEvent.setup();
+    sembrar();
+    montar(vista);
+    await user.type(notas(), 'Idea suelta');
+
+    await user.click(editar('Control'));
+
+    expect(pregunta).toHaveBeenCalledWith({ mensaje: '¿Descartar los cambios sin guardar del evento sin título?', boton: 'Descartar' });
+    expect(notas()).toHaveValue('Idea suelta');
+  });
+
+  it('cambiar solo un día de la serie conserva las notas en ambos', async () => {
+    const user = userEvent.setup();
+    sembrar({ notes: 'De la serie', recurrence: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] } });
+    montar(vista);
+    await user.click(editar('Control'));
+    await user.click(screen.getByRole('checkbox', { name: /cambiar solo el/i }));
+    await user.type(tituloEvento(), ' de hoy');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(guardados().length).toBeGreaterThan(1);
+    expect(guardados().map(e => e.notes)).toEqual(guardados().map(() => 'De la serie'));
   });
 });

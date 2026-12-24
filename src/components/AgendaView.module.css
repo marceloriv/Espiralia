@@ -780,3 +780,16 @@
     transition: none;
   }
 }
+
+.notesField {
+  min-height: var(--tap-min);
+  resize: vertical;
+}
+
+.eventNotes {
+  color: var(--color-body);
+  font-family: var(--font-family-2);
+  font-size: var(--text-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

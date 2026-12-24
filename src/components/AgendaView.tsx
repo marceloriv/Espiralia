@@ -21,7 +21,7 @@ import { StorageService } from '../services/storage';
 import { IcsService } from '../services/icsService';
 import { downloadFile } from '../utils/downloadFile';
 import { defaultEndTime, isoWeekNumber, parseLocalDate, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
-import { emptyEventForm, eventFormFromEvent, sameEventForm, validateEventForm } from './agenda/eventForm';
+import { emptyEventForm, eventFormFromEvent, hasFormText, sameEventForm, validateEventForm } from './agenda/eventForm';
 import type { EventFormState } from './agenda/eventForm';
 import {
   CATEGORIES,
@@ -140,7 +140,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
       setSelectedDate(targetDate);
       setGotoValue(targetDate);
       // Con algo a medias el formulario queda intacto; vacío, solo sigue a la fecha.
-      setForm(f => (f.editingId || f.title.trim() ? f : { ...f, date: targetDate }));
+      setForm(f => (f.editingId || hasFormText(f) ? f : { ...f, date: targetDate }));
     },
     containerRef,
   });
@@ -171,13 +171,14 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   // Lo que se reemplaza o descarta a medias se pregunta antes; sin cambios se hace directo.
   const descartarBorrador = (accion: () => void) => {
     const guardado = events.find(e => e.id === form.editingId);
-    const aMedias = guardado ? !sameEventForm(form, eventFormFromEvent(guardado)) : Boolean(form.title.trim());
+    const aMedias = guardado ? !sameEventForm(form, eventFormFromEvent(guardado)) : hasFormText(form);
     if (!aMedias) {
       accion();
       return;
     }
     const titulo = form.title.trim() || guardado?.title;
-    confirmar(`¿Descartar los cambios sin guardar de "${titulo}"?`, accion, 'Descartar');
+    const cual = titulo ? `de "${titulo}"` : 'del evento sin título';
+    confirmar(`¿Descartar los cambios sin guardar ${cual}?`, accion, 'Descartar');
   };
 
   const cargarEnFormulario = (ev: AgendaEvent) => {
@@ -497,6 +498,7 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
                           </span>
                         )}
                       </span>
+                      {ev.notes && <span className={styles.eventNotes}>{ev.notes}</span>}
                     </div>
                     <button
                       type="button"
