@@ -69,10 +69,14 @@ describe('ProfileGateView', () => {
         return 'blob:respaldo';
       });
       vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      vi.spyOn(sileo, 'success');
       vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
         files.push({ name: this.download, blob: lastBlob });
       });
     });
+    // La descarga sigue en curso hasta el aviso: se espera a él para que nada caiga en la prueba siguiente.
+    const terminada = () => waitFor(() => expect(sileo.success).toHaveBeenCalledOnce());
+
 
     // Técnica: partición de equivalencia sobre la cantidad de perfiles (ninguno, uno, varios).
     it('sin perfiles avisa y no descarga nada', async () => {
@@ -95,7 +99,8 @@ describe('ProfileGateView', () => {
       await user.click(screen.getByRole('button', { name: /exportar respaldo/i }));
 
       // La exportación es asíncrona: espera a leer los PDF de cada perfil antes de descargar.
-      await vi.waitFor(() => expect(files).toHaveLength(2));
+      await waitFor(() => expect(files).toHaveLength(2));
+      await terminada();
       expect(files.map(f => f.name)).toEqual([
         expect.stringMatching(/^espiralia-ana-p-rez-\d{4}-\d{2}-\d{2}\.json$/),
         expect.stringMatching(/^espiralia-beto-\d{4}-\d{2}-\d{2}\.json$/),
@@ -112,7 +117,8 @@ describe('ProfileGateView', () => {
       render(<ProfileGateView onSelectProfile={vi.fn()} />);
 
       await user.click(screen.getByRole('button', { name: /exportar respaldo/i }));
-      await vi.waitFor(() => expect(files).toHaveLength(1));
+      await waitFor(() => expect(files).toHaveLength(1));
+      await terminada();
 
       const backup: unknown = JSON.parse(await files[0].blob.text());
       expect(VaultService.validateBackup(backup)).toBe(true);
@@ -150,7 +156,7 @@ describe('ProfileGateView', () => {
 
         await exportar();
 
-        await vi.waitFor(() => expect(success).toHaveBeenCalledOnce());
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
         expect(nombres()).toEqual(['ana']);
         expect(dialogo()).not.toBeInTheDocument();
       });
@@ -166,7 +172,7 @@ describe('ProfileGateView', () => {
         expect(files).toHaveLength(0);
         await teclear('4321');
 
-        await vi.waitFor(() => expect(success).toHaveBeenCalledOnce());
+        await waitFor(() => expect(success).toHaveBeenCalledOnce());
         expect(nombres()).toEqual(['carlos']);
         expect(dialogo()).not.toBeInTheDocument();
         expect(activar).not.toHaveBeenCalled();
@@ -195,7 +201,8 @@ describe('ProfileGateView', () => {
         expect(nombres()).toEqual(['ana']);
         await teclear('4321');
 
-        await vi.waitFor(() => expect(nombres()).toEqual(['ana', 'carlos']));
+        await waitFor(() => expect(nombres()).toEqual(['ana', 'carlos']));
+        await terminada();
       });
 
       it.each([
@@ -217,7 +224,8 @@ describe('ProfileGateView', () => {
         // Es el último de la cola: ya no hay nada que omitir.
         expect(within(dialogo()!).queryByRole('button', { name: 'Omitir' })).not.toBeInTheDocument();
         await teclear('5678');
-        await vi.waitFor(() => expect(nombres()).toEqual(['laura']));
+        await waitFor(() => expect(nombres()).toEqual(['laura']));
+        await terminada();
       });
 
       it('cancelar el último sin haber descargado nada no anuncia éxito', async () => {
@@ -247,7 +255,8 @@ describe('ProfileGateView', () => {
         await exportar();
         await screen.findByRole('dialog', { name: 'PIN para exportar' });
         await teclear('4321');
-        await vi.waitFor(() => expect(files).toHaveLength(1));
+        await waitFor(() => expect(files).toHaveLength(1));
+        await terminada();
 
         await user.click(screen.getByText('Carlos'));
         await user.type(screen.getByLabelText(/pin de acceso/i), '4321');
