@@ -92,7 +92,7 @@ export const StorageService = {
     if (!deleteScopedItem<Profile>(PROFILES_KEY, id)) return false;
 
     // Cascade delete profile data
-    const domains = ['events', 'planner', 'goals', 'todos', 'areas', 'notes', 'folders', 'links', 'habits', 'moods', 'distractions', 'daily_energy', 'daily_focus'];
+    const domains = ['events', 'planner', 'goals', 'todos', 'areas', 'notes', 'folders', 'links', 'habits', 'moods', 'distractions', 'daily_energy', 'daily_focus', 'last_backup'];
     for (const d of domains) {
       localStorage.removeItem(getScopedKey(id, d));
     }
@@ -103,6 +103,16 @@ export const StorageService = {
       this.clearActiveProfileId();
     }
     return true;
+  },
+
+  /** Fecha ISO del último respaldo descargado. Es del navegador: no viaja en el respaldo ni la toca restaurar. */
+  getLastBackup(profileId: string): string | null {
+    const value = localStorage.getItem(getScopedKey(profileId, 'last_backup'));
+    return value && !Number.isNaN(Date.parse(value)) ? value : null;
+  },
+
+  setLastBackup(profileId: string, iso: string): boolean {
+    return writeItem(getScopedKey(profileId, 'last_backup'), iso);
   },
 
   /** Bytes que ocupa un perfil en localStorage (UTF-16: 2 bytes por carácter de clave y valor). */

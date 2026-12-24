@@ -27,6 +27,7 @@ import { VaultService, normalizeWebUrl } from '../services/vaultService';
 import { FolderModal } from './folders/FolderModal';
 import { LinkModal } from './folders/LinkModal';
 import { NoteModal } from './notes/NoteModal';
+import { recordBackup } from '../services/backupRecord';
 import { useNoteDrafts } from './notes/usePliegoDraft';
 import { Papel } from './common/Papel';
 import { TINTE_DE_MODULO } from './common/tintes';
@@ -537,6 +538,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
   const handleExportJson = async () => {
     const backup = await VaultService.exportProfileWithFiles(profileId).catch(() => VaultService.exportProfile(profileId));
     downloadFile(JSON.stringify(backup, null, 2), VaultService.backupFilename(backup.profile.name, 'json'), 'application/json');
+    recordBackup(profileId);
     sileo.success({ title: 'Copia completa descargada', description: 'Restáurala desde Bóveda Offline.' });
   };
 

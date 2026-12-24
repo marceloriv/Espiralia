@@ -17,6 +17,8 @@ import type { Profile, AgendaEvent } from '../types';
 import { CATEGORIES, FILTER_LABELS, categoryOf } from './agenda/eventMapping';
 import type { CategoryFilter } from './agenda/eventMapping';
 import { StorageService, LOCALSTORAGE_QUOTA_BYTES } from '../services/storage';
+import { recordBackup } from '../services/backupRecord';
+import { UltimoRespaldo } from './common/UltimoRespaldo';
 import { formatBytes } from '../utils/formatBytes';
 import { downloadFile } from '../utils/downloadFile';
 import { addDaysToDateStr, defaultEndTime, toLocalDateStr } from '../utils/localDate';
@@ -47,6 +49,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
   // El .ics se filtra por categoría de evento (las de la Agenda), no por área de tareas.
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('todas');
   const exportables = selectedCategory === 'todas' ? events : events.filter(ev => categoryOf(ev) === selectedCategory);
+  const [ultimoRespaldo, setUltimoRespaldo] = useState(() => StorageService.getLastBackup(profile.id));
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const areaSelectId = useId();
@@ -55,6 +58,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
   const [perfilCargado, setPerfilCargado] = useState(profile.id);
   if (perfilCargado !== profile.id) {
     setPerfilCargado(profile.id);
+    setUltimoRespaldo(StorageService.getLastBackup(profile.id));
     setEvents(StorageService.getEvents(profile.id));
   }
 
@@ -134,6 +138,8 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
     // Con los PDF de Carpetas si IndexedDB responde; si no, la copia sale igual sin ellos.
     const backup = await VaultService.exportProfileWithFiles(profile.id).catch(() => VaultService.exportProfile(profile.id));
     downloadFile(JSON.stringify(backup, null, 2), VaultService.backupFilename(profile.name, 'json'), 'application/json');
+    recordBackup(profile.id);
+    setUltimoRespaldo(StorageService.getLastBackup(profile.id));
     try {
       sileo.success({ title: 'Copia completa descargada', description: 'Restáurala desde Bóveda Offline.' });
     } catch {
@@ -447,6 +453,7 @@ export const IntegrationsView: React.FC<IntegrationsViewProps> = ({ profile: pro
                   <p className={styles.vaultSubhint}>
                     Es el mismo respaldo de Bóveda Offline: úsalo ahí para restaurar el perfil, con cifrado opcional.
                   </p>
+                  <UltimoRespaldo fecha={ultimoRespaldo} />
                 </div>
                 </Papel>
               </div>

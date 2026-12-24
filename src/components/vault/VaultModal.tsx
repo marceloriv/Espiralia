@@ -7,6 +7,9 @@ import { confirmar } from '../../utils/confirmar';
 import { downloadFile } from '../../utils/downloadFile';
 import { useDialogFocus } from '../../utils/useDialogFocus';
 import { encryptBackup, decryptBackup, isVaultEnvelope, type ProfileBackup, type EncryptedVaultEnvelope } from '../../services/vaultCrypto';
+import { recordBackup } from '../../services/backupRecord';
+import { StorageService } from '../../services/storage';
+import { UltimoRespaldo } from '../common/UltimoRespaldo';
 import styles from './VaultModal.module.css';
 import { useEscapeKey } from '../../utils/useEscapeKey';
 
@@ -83,6 +86,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
         const envelope = await encryptBackup(backup, passphrase);
         const filename = VaultService.backupFilename(profile.name, 'vault');
         downloadFile(JSON.stringify(envelope, null, 2), filename, 'application/json');
+        recordBackup(profile.id);
         sileo.success({ title: 'Respaldo cifrado descargado', description: filename });
         onClose();
       } catch (err) {
@@ -91,6 +95,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
     } else {
       const filename = VaultService.backupFilename(profile.name, 'json');
       downloadFile(JSON.stringify(backup, null, 2), filename, 'application/json');
+      recordBackup(profile.id);
       sileo.success({ title: 'Respaldo plano descargado', description: filename });
       onClose();
     }
@@ -249,6 +254,8 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
                 <span>Vínculos web: {exportStats?.links.length ?? 0}</span>
               </div>
             </div>
+            <UltimoRespaldo fecha={StorageService.getLastBackup(profile.id)} />
+
 
             <div className={styles.checkboxGroup}>
               <input

@@ -3,6 +3,7 @@ import { sileo } from 'sileo';
 import type { Profile } from '../../types';
 import { isPinProtected } from '../../services/pinHash';
 import { VaultService } from '../../services/vaultService';
+import { recordBackup } from '../../services/backupRecord';
 import { downloadFile } from '../../utils/downloadFile';
 
 /** Exportación desde el acceso: los perfiles sin PIN salen al momento y los protegidos esperan el suyo, de uno en uno. */
@@ -17,9 +18,10 @@ export const useColaDeExportacion = () => {
     const backups = await Promise.all(
       targets.map(p => VaultService.exportProfileWithFiles(p.id).catch(() => VaultService.exportProfile(p.id))),
     );
-    targets.forEach((p, i) =>
-      downloadFile(JSON.stringify(backups[i], null, 2), VaultService.backupFilename(p.name, 'json'), 'application/json'),
-    );
+    targets.forEach((p, i) => {
+      downloadFile(JSON.stringify(backups[i], null, 2), VaultService.backupFilename(p.name, 'json'), 'application/json');
+      recordBackup(p.id);
+    });
     if (targets.length > 0) downloadedRef.current = true;
   };
 
