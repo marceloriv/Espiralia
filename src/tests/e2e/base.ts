@@ -66,17 +66,52 @@ export const sembrar = (page: Page, datos: Record<string, unknown>, textos: Reco
 export const abrirVista = async (page: Page, vista: Vista, { ancho, tema = 'light' }: { ancho: number; tema?: 'light' | 'dark' }) => {
   await page.setViewportSize({ width: ancho, height: 800 });
   await sembrar(page, CUADERNO, { espiralia_active_profile_id: P, espiralia_theme: tema });
-  await page.goto(`/#/${vista}`);
+  // Relativa: también sirve con el sitio en una subcarpeta, como en GitHub Pages.
+  await page.goto(`./#/${vista}`);
   await expect(page).toHaveTitle(`${TITULOS[vista]} · Espiralia`);
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 };
 
+/** Recorre la vista con Tab y devuelve los controles que quedan tapados o recortados al recibir el foco. */
+export const recorrerConTab = async (page: Page) => {
+  const tapados: string[] = [];
+  let recorridos = 0;
+  for (; recorridos < 200; recorridos += 1) {
+    await page.keyboard.press('Tab');
+    const estado = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el.hasAttribute('data-e2e-visto')) return { fin: true, tapado: '' };
+      el.setAttribute('data-e2e-visto', '');
+      const caja = el.getBoundingClientRect();
+      const encima = document.elementFromPoint(caja.x + caja.width / 2, caja.y + caja.height / 2);
+      // Una casilla dibujada por su etiqueta cuenta como visible.
+      const etiquetas = el instanceof HTMLInputElement ? [...(el.labels ?? [])] : [];
+      const visible = encima !== null && [el, ...etiquetas].some(n => n.contains(encima));
+      // Entero a lo ancho: basta con que un contenedor con scroll o recorte corte un borde para contarlo.
+      let recortado = false;
+      for (let padre = el.parentElement; padre; padre = padre.parentElement) {
+        const { display, overflowX } = getComputedStyle(padre);
+        if (display === 'contents' || overflowX === 'visible') continue;
+        const marco = padre.getBoundingClientRect();
+        if (caja.left < marco.left - 1 || caja.right > marco.right + 1) recortado = true;
+      }
+      const nombre = el.getAttribute('aria-label') ?? el.textContent.trim().slice(0, 40);
+      return { fin: false, tapado: visible && !recortado ? '' : `${el.tagName} «${nombre}»` };
+    });
+    if (estado.fin) break;
+    if (estado.tapado) tapados.push(estado.tapado);
+  }
+  return { recorridos, tapados };
+};
+
 /** `test` con reloj fijo que falla ante cualquier error de consola o petición fuera del origen local. */
-export const test = base.extend<{ vigilancia: undefined }>({
+export const test = base.extend<{ vigilancia: undefined; erroresEsperados: RegExp | null }>({
+  // Solo para las pruebas que provocan un fallo a propósito.
+  erroresEsperados: [null, { option: true }],
   vigilancia: [
-    async ({ context, page, baseURL }, ejecutar) => {
+    async ({ context, page, baseURL, erroresEsperados }, ejecutar) => {
       const externas: string[] = [];
       const errores: string[] = [];
       const local = new URL(baseURL ?? '').origin;
@@ -97,7 +132,7 @@ export const test = base.extend<{ vigilancia: undefined }>({
       await ejecutar(undefined);
 
       expect(externas, 'peticiones fuera del origen local').toEqual([]);
-      expect(errores, 'errores de consola').toEqual([]);
+      expect(errores.filter(e => !erroresEsperados?.test(e)), 'errores de consola').toEqual([]);
     },
     { auto: true },
   ],
