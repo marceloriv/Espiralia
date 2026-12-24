@@ -205,10 +205,6 @@
   composes: btnPrimario from '../common/Dialogo.module.css';
 }
 
-.btnSecondary {
-  composes: btnSecundario from '../common/Dialogo.module.css';
-}
-
 .radioOption {
   display: grid;
   grid-template-columns: auto 1fr;

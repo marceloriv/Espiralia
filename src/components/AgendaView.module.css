@@ -759,20 +759,6 @@
   margin-top: 3px;
 }
 
-.progressBarTrack {
-  width: 120px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-background);
-  border: 1px solid var(--color-hairline);
-  overflow: hidden;
-}
-
-.progressBarFill {
-  height: 100%;
-  background-color: var(--color-primary);
-}
-
 /* Degradados por tinte (mock aprobado el 2026-10-25): el formulario de evento lleva el tinte de Agenda
    y la energía el de Planner, igual que en el Dashboard. */
 

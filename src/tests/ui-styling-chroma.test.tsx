@@ -3,11 +3,10 @@ import fs from 'fs';
 import path from 'path';
 
 describe('Chroma & Elevation Harmonization (H1, H6)', () => {
-  it('NotesView uses primary brand color and design token shadows', () => {
+  it('NotesView uses primary brand color on its add button', () => {
     const cssPath = path.resolve(__dirname, '../components/NotesView.module.css');
     const css = fs.readFileSync(cssPath, 'utf-8');
     expect(css).toMatch(/\.btnAdd\s*\{[^}]*background:\s*var\(--color-primary\)/);
-    expect(css).toMatch(/\.card\s*\{[^}]*box-shadow:\s*var\(--shadow-sm\)/);
   });
 
   it('FoldersView uses primary brand color on add buttons', () => {

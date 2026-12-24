@@ -191,14 +191,6 @@
   color: var(--color-ink);
 }
 
-.localDbCipher {
-  font-family: var(--font-mono, monospace);
-  font-size: var(--text-micro);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: var(--color-muted);
-}
-
 .sidebarFooterActions {
   padding: 0 4px;
 }

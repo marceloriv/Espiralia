@@ -140,13 +140,6 @@
   background-color: var(--color-primary);
 }
 
-.pestanaTexto {
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-  color: var(--color-ink);
-  white-space: nowrap;
-}
-
 @media (forced-colors: active) {
   .fechaNumero {
     text-shadow: none;
@@ -945,19 +938,6 @@
   margin-bottom: 12px;
 }
 
-.washiTape {
-  display: inline-block;
-  padding: 2px 8px;
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-  font-weight: bold;
-  letter-spacing: 0.08em;
-  background-color: rgba(142, 30, 162, 0.15);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-xs);
-  margin-bottom: 6px;
-}
-
 .focusInnerCard {
   display: flex;
   align-items: flex-start;
@@ -1626,14 +1606,6 @@
   font-family: var(--font-family-3);
   font-size: var(--text-micro);
   color: var(--color-muted);
-}
-
-.badge {
-  font-family: var(--font-family-3);
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
 }
 
 .remindersList {

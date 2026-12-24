@@ -391,13 +391,6 @@
   flex-shrink: 0;
 }
 
-.tabDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-primary);
-}
-
 .folderHeaderDetails {
   display: flex;
   flex-direction: column;
