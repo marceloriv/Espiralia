@@ -14,7 +14,6 @@ interface EventFormPanelProps {
   selectedDate?: string;
 }
 
-/** Formulario para crear o editar un evento de Agenda. Separado de AgendaBoard, que solo orquesta estado y calendario. */
 /** Elegir si se cambia toda la serie o un solo día. */
 const AlcanceDeSerie: React.FC<{
   soloDia?: string;
@@ -36,6 +35,7 @@ const AlcanceDeSerie: React.FC<{
   );
 };
 
+/** Formulario para crear o editar un evento de Agenda. Separado de AgendaBoard, que solo orquesta estado y calendario. */
 export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, onSubmit, onCancel, selectedDate }) => {
   const editandoSerie = Boolean(form.editingId && form.repeatWeekly);
   const toggleDay = (day: number) =>
