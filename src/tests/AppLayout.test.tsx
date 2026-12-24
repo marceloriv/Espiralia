@@ -249,7 +249,7 @@ describe('AppLayout', () => {
 
       expect(more).toHaveAttribute('aria-expanded', 'true');
       const menu = screen.getByRole('menu', { name: /más secciones/i });
-      expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Notas', 'Carpetas', 'Integraciones', 'Ajustes & PIN', 'Bóveda Offline']);
+      expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Notas', 'Carpetas', 'Integraciones', 'Acción Rápida', 'Ajustes & PIN', 'Bóveda Offline']);
     });
 
     it('Escape cierra el menú', async () => {
@@ -273,8 +273,9 @@ describe('AppLayout', () => {
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
-    // En móvil la barra lateral no muestra su pie: estos dos accesos solo existen aquí.
+    // En móvil la barra lateral no muestra su pie ni Acción Rápida: estos accesos solo existen aquí.
     it.each([
+      ['Acción Rápida', /acción rápida/i],
       ['Ajustes & PIN', /ajustes/i],
       ['Bóveda Offline', /bóveda/i],
     ])('ofrece "%s", abre su diálogo y al cerrarlo devuelve el foco a "Más"', async (acceso, dialogo) => {
@@ -289,6 +290,25 @@ describe('AppLayout', () => {
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
       expect(screen.getByRole('dialog', { name: dialogo })).toBeInTheDocument();
 
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(more).toHaveFocus();
+    });
+
+    it('permite abrir Acción Rápida solo con el teclado', async () => {
+      const user = userEvent.setup();
+      renderLayout();
+      const more = screen.getByRole('button', { name: 'Más' });
+
+      more.focus();
+      await user.keyboard('{Enter}');
+      const acceso = screen.getByRole('menuitem', { name: 'Acción Rápida' });
+      const opciones = screen.getAllByRole('menuitem').length;
+      for (let i = 0; i < opciones && document.activeElement !== acceso; i++) await user.tab();
+      expect(acceso).toHaveFocus();
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('dialog', { name: /acción rápida/i })).toBeInTheDocument();
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(more).toHaveFocus();

@@ -257,7 +257,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   </button>
                 ))}
                 <hr className={styles.moreMenuSeparator} />
-                {/* En móvil la barra lateral no muestra su pie: estos accesos viven aquí. */}
+                {/* En móvil la barra lateral no muestra su pie ni Acción Rápida: estos accesos viven aquí. */}
+                <button type="button" role="menuitem" className={styles.moreMenuItem} onClick={() => openFromMore(setIsQuickActionOpen)}>
+                  <Plus size={20} aria-hidden="true" />
+                  <span>Acción Rápida</span>
+                </button>
                 <button type="button" role="menuitem" className={styles.moreMenuItem} onClick={() => openFromMore(setIsSettingsOpen)}>
                   <Settings size={20} aria-hidden="true" />
                   <span>Ajustes & PIN</span>
