@@ -15,22 +15,6 @@
   margin-bottom: var(--spacing-lg);
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: 4px 12px;
-  background-color: var(--color-surface-cream-strong);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-caption-uppercase);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caption-uppercase);
-  color: var(--color-primary);
-  font-weight: 600;
-  margin-bottom: var(--spacing-sm);
-}
-
 .title {
   font-family: var(--font-primary);
   font-size: var(--text-display-sm);
