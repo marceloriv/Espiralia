@@ -160,7 +160,7 @@ Consecuencias para el plan (paso 3, Acceso), con revisión de la persona dueña 
 
 - **Texto del papel salvia:** «Respalda desde dentro del cuaderno, con cifrado opcional, y restaura en otro equipo.»
 - **Aviso de PIN olvidado:** reemplazar el texto falso por «Espiralia no puede restablecer un PIN: solo guarda su hash en este navegador.» Es un cambio de texto; no cambia ningún dato.
-- **Botón "Exportar bóveda local" del Acceso:** quitarlo del Acceso (propuesta) o alinear su formato con el de `VaultModal`. Decisión pendiente: quitarlo deja sin copia a quien no pueda entrar; alinearlo implica un cambio de comportamiento y un test de ida y vuelta.
+- **Botón "Exportar bóveda local" del Acceso:** se alineó su formato con el de `VaultModal` (`9dd66a5`) y hoy se llama "Exportar respaldo (.json)". Desde `36f3fba` pide el PIN de cada perfil protegido, sin abrir sesión; sin el PIN no se exporta. Las filas "Falsa" de la tabla describen el código del 2026-10-22, no el actual.
 
 **Decisión tomada tras el paso 2: orden del Dashboard en móvil (opción B, aplicada).** El criterio de §0.10.4 no se cumple porque, antes de las prioridades, el Dashboard muestra el encabezado completo, el aforismo, el lema del día, los cuatro accesos rápidos y las tres tarjetas de serenidad (pliego a 2436px en móvil). Opciones:
 
@@ -266,6 +266,7 @@ Sin ordinal propia en el texto original: pasar la página al cambiar de vista (�
 | **`canvas-paper`** | `#FAF9F5` | `--color-canvas` | Fondo base unificador; simula pliego de papel bond / lino marfil cálido de alto gramaje. `--color-canvas-paper` vale lo mismo en claro. |
 | **`surface-card`** | `#EFE9DE` | `--color-surface-card` | Cartulina: fichas superpuestas y hojas de notas. Los campos de entrada usan `--color-canvas` (§7.2). |
 | **`bg-card`** | `#FCF9F6` | `--bg-card` | Papel claro donde terminan los degradados de los tintes (§0.12). |
+| **`surface-bright`** | `#FFFDF9` | `--color-surface-bright` | La superficie más clara: blanco cálido, nunca `#FFFFFF` (desde 2026-12-24). |
 | **`surface-warm`** | `#F6F2EC` | `--color-surface-warm` | Solapas de ficheros, contenedores secundarios y fondos de cuadrícula. |
 | **`surface-cream-strong`** | `#E8E0D2` | `--color-surface-cream-strong` | Cartulina envejecida para acentos de libreta física. |
 | **`surface-slate`** | `#E8EDF2` | `--color-surface-slate` | Bloque con efecto papel rasgado para *Focus Schedule* y rutinas horarias. |
@@ -295,12 +296,12 @@ Sin ordinal propia en el texto original: pasar la página al cambiar de vista (�
 | **`scrim`** | `rgba(20, 20, 19, 0.45)` | `--color-scrim` | Velo detrás de modales y cajones (§7.2). |
 | **`warning`** | `#D4A017` | `--color-warning` | Notificación preventiva de plazos o advertencias de bóveda. |
 | **`error`** | `#C64545` | `--color-error` | Errores de validación o alertas críticas. |
-| **`surface-dark`** | `#181715` | `--color-surface-dark` | Bloque nocturno del manifiesto y modo de concentración profunda. |
-| **`surface-dark-elevated`** | `#252320` | `--color-surface-dark-elevated` | Tarjetas y botones sobre fondo oscuro. |
-| **`surface-dark-soft`** | `#1F1E1B` | `--color-surface-dark-soft` | Fondos intermedios en superficies oscuras. |
+| **`surface-dark`** | `#181715` | `--color-surface-dark` | Fondo del bloque nocturno del manifiesto (§5.C.7). El módulo de la landing escribe hoy el mismo valor como literal. |
+| **`surface-dark-elevated`** | `#252320` | `--color-surface-dark-elevated` | Sello del manifiesto. También escrito hoy como literal con el mismo valor. |
+| **`surface-dark-soft`** | `#1F1E1B` | `--color-surface-dark-soft` | Sin uso (2026-12-24): ninguna vista pinta este color. No usarlo en código nuevo. |
 | **`on-primary`** | `#FFFFFF` | `--color-on-primary` | Texto sobre botones y chips primarios. |
 | **`on-dark`** | `#FAF9F5` | `--color-on-dark` | Texto principal sobre superficies oscuras. |
-| **`on-dark-soft`** | `#A09D96` | `--color-on-dark-soft` | Texto secundario y créditos sobre superficies oscuras. |
+| **`on-dark-soft`** | `#A09D96` | `--color-on-dark-soft` | Sin uso (2026-12-24): el texto secundario del manifiesto es otro gris. No usarlo en código nuevo. |
 
 ---
 
@@ -334,14 +335,16 @@ Sin ordinal propia en el texto original: pasar la página al cambiar de vista (�
 | **title-sm** | 16px | 1.40 | 0 | Sans 600 | `--text-title-sm` |
 | **body-md** | 16px | 1.55 | 0 | Sans 400 | `--text-body-md` |
 | **body-sm** | 14px | 1.55 | 0 | Sans 400/500 | `--text-body-sm` |
-| **script-quote** | 18px | 1.40 | 0.01em | Script 400 | `--text-script-quote` |
+| **manuscrito** | 28px o más | 1.15 – 1.60, según la pieza | 0 | Script 400 | `--text-manuscrito` (28px, el mínimo) |
 | **caption** | 11px – 13px | 1.40 | 0 | Sans 500/600 | `--text-caption` (13px) y `--text-micro` (11px, mínimo absoluto de la interfaz) |
 | **caption-uppercase** | 12px | 1.40 | 1.5px | Sans 600 Uppercase | `--text-caption-uppercase` |
 | **button** | 14px | 1.00 | 0 | Sans 500/600 | `--text-button` |
 | **nav-link** | 14px | 1.40 | 0 | Sans 500 | `--text-nav-link` |
 | **code / timestamp** | 14px | 1.60 | 0 | Monospace 400 | `--text-code` |
 
-Cada rol de la tabla tiene además `--leading-<rol>` y `--tracking-<rol>` en `src/index.css`. Las medidas de arriba son las de esos tokens (revisadas el 2026-11-16); las de la tabla anterior eran rangos de la plantilla original.
+**Tamaño de las citas** (una sola regla, revisada el 2026-12-24): depende de la familia. Una cita manuscrita (aforismo, lema o nota adhesiva, en Reenie Beanie) va a 28px o más, con `--text-manuscrito` como mínimo; `fontBudget.test.ts` lo vigila. Una cita compuesta (manifiesto y brújula de la landing, en Fraunces cursiva) toma el tamaño de su lugar en la escala, desde `--text-title-md` (18px). El antiguo rol `script-quote` pedía 18px para el manuscrito y se retiró: contradecía el mínimo y ninguna vista lo usaba.
+
+Cada rol de la tabla, salvo el manuscrito, tiene además `--leading-<rol>` y `--tracking-<rol>` en `src/index.css`. Las medidas de arriba son las de esos tokens (revisadas el 2026-11-16); las de la tabla anterior eran rangos de la plantilla original.
 
 ---
 
@@ -393,7 +396,7 @@ Cada sombra sale de su token (§7.1, regla 2). Estos son los valores en claro; l
    - `bg: var(--color-primary)` (`#8E1EA2`), `color: var(--color-on-primary)`, `border-radius: var(--radius-md)` (8px), `padding: 12px 20px`, `min-height: 44px`, `font: var(--text-button)`. Hover: `bg: var(--color-primary-hover)` (`#741787`), escala sutil `active:scale-[0.98]`.
 2. **Button Secondary (`--btn-secondary`)**:
    - `bg: transparent`, `border: 1px solid var(--color-border-control)`, `color: var(--color-ink)`, `border-radius: var(--radius-md)`, `padding: 12px 20px`. Hover: `bg: var(--color-surface-warm)` (§7.3).
-3. **Button Secondary on Dark (`--btn-secondary-dark`)**:
+3. **Button Secondary on Dark (`--btn-secondary-dark`)** *(sin uso actual: el único botón del bloque nocturno es el primario)*:
    - `bg: var(--color-surface-dark-elevated)` (`#252320`), `color: var(--color-on-dark)`, `border: 1px solid rgba(255,255,255,0.1)`.
 4. **Button Icon Circular**:
    - `size: 44px`, `border-radius: full`, `bg: var(--color-canvas)`, `border: 1px solid var(--color-border-control)`.
@@ -430,13 +433,13 @@ Cada sombra sale de su token (§7.1, regla 2). Estos son los valores en claro; l
 6. **Widget "Brújula Interior Inmediata"**:
    - Selector interactivo de estado de saturación que despliega una tarjeta de respiración guiada en 3 pasos: *01. Pausa, 02. Descarga, 03. Un solo paso*.
 7. **Bloque Manifiesto en Pliego Nocturno**:
-   - Contenedor en `--color-surface-dark` (`#1A1817`), tipografía serif clara de imprenta (*Fraunces*) y llamada a la acción local-first sin registro ni telemetría.
+   - Contenedor en `--color-surface-dark` (`#181715`), tipografía serif clara de imprenta (*Fraunces*) y llamada a la acción local-first sin registro ni telemetría.
 
 ### D. Layouts & Módulos Shell
 
 1. **Top Nav**: `bg: var(--color-canvas)`, altura 64px, borde inferior `hairline`, enlaces editoriales y botón de acceso directo al cuaderno.
 2. **Hero Band**: Espaciado generoso (64px – 96px), gran titular serif display, aforismo matutino y notas adhesivas perimetrales.
-3. **Footer**: Fondo `surface-dark`, tipografía `body-sm`, enlaces de filosofía local-first, privacidad y exportación offline.
+3. **Footer**: Fondo `--color-surface-soft` con borde superior `hairline`, tipografía `caption` y enlaces a las secciones de la landing y al acceso.
 
 ---
 
@@ -455,11 +458,11 @@ Cada sombra sale de su token (§7.1, regla 2). Estos son los valores en claro; l
 
 ### No Hacer (Don't)
 
-- **No utilizar fondos blancos clínicos (`#FFFFFF` puro) en ninguna superficie**: las cartulinas y notas usan `--color-surface-card` (`#EFE9DE`) y el papel claro `--bg-card` (`#FCF9F6`).
+- **No utilizar fondos blancos clínicos (`#FFFFFF` puro) en ninguna superficie**: las cartulinas y notas usan `--color-surface-card` (`#EFE9DE`), el papel claro `--bg-card` (`#FCF9F6`) y la superficie más clara `--color-surface-bright` (`#FFFDF9`). Lo vigila `surfaceContrast.test.ts`.
 - **No emplear sombras oscuras, duras o plásticas**: Emplear siempre sombras multicapa difusas que simulen hojas de papel reposando sobre un escritorio.
 - **No omitir las frases y aforismos motivacionales**: Son parte nuclear de la experiencia de calma y bienestar solicitada por el usuario.
 - **No usar colores neón estridentes ni esquemas corporativos fríos**: Preservar siempre la atmósfera íntima de cuaderno personal y papelería física de autor.
-- **No introducir colores fuera de los tokens documentados**: Mantener la disciplina cromática entre el magenta identitario, tonos marfil y acentos orgánicos (pizarra, salvia, terracota).
+- **No introducir colores fuera de los tokens documentados** (alcance y excepciones en §7.1, regla 5): Mantener la disciplina cromática entre el magenta identitario, tonos marfil y acentos orgánicos (pizarra, salvia, terracota).
 
 ---
 
@@ -470,9 +473,13 @@ Cada sombra sale de su token (§7.1, regla 2). Estos son los valores en claro; l
 ### 7.1 La regla
 
 1. **Un componente, un lenguaje.** Botón, tarjeta, campo y modal comparten forma, medida, borde, sombra, foco y estados en toda la app. La variación entre vistas la da **solo el tinte del módulo** (§0.4) y el contenido; nunca el radio, el relleno, la altura, la sombra ni la tipografía del control.
-2. **Todo valor sale de un token.** Radio, espaciado, sombra, color, tamaño de texto y duración vienen de `src/index.css`. Prohibido en un componente: hex sueltos (`#ffffff`, `#e6dfd8` como respaldo), `rgba(...)` de sombra escritos a mano, radios en `px` o `rem` literales y alturas mínimas distintas de `--tap-min`. Si falta un token, se agrega a `src/index.css` y a §2 o §4 en el mismo cambio, no se inventa un valor local.
+2. **Todo valor sale de un token.** Radio, espaciado, sombra, color, tamaño de texto y duración vienen de `src/index.css`. Prohibido en un componente: colores literales (regla 5), radios en `px` o `rem` literales y alturas mínimas distintas de `--tap-min`. Si falta un token, se agrega a `src/index.css` y a §2 o §4 en el mismo cambio, no se inventa un valor local.
 3. **Un componente nuevo busca primero al existente.** Antes de escribir `.btnSave`, `.cancelBtn` o `.modalBox` en un módulo, se usa el primitivo compartido (§7.2). Si el primitivo no alcanza, se extiende el primitivo, no se copia.
 4. **Mismo estado, mismo aspecto.** Hover, foco visible, activo, deshabilitado, error y carga se ven igual en todos los controles de una misma familia (§7.3).
+5. **Colores literales: una sola regla** (2026-12-24). Es la que vale cuando otra parte de este documento hable de hex o `rgba()` sueltos.
+   - **Código nuevo o modificado:** todo color sale de un token, sombras incluidas. Nunca se escribe un literal como respaldo de `var()`.
+   - **Excepción permanente:** las piezas que no cambian con el tema y se dibujan con colores propios, es decir, la landing, el origami (`Origami*`) y la página 404. Los papeles y herrajes fijos (post-its, latón, lomos de archivador) también pueden conservar los suyos.
+   - **Deuda heredada:** los demás literales siguen ahí hasta que se toque su componente; no se recolorean en bloque. El 2026-12-24 quedan 229 literales en 16 módulos fuera de la landing, el origami y el 404, contando los papeles y herrajes fijos. La mayoría son sombras, adornos y tintes translúcidos. Esa cifra solo puede bajar.
 5. **Cualquier tema cumple lo mismo.** Las reglas 1 a 4 y los umbrales de contraste valen en claro y, si existe, en oscuro (§7.4). Un componente que solo se ve bien en uno de los dos temas no está terminado.
 
 ### 7.2 Contrato por familia de componente
@@ -511,7 +518,7 @@ Valores objetivo. Todos son tokens existentes (los marcados como nuevos en §7.4
 
 ### 7.4 Modo oscuro
 
-**Estado vigente (2026-10-30): el modo oscuro existe** y se activa con el conmutador de la cabecera (`ThemeToggle`) o, sin elección guardada, con la preferencia del sistema. Las superficies `--color-surface-dark*` del manifiesto, el pie de página y el "bloque nocturno" siguen siendo **superficies oscuras fijas**, presentes en cualquier tema; no son el modo oscuro.
+**Estado vigente (2026-10-30): el modo oscuro existe** y se activa con el conmutador de la cabecera (`ThemeToggle`) o, sin elección guardada, con la preferencia del sistema. El bloque nocturno del manifiesto (§5.C.7) sigue siendo una **superficie oscura fija**, presente en cualquier tema; no es el modo oscuro.
 
 Cómo está hecho (todo en `src/index.css`, `src/utils/theme.ts`, `src/components/common/ThemeToggle.tsx` y `public/theme-init.js`):
 
@@ -599,7 +606,7 @@ Inventario: hay **101 definiciones de clases de botón, campo, modal y tarjeta r
 - **Pasos 2 y 3, hechos en CSS:** los primitivos viven en `src/components/common/Dialogo.module.css` (`velo`, `caja`, `titulo`, `campo`, `etiqueta`, `control`, `acciones`, `btnPrimario`, `btnSecundario`, `btnPeligro`) y cada modal los toma con `composes`. Migrados: carpetas, bloque del Planner, metas, nota, ajustes de perfil, acción rápida, hábitos y bóveda (72 reglas, 34 reglas de hover y foco repetidas eliminadas). Todos miden igual: controles de 44px con radio `--radius-md` y borde `--color-border-control`, botones con radio `--radius-md` y relleno `12px 20px`, un solo velo. `HabitModal`, `VaultModal`, `NoteModal` y `ProfileSettingsModal` conservan su caja de ritual (papel y recorte); `QuickActionModal` conserva su caja con encabezado. Fuera de esta pasada: la búsqueda global (solo toma el velo) y el modal de foco del Dashboard (solo el velo).
 - **Paso 4, hecho (2026-10-30):** se quitaron 354 respaldos de color de `var(--token, #hex)` en 27 `.module.css` (el token siempre existía en `src/index.css`, así que el respaldo no se usaba y congelaría el color claro) y se unificaron los alias que valían lo mismo: `--color-ink-muted` pasa a `--color-muted` y `--font-headline` a `--font-primary`. **No se unificaron** `--color-surface`, `--color-surface-card` ni `--bg-card`, porque son tres colores distintos (`#EFE9DE` es la cartulina y `#FCF9F6` el papel); decidir cuál va en cada caja es una decisión de diseño, no una limpieza.
 - **Paso 5, hecho (2026-10-30):** modo oscuro con conmutador (§7.4). Medido en el navegador con una auditoría de contraste de cada texto contra su fondo (incluidos los degradados): Dashboard, Agenda, Planner, Notas y Carpetas quedan sin fallos; Integraciones y To-Do solo conservan la marca de agua decorativa de las solapas (`.tabWatermark`, 8 % de opacidad a propósito). Para llegar ahí se pasaron a token 35 colores que valían exactamente lo mismo que un token, 6 blancos translúcidos, 26 fondos neutros cálidos y 12 translúcidos cremas, 95 textos magenta (`--color-primary` pasa a `--color-text-primary`) y 32 anillos de foco (`--color-focus`), más una decena de textos con color fijo (verdes, ámbares y azules grisáceos); en claro cada reemplazo vale lo mismo que antes, salvo los neutros cálidos y esos textos, que convergen al token más cercano.
-- **Pendiente:** los componentes React `Button`, `Field` y `Modal` (hoy el estilo común es CSS compartido, no un componente); unificar los tres fondos de caja; revisar en oscuro la pantalla de Acceso, los modales de hábitos y carpetas y los 404 (no se auditaron); y los 274 colores literales que quedan fuera de la landing, el origami, el ornamento y el 404 (sobre todo sombras, adornos y papeles fijos) que la auditoría de contraste no marca pero siguen sin tokenizar.
+- **Pendiente:** los componentes React `Button`, `Field` y `Modal` (hoy el estilo común es CSS compartido, no un componente); unificar los tres fondos de caja; revisar en oscuro la pantalla de Acceso, los modales de hábitos y carpetas y los 404 (no se auditaron); y los colores literales heredados (274 en esta fecha; la cifra vigente y la regla están en §7.1, regla 5), que la auditoría de contraste no marca pero siguen sin tokenizar.
 
 Orden de migración propuesto (cada paso se entrega y revierte por separado, con la suite en verde):
 
@@ -616,7 +623,7 @@ Orden de migración propuesto (cada paso se entrega y revierte por separado, con
 La regla no es solo texto: se vuelve test, igual que el presupuesto de Papel (§0.10). **Ya vigilado (2026-10-30):** `--color-border-control` con 3:1 o más sobre toda superficie y esquina de Papel; `--color-muted` con 5.5:1 sobre las superficies y 4.5:1 sobre los tintes; y que ningún botón, campo ni selector (fuera de la landing) use `--color-hairline` como borde. Lo que sigue en la lista es lo que falta. **Desde el 2026-10-30 también vigila `src/tests/designConsistency.test.ts`:** los 8 modales toman sus controles de `common/Dialogo.module.css` y ninguno redefine el radio de sus botones; el velo sale de `--color-scrim` y no de un `rgba()` propio; `Dialogo.module.css` no tiene colores sueltos ni `transition: all`; y cada `var(--token)` que usa existe en `src/index.css`. Del paso 4 vigila además que ningún módulo use `var(--token, color)` con un token definido en `src/index.css`, que cada `var(--token)` de un módulo esté definido en `src/index.css`, en otro módulo o en un estilo en línea, y que no se usen los alias `--color-ink-muted` ni `--font-headline`. **Desde el 2026-11-16 también vigila `src/tests/designDocsSync.test.ts`** que este documento no se desvíe del CSS: los valores de las tablas de §0.4, §2, §4 y §7.4 (claro y oscuro) coinciden con `src/index.css`, cada `--token` citado existe y ninguna ordinal de «excepción a MOTION 1» se repite.
 
 - **Tokens inexistentes:** cada `var(--nombre)` de un `.module.css` debe existir en `src/index.css`; un `var(--x, #hex)` cuyo `--x` no existe falla.
-- **Sin color suelto:** ningún `.module.css` de componente contiene un `#hex` ni un `rgb()` o `rgba()` fuera de `src/index.css` y de los archivos de ilustración (`Origami*`), que quedan en una lista cerrada.
+- **Sin color literal nuevo:** la regla y sus excepciones están en §7.1, regla 5. Los tests vigilan una parte: `Dialogo.module.css` sin literales, ningún fondo blanco puro (`surfaceContrast.test.ts`) y los colores fuera de paleta ya retirados (`paletteTokens.test.ts`). El resto se revisa a mano en cada PR.
 - **Un solo velo y una sola sombra de modal:** el velo y la sombra de un modal solo pueden venir de `--color-scrim` y `--shadow-lg`.
 - **Radios:** botones y campos solo usan `--radius-md`, salvo la lista cerrada de píldoras.
 - **Sin `transition: all`.**
