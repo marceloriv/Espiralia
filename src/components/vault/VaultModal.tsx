@@ -221,9 +221,10 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
           </button>
         </div>
 
-        <div className={styles.tabs} role="tablist">
+        <div className={styles.tabs} role="group" aria-label="Sección de la bóveda">
           <button
             type="button"
+            aria-pressed={activeTab === 'export'}
             className={`${styles.tabBtn} ${activeTab === 'export' ? styles.tabBtnActive : ''}`}
             onClick={() => setActiveTab('export')}
           >
@@ -232,6 +233,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
           </button>
           <button
             type="button"
+            aria-pressed={activeTab === 'import'}
             className={`${styles.tabBtn} ${activeTab === 'import' ? styles.tabBtnActive : ''}`}
             onClick={() => setActiveTab('import')}
           >

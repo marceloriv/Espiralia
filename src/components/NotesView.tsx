@@ -608,9 +608,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       {/* 3. Sección de Archivo de Notas & Búsqueda */}
       <section className={styles.archiveSection}>
         <div className={styles.filterBar}>
-          <div className={styles.tabs} aria-label="Filtro de notas">
+          <div className={styles.tabs} role="group" aria-label="Filtro de notas">
             <button
               type="button"
+              aria-pressed={activeTab === 'all'}
               className={tabClass(activeTab === 'all')}
               onClick={() => {
                 clearPinnedTarget();
@@ -621,6 +622,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'reflections'}
               className={tabClass(activeTab === 'reflections')}
               onClick={() => {
                 clearPinnedTarget();
@@ -632,6 +634,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'quick'}
               className={tabClass(activeTab === 'quick')}
               onClick={() => {
                 clearPinnedTarget();
