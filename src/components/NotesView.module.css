@@ -968,24 +968,6 @@
   gap: 16px;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-}
-
-.tag {
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-  color: var(--color-muted);
-  background-color: var(--color-surface-card);
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
 /* Degradados por tinte (mock aprobado el 2026-10-25): la energía es el cierre del día (salvia)
    y el vacío de notas cede el ámbar de Notas. */
 

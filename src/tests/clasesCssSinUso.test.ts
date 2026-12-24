@@ -3,9 +3,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-// Sin uso conocido pero todavía sin aprobación para borrarlas.
-const PENDIENTES = ['components/DashboardView.module.css .hero', 'components/NotesView.module.css .badge', 'components/NotesView.module.css .tag'];
-
 const src = path.resolve('src');
 const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
   .map(f => f.replaceAll('\\', '/'))
@@ -57,6 +54,6 @@ describe('Clases de los módulos CSS', () => {
       .filter(([modulo]) => !dinamicos.has(modulo))
       .flatMap(([modulo, css]) => [...clasesDe(css)].filter(c => !usadas.get(modulo)!.has(c)).map(c => `${modulo} .${c}`))
       .sort((a, b) => a.localeCompare(b));
-    expect(sinUso).toEqual([...PENDIENTES].sort((a, b) => a.localeCompare(b)));
+    expect(sinUso).toEqual([]);
   });
 });
