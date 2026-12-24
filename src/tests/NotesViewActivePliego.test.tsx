@@ -33,9 +33,9 @@ describe('NotesView - Pliego Bujo Superior Activo', () => {
 
     const contentInput = screen.getByLabelText(/editar contenido del pliego/i);
     await user.clear(contentInput);
-    await user.type(
-      contentInput,
-      '§ 1. Apertura del Viaje\nObservando la mente en quietud y presencia.\n[[caja: 🌿 Hito de Serenidad | 100% | Respiración diafragmática lograda]'
+    // Se pega de una vez: tecla a tecla, con la máquina cargada, la prueba supera el tiempo límite.
+    await user.paste(
+      '§ 1. Apertura del Viaje\nObservando la mente en quietud y presencia.\n[caja: 🌿 Hito de Serenidad | 100% | Respiración diafragmática lograda]'
     );
 
     const savePliegoBtn = screen.getByRole('button', { name: /guardar pliego/i });
@@ -126,7 +126,7 @@ describe('NotesView - Pliego Bujo Superior Activo', () => {
 
     const textarea = screen.getByLabelText(/editar contenido del pliego/i);
     await user.clear(textarea);
-    await user.type(textarea, '§ 1. Versión Pulida\nTexto refinado y persistido con éxito.');
+    await user.paste('§ 1. Versión Pulida\nTexto refinado y persistido con éxito.');
 
     const saveBtn = screen.getByRole('button', { name: /guardar pliego/i });
     await user.click(saveBtn);
