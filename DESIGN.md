@@ -450,7 +450,7 @@ Cada sombra sale de su token (§7.1, regla 2). Estos son los valores en claro; l
 - **Respetar la jerarquía de familias** (§0.6): serif (Fraunces) para cabeceras y citas, Playball para `h1`, sans para lectura y control operativo, script para notas afectivas, mono para metadatos y bóveda.
 - **Soporte de exportación e impresión** *(por implementar: hoy solo existe la exportación de la agenda a `.ics` y el respaldo de la bóveda; no hay hoja de estilos de impresión)*: diagramación limpia con `@media print` para quienes combinan soporte digital y físico.
 - **Un solo logo**: el monograma "Es" (serif, sobre el cuadrado magenta `--color-primary`) en la barra superior de la landing, la barra lateral y la pantalla de acceso. No usar otros glifos ni iconos como marca.
-- **Objetivo táctil mínimo de 44x44px**: botones, inputs, selects, tabs y enlaces con clase usan `--tap-min` (regla global en `src/index.css`). Decisión del dueño, 2026-10-22: sube el 40px anterior.
+- **Objetivo táctil mínimo de 44x44px**: botones, inputs, selects, tabs y enlaces con clase usan `--tap-min` (regla global en `src/index.css`). Decisión del dueño, 2026-10-22: sube el 40px anterior. Excepción: la casilla de «No olvidar» en la hoja del Dashboard tiene una zona de 44x32px, el alto del renglón, para no solaparse con la fila contigua; cumple el mínimo de WCAG 2.2 (24px).
 - **Preservar los tokens exactos**: Usar siempre las variables documentadas (`--color-primary`, `--color-canvas`, etc.) para consistencia absoluta en todo el proyecto.
 
 ### No Hacer (Don't)
