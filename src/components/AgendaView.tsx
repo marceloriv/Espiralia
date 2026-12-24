@@ -92,7 +92,14 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
   );
   // Valor crudo de "Ir a fecha": Chrome emite fechas parciales ('0002-…') mientras se tipea el año.
   const [gotoValue, setGotoValue] = useState(selectedDate);
-  const [form, setForm] = useState<EventFormState>(() => emptyEventForm(selectedDate));
+  // El formulario vive en la sesión: cambiar de vista no descarta lo escrito.
+  const [storedForm, setStoredForm] = useSessionFilter('agendaForm', () => emptyEventForm(selectedDate));
+  // Un borrador de edición cuyo evento ya no existe pasa a ser uno nuevo: guardarlo no debe resucitarlo.
+  const sinHuerfano = (f: EventFormState): EventFormState =>
+    f.editingId && !events.some(e => e.id === f.editingId) ? { ...f, editingId: undefined, soloDia: undefined } : f;
+  const form = sinHuerfano(storedForm);
+  const setForm = (next: EventFormState | ((f: EventFormState) => EventFormState)) =>
+    setStoredForm(f => (typeof next === 'function' ? next(sinHuerfano(f)) : next));
   // ponytail: se evalúa al montar; si se rota el dispositivo, la barra se ajusta al recargar la vista.
   const [isNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
 
@@ -132,7 +139,8 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
       const targetDate = findLandingDate(target, selectedDate, todayStr);
       setSelectedDate(targetDate);
       setGotoValue(targetDate);
-      setForm(f => (f.editingId ? emptyEventForm(targetDate) : { ...f, date: targetDate }));
+      // Con algo a medias el formulario queda intacto; vacío, solo sigue a la fecha.
+      setForm(f => (f.editingId || f.title.trim() ? f : { ...f, date: targetDate }));
     },
     containerRef,
   });
