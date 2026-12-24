@@ -56,11 +56,15 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   const containerRef = useRef<HTMLDivElement>(null);
   const sessionNav = useSessionNavigation();
 
-  // Formulario de nueva tarea
-  const [inputTitle, setInputTitle] = useState('');
-  const [selectedAreaForNew, setSelectedAreaForNew] = useState(() => areas[0]?.id || '');
-  const [selectedPriority, setSelectedPriority] = useState<Priority>('media');
-  const [inputDueDate, setInputDueDate] = useState('');
+  // Formulario de nueva tarea: en la sesión, para no perder lo escrito al cambiar de vista.
+  const [draft, setDraft] = useSessionFilter('todoDraft', () => ({
+    title: '',
+    areaId: areas[0]?.id || '',
+    priority: 'media',
+    dueDate: '',
+  }));
+  // El área del borrador pudo borrarse mientras tanto.
+  const areaForNew = areas.some(a => a.id === draft.areaId) ? draft.areaId : (areas[0]?.id ?? '');
 
   // Modal de nueva área
   const [isAreaModalOpen, setIsAreaModalOpen] = useState(false);
@@ -104,24 +108,23 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
 
   const handleAddTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!inputTitle.trim()) return;
+    if (!draft.title.trim()) return;
 
-    const areaIdToUse = selectedAreaForNew || (areas[0]?.id ?? 'default');
+    const areaIdToUse = areaForNew || 'default';
     const newTodo: TodoItem = {
       id: `t-${Date.now()}`,
       profileId,
-      title: inputTitle.trim(),
+      title: draft.title.trim(),
       areaId: areaIdToUse,
-      priority: selectedPriority,
+      priority: draft.priority,
       status: 'pendiente',
       completed: false,
-      dueDate: inputDueDate || undefined,
+      dueDate: draft.dueDate || undefined,
       createdAt: new Date().toISOString(),
     };
 
     if (StorageService.saveTodo(newTodo) === false) return;
-    setInputTitle('');
-    setInputDueDate('');
+    setDraft(d => ({ ...d, title: '', dueDate: '' }));
     sileo.success({ title: 'Tarea agregada exitosamente' });
     loadData();
   };
@@ -237,7 +240,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     confirmar(`¿Eliminar el área "${area.name}"?${aviso}`, () => {
       if (StorageService.deleteArea(profileId, area.id) === false) return;
       setSelectedAreaId(actual => (actual === area.id ? 'todas' : actual));
-      setSelectedAreaForNew(actual => (actual === area.id ? destino.id : actual));
+      setDraft(d => (d.areaId === area.id ? { ...d, areaId: destino.id } : d));
       setIsAreaModalOpen(false);
       sileo.success({ title: 'Área eliminada' });
       loadData();
@@ -403,8 +406,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                     className={styles.inputTask}
                     placeholder="¿Qué tienes pendiente? (Ej. Revisar informe, enviar correo, preparar reunión)..."
                     aria-label="¿Qué tienes pendiente?"
-                    value={inputTitle}
-                    onChange={e => setInputTitle(e.target.value)}
+                    value={draft.title}
+                    onChange={e => setDraft(d => ({ ...d, title: e.target.value }))}
                   />
 
                   <div className={styles.createControls}>
@@ -412,8 +415,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                       <select
                         className={styles.selectArea}
                         aria-label="Área de la tarea"
-                        value={selectedAreaForNew}
-                        onChange={e => setSelectedAreaForNew(e.target.value)}
+                        value={areaForNew}
+                        onChange={e => setDraft(d => ({ ...d, areaId: e.target.value }))}
                       >
                         {areas.map(area => (
                           <option key={area.id} value={area.id}>
@@ -425,8 +428,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                       <select
                         className={styles.selectPriority}
                         aria-label="Prioridad de la tarea"
-                        value={selectedPriority}
-                        onChange={e => setSelectedPriority(e.target.value as Priority)}
+                        value={draft.priority}
+                        onChange={e => setDraft(d => ({ ...d, priority: e.target.value as Priority }))}
                       >
                         <option value="alta">Prioridad: Alta</option>
                         <option value="media">Prioridad: Media</option>
@@ -437,8 +440,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                         type="date"
                         className={styles.inputDate}
                         aria-label="Fecha de vencimiento"
-                        value={inputDueDate}
-                        onChange={e => setInputDueDate(e.target.value)}
+                        value={draft.dueDate}
+                        onChange={e => setDraft(d => ({ ...d, dueDate: e.target.value }))}
                       />
                     </div>
 
