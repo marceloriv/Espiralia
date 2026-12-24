@@ -9,6 +9,7 @@ import { useTargetLanding } from '../utils/useTargetLanding';
 import { StorageService } from '../services/storage';
 import { NoteModal } from './notes/NoteModal';
 import { BujoCard } from './notes/BujoCard';
+import { usePliegoDraft } from './notes/usePliegoDraft';
 import { BujoBlocksView, PliegoMeta } from './notes/PliegoParts';
 import { Pliego } from './common/Pliego';
 import { parseBujoContent, countWords, getCategoryRibbonColor, wordsWrittenLabel } from '../utils/bujoFormatter';
@@ -114,12 +115,6 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     setDiaSincronizado(todayStr);
     setBasalEnergy(StorageService.getTodayMood(profileId, todayStr) ?? '');
   }
-  // Borradores del pliego, uno por destino; "editando" es que exista el del destino visible.
-  const [noteDrafts, setNoteDrafts] = useSessionFilter('noteDrafts', () => ({}));
-  const dropDraft = useCallback(
-    (key: string) => setNoteDrafts(prev => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== key))),
-    [setNoteDrafts],
-  );
   const isFirstMountRef = useRef(true);
 
   const loadData = useCallback(() => {
@@ -261,36 +256,23 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
 
   // La clave sale de la nota que de verdad se muestra, no de la última elegida.
   const draftKey = activeNote?.id ?? `nuevo:${activeTomo}`;
-  const draft = Object.hasOwn(noteDrafts, draftKey) ? noteDrafts[draftKey] : undefined;
-  const editDraft = (patch: Partial<{ title: string; content: string }>) =>
-    setNoteDrafts(prev => ({ ...prev, [draftKey]: { ...prev[draftKey], ...patch } }));
+  const { draft, toSave, editDraft, toggleEdit, dropDraft } = usePliegoDraft(draftKey, {
+    title: displayTitle,
+    content: displayContent,
+  });
 
-  const activeWordCount = useMemo(() => countWords(draft?.content ?? displayContent), [draft, displayContent]);
+  const activeWordCount = useMemo(() => countWords(toSave.content), [toSave.content]);
 
   const handleSelectActiveNote = (note: Note) => setActiveNoteId(note.id);
 
-  const handleToggleEditPliego = () => {
-    if (!draft) {
-      setNoteDrafts(prev => ({ ...prev, [draftKey]: { title: displayTitle, content: displayContent } }));
-      return;
-    }
-    if (draft.title === displayTitle && draft.content === displayContent) {
-      dropDraft(draftKey);
-      return;
-    }
-    confirmar('¿Descartar los cambios sin guardar de este pliego?', () => dropDraft(draftKey), 'Descartar');
-  };
-
   const handleSavePliego = () => {
     const now = new Date().toISOString();
-    const titleToSave = draft?.title.trim() || displayTitle;
-    const contentToSave = draft ? draft.content : displayContent;
 
     if (activeNote) {
       const updatedNote: Note = {
         ...activeNote,
-        title: titleToSave,
-        content: contentToSave,
+        title: toSave.title,
+        content: toSave.content,
         updatedAt: now,
       };
       if (StorageService.saveNote(updatedNote) === false) return;
@@ -304,8 +286,8 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       const newNote: Note = {
         id: `note-${Date.now()}`,
         profileId,
-        title: titleToSave,
-        content: contentToSave,
+        title: toSave.title,
+        content: toSave.content,
         folderId: currentTomo.folderId,
         isReflection: activeTomo === '01',
         tags: [currentTomo.tag],
@@ -590,7 +572,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
             <button
               type="button"
               className={styles.btnEditPliego}
-              onClick={handleToggleEditPliego}
+              onClick={toggleEdit}
               aria-label={draft ? 'Ver Pliego' : 'Editar Pliego'}
             >
               <span>{draft ? 'Ver Pliego' : 'Editar Pliego'}</span>
