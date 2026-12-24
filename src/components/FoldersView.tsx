@@ -1126,7 +1126,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
         isOpen={isNoteModalOpen}
         onClose={() => setIsNoteModalOpen(false)}
         onSave={handleSaveNote}
-        initialNote={editingNote && conBorrador(editingNote)}
+        initialNote={conBorrador(editingNote)}
         folders={folders}
       />
     </div>

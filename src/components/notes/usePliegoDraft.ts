@@ -22,7 +22,7 @@ export const useNoteDrafts = () => {
     [setNoteDrafts],
   );
   /** La nota como está quedando: con lo escrito en su borrador, si lo tiene. */
-  const conBorrador = (note: Note): Note => conTexto(note, draftOf(note.id));
+  const conBorrador = (note: Note | null): Note | null => note && conTexto(note, draftOf(note.id));
 
   return { setNoteDrafts, draftOf, dropDraft, conBorrador };
 };

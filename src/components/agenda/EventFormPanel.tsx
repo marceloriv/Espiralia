@@ -15,10 +15,29 @@ interface EventFormPanelProps {
 }
 
 /** Formulario para crear o editar un evento de Agenda. Separado de AgendaBoard, que solo orquesta estado y calendario. */
+/** Elegir si se cambia toda la serie o un solo día. */
+const AlcanceDeSerie: React.FC<{
+  soloDia?: string;
+  selectedDate?: string;
+  update: (patch: Partial<EventFormState>) => void;
+}> = ({ soloDia, selectedDate, update }) => {
+  // Marcado, nombra el día que se va a cambiar aunque después se esté mirando otro.
+  const dia = soloDia ?? selectedDate;
+  return (
+    <>
+      {dia && (
+        <label className={styles.checkRow}>
+          <input type="checkbox" checked={Boolean(soloDia)} onChange={e => update({ soloDia: e.target.checked ? dia : undefined })} />
+          Cambiar solo el {dia}
+        </label>
+      )}
+      {!soloDia && <p className={styles.hint}>Los cambios se aplican a todas las repeticiones.</p>}
+    </>
+  );
+};
+
 export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, onSubmit, onCancel, selectedDate }) => {
   const editandoSerie = Boolean(form.editingId && form.repeatWeekly);
-  // Marcado, nombra el día que se va a cambiar aunque después se esté mirando otro.
-  const dia = form.soloDia ?? selectedDate;
   const toggleDay = (day: number) =>
     update({
       daysOfWeek: form.daysOfWeek.includes(day) ? form.daysOfWeek.filter(d => d !== day) : [...form.daysOfWeek, day],
@@ -33,19 +52,7 @@ export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, on
       <h3 className={styles.panelTitle}>
         {form.editingId ? 'Editar evento' : `Nuevo evento para ${form.date}`}
       </h3>
-      {editandoSerie && dia && (
-        <label className={styles.checkRow}>
-          <input
-            type="checkbox"
-            checked={Boolean(form.soloDia)}
-            onChange={e => update({ soloDia: e.target.checked ? dia : undefined })}
-          />
-          Cambiar solo el {dia}
-        </label>
-      )}
-      {editandoSerie && !form.soloDia && (
-        <p className={styles.hint}>Los cambios se aplican a todas las repeticiones.</p>
-      )}
+      {editandoSerie && <AlcanceDeSerie soloDia={form.soloDia} selectedDate={selectedDate} update={update} />}
 
       <div className={styles.formGroup}>
         <label className={styles.fieldLabel} htmlFor="agenda-title">

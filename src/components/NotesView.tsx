@@ -11,6 +11,7 @@ import { NoteModal } from './notes/NoteModal';
 import { BujoCard } from './notes/BujoCard';
 import { BorradoresPendientes } from './notes/BorradoresPendientes';
 import { useNoteDrafts, usePliegoDraft } from './notes/usePliegoDraft';
+import { useFocoEnBorrador } from './notes/useFocoEnBorrador';
 import { BujoBlocksView, PliegoMeta } from './notes/PliegoParts';
 import { Pliego } from './common/Pliego';
 import { parseBujoContent, countWords, getCategoryRibbonColor, wordsWrittenLabel } from '../utils/bujoFormatter';
@@ -81,6 +82,9 @@ function getNoteTomo(note: Note): string {
   if (note.folderId === 'tomo-03' || note.folderId === '03') return '03';
   return '01'; // Por defecto pertenece a Tomo 01 (Diario Íntimo)
 }
+
+/** Fuera del componente: el React Compiler no admite funciones impuras como Date.now en su cuerpo. */
+const nuevoIdDeNota = () => `note-${Date.now()}`;
 
 export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, profile }) => {
   const hoy = useHoy();
@@ -177,7 +181,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       }
     } else {
       const newNote: Note = {
-        id: `note-${Date.now()}`,
+        id: nuevoIdDeNota(),
         profileId,
         ...noteData,
         folderId: targetFolderId,
@@ -264,17 +268,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     content: displayContent,
   });
 
-  // El aviso desaparece al llegar al destino: el foco pasa al título del borrador abierto, no a BODY.
-  const tituloRef = useRef<HTMLInputElement>(null);
-  const enfocarBorradorRef = useRef(false);
-  useEffect(() => {
-    if (!enfocarBorradorRef.current) return;
-    enfocarBorradorRef.current = false;
-    tituloRef.current?.focus();
-  }, [draftKey]);
+  const { tituloRef, pedir: pedirFoco } = useFocoEnBorrador(draftKey);
   const irAlBorrador = (tomoId: string, noteId: string | null) => {
     clearPinnedTarget();
-    enfocarBorradorRef.current = true;
+    pedirFoco();
     setSessionFilters(prev => ({ ...prev, activeTomo: tomoId, activeNoteId: noteId }));
   };
 
@@ -301,7 +298,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     } else {
       const currentTomo = TOMOS_CONFIG.find((t) => t.id === activeTomo) ?? TOMOS_CONFIG[0];
       const newNote: Note = {
-        id: `note-${Date.now()}`,
+        id: nuevoIdDeNota(),
         profileId,
         title: toSave.title,
         content: toSave.content,
@@ -702,7 +699,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveNote}
-        initialNote={editingNote && conBorrador(editingNote)}
+        initialNote={conBorrador(editingNote)}
         // folderId guarda el tomo ('tomo-0X') o una carpeta real y no se puede renombrar (hay datos guardados):
         // solo una nota que ya vive en una carpeta puede cambiar de carpeta desde aquí.
         folders={editingNote?.folderId && !esTomo(editingNote.folderId) ? folders : []}
