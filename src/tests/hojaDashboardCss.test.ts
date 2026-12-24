@@ -15,6 +15,14 @@ describe('hoja de cuaderno del Dashboard', () => {
     expect(css).toMatch(/\.mainLeftCol \.cardLink \{\s*display: flex;[^}]*min-height: calc\(var\(--renglon\) \* 2\);/);
   });
 
+  it('la etiqueta de fecha mide un renglón y no se parte', () => {
+    const etiqueta = regla('.dueTag');
+    expect(etiqueta).toContain('padding: 0 6px');
+    expect(etiqueta).toContain('line-height: calc(var(--renglon) - 2px)');
+    expect(etiqueta).toContain('white-space: nowrap');
+    expect(etiqueta).toContain('flex-shrink: 0');
+  });
+
   it('en pantallas angostas la fila de etiquetas del foco mide renglones enteros', () => {
     const angostas = /@media \(max-width: 1024px\) \{\s*\.mainLeftCol \.focusChipsRow \{([^}]*)\}\s*\.mainLeftCol \.priorityHighBadge \{([^}]*)\}/.exec(css);
     expect(angostas?.[1]).toContain('row-gap: 0');

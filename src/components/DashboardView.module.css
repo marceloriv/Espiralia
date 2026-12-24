@@ -1335,7 +1335,11 @@
 .dueTag {
   font-family: var(--font-family-3);
   font-size: 11px;
-  padding: 2px 6px;
+  /* Con los 2px de borde mide un renglón exacto de la hoja. */
+  padding: 0 6px;
+  line-height: calc(var(--renglon) - 2px);
+  white-space: nowrap;
+  flex-shrink: 0;
   border-radius: var(--radius-xs);
   background-color: var(--color-surface-card);
   color: var(--color-muted);
