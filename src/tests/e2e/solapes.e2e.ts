@@ -39,6 +39,23 @@ test('Agenda a 320px: la leyenda del almanaque baja de línea', async ({ page })
   expect(await leyenda.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
+for (const ancho of [320, 360, 375]) {
+  test(`Planner a ${ancho}px: los siete días de Hábitos caben y miden 44px`, async ({ page }) => {
+    await abrirVista(page, 'planner', { ancho });
+    const dias = page.getByRole('button', { name: /^Caminar: / });
+
+    await expect(dias).toHaveCount(7);
+    const cajas = await dias.evaluateAll(botones =>
+      botones.map(boton => {
+        const caja = boton.getBoundingClientRect();
+        const fila = (boton.parentElement ?? boton).getBoundingClientRect();
+        return { mide44: caja.width >= 44 && caja.height >= 44, cabe: caja.left >= fila.left - 0.5 && caja.right <= fila.right + 0.5 };
+      }),
+    );
+    expect(cajas).toEqual(Array(7).fill({ mide44: true, cabe: true }));
+  });
+}
+
 test('Integraciones a 1440px: el post-it no tapa texto', async ({ page }) => {
   await abrirVista(page, 'integrations', { ancho: 1440 });
   const postit = page.locator('#main-content aside').filter({ hasText: 'Aforismo' });

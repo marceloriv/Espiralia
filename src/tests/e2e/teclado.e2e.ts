@@ -3,8 +3,6 @@ import { VISTAS, abrirVista, expect, test, type Vista } from './base';
 const ANCHO = 320;
 /** Defectos conocidos. Al corregir uno, la prueba falla hasta quitarlo de aquí. */
 const PENDIENTES: Partial<Record<Vista, string[]>> = {
-  // Los siete días de Hábitos no caben: el domingo queda casi fuera.
-  planner: ['BUTTON «Caminar: domingo»'],
   // La pestaña recibe el foco con el centro fuera de la fila desplazable.
   todo: ['BUTTON «Área Universidad»'],
 };
