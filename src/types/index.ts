@@ -1,3 +1,5 @@
+import type { EventFormState } from '../components/agenda/eventForm';
+
 export type Priority = 'alta' | 'media' | 'baja';
 
 export type EventCategory = 'trabajo' | 'personal' | 'urgente' | 'estudio' | 'universidad';
@@ -182,5 +184,10 @@ export interface SessionViewFilters {
   agenda?: { filter: CategoryFilter; selectedDate: string };
   notes?: { activeTomo: string; activeTab: TabType; activeNoteId: string | null };
   folders?: { selectedFolderId: string | null };
+  // Borradores sin guardar. Solo en memoria: un perfil con PIN no deja texto a la vista al bloquearse.
+  todoDraft?: { title: string; areaId: string; priority: Priority; dueDate: string };
+  /** Por destino: el id de la nota, o 'nuevo:<tomo>' si el tomo muestra su hoja en blanco. */
+  noteDrafts?: Record<string, { title: string; content: string }>;
+  agendaForm?: EventFormState;
 }
 

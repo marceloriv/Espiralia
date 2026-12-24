@@ -613,7 +613,12 @@
   padding: 0.25rem 0.5rem;
 }
 
-.btnActionTable:hover {
+.btnActionTable:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnActionTable:hover:not(:disabled) {
   text-decoration: underline;
   color: var(--color-text-primary-active);
 }

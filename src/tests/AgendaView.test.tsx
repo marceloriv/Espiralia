@@ -245,6 +245,7 @@ describe('AgendaView', () => {
   it('elimina un evento', async () => {
     seed({ id: 'e-del', title: 'Almuerzo de trabajo', startTime: '13:00', category: 'trabajo' });
     const success = vi.spyOn(sileo, 'success');
+    simularConfirmacion(true);
     const user = userEvent.setup();
     render(<AgendaView profileId={profileId} />);
 
@@ -369,15 +370,20 @@ describe('AgendaView', () => {
     });
   });
 
-  it('no pide confirmación para borrar un evento único', async () => {
+  // Técnica: tabla de decisión (evento sin repetición × confirma/cancela).
+  it.each([
+    ['cancela', false, 1],
+    ['acepta', true, 0],
+  ])('pregunta antes de borrar un evento sin repetición: la persona %s', async (_caso, acepta, quedan) => {
     seed({ id: 'e-one', title: 'Único', startTime: '09:00' });
-    const confirm = vi.spyOn(sileo, 'action');
+    const confirm = simularConfirmacion(acepta);
     const user = userEvent.setup();
     render(<AgendaView profileId={profileId} />);
 
     await user.click(screen.getByRole('button', { name: /eliminar único/i }));
-    expect(confirm).not.toHaveBeenCalled();
-    expect(StorageService.getEvents(profileId)).toEqual([]);
+
+    expect(confirm).toHaveBeenCalledExactlyOnceWith({ mensaje: '¿Eliminar el evento "Único"? No se puede deshacer.', boton: 'Eliminar' });
+    expect(StorageService.getEvents(profileId)).toHaveLength(quedan);
   });
 
   // Revisión final, Important #3. Técnica: partición de equivalencia (formulario nuevo / en edición / fecha incompleta).

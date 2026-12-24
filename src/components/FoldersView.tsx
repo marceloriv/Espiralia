@@ -394,31 +394,42 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
     return true;
   };
 
+  // Los PDF van primero: si no se pueden borrar, la carpeta se queda y ninguno queda huérfano en IndexedDB.
+  const deleteFolderWithFiles = async (folder: Folder) => {
+    // Sin IndexedDB no pudo guardarse ningún PDF.
+    if (typeof indexedDB !== 'undefined') {
+      try {
+        await deleteFolderFiles(profileId, folder.id);
+      } catch (err) {
+        sileo.error({ title: 'No se eliminó la carpeta', description: `No se pudieron borrar sus PDF. ${(err as Error).message}` });
+        return;
+      }
+      await loadFiles();
+    }
+    if (StorageService.deleteFolder(profileId, folder.id) === false) return;
+    try {
+      sileo.info({ title: 'Carpeta eliminada', description: `Se eliminó la carpeta ${folder.name}.` });
+    } catch {
+      // Ignorar
+    }
+    loadData();
+  };
+
   const handleDeleteFolder = (folder: Folder, e: React.MouseEvent) => {
     e.stopPropagation();
     // Los vínculos y notas siguen visibles en sus propias vistas; un PDF sin carpeta no tendría dónde verse, así que se borra con ella.
     const pdfCount = files.filter((f) => f.folderId === folder.id).length;
     let pdfWarning = '';
-    if (pdfCount === 1) {
+    // Sin la lista no se sabe cuántos hay: se avisa igual.
+    if (filesStatus !== 'ready') {
+      pdfWarning = ' Sus PDF, si tiene, también se borrarán.';
+    } else if (pdfCount === 1) {
       pdfWarning = ' Su PDF sí se borrará.';
     } else if (pdfCount > 1) {
       pdfWarning = ` Sus ${pdfCount} PDF sí se borrarán.`;
     }
     confirmar(`¿Seguro que deseas eliminar la carpeta "${folder.name}"? Los vínculos y notas no se borrarán pero quedarán sin carpeta.${pdfWarning}`, () => {
-      if (StorageService.deleteFolder(profileId, folder.id) === false) return;
-      if (filesStatus !== 'error') {
-        void deleteFolderFiles(profileId, folder.id)
-          .then(loadFiles)
-          .catch((err) => {
-            sileo.error({ title: 'No se pudieron eliminar los PDF de la carpeta', description: (err as Error).message });
-          });
-      }
-      try {
-        sileo.info({ title: 'Carpeta eliminada', description: `Se eliminó la carpeta ${folder.name}.` });
-      } catch {
-        // Ignorar
-      }
-      loadData();
+      void deleteFolderWithFiles(folder);
     });
   };
 
@@ -663,6 +674,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
                               const found = folders.find((f) => f.id === activeFolder.id);
                               if (found) handleDeleteFolder(found, e);
                             }}
+                            disabled={isUploading}
                             title="Eliminar Carpeta"
                           >
                             <Trash2 size={13} aria-hidden="true" style={{ marginRight: 4 }} />

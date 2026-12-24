@@ -8,6 +8,7 @@ import { StorageService } from '../services/storage';
 import { SessionNavProvider } from '../utils/SessionNavProvider';
 import { useSessionNavigation } from '../utils/sessionNavigation';
 import type { Profile, ViewType } from '../types';
+import { simularConfirmacion } from './confirmacion';
 
 const freeProfile: Profile = { id: 'p-1', name: 'Francisca', avatar: 'F', createdAt: '2026-10-09' };
 const protectedProfile: Profile = { ...freeProfile, pinHash: 'a'.repeat(64), pinSalt: 'b'.repeat(32) };
@@ -371,9 +372,11 @@ describe('AppLayout', () => {
     };
     const file = new File([JSON.stringify(backup)], 'backup.json', { type: 'application/json' });
     await user.upload(screen.getByLabelText(/seleccionar archivo de respaldo/i), file);
-    await user.click(await screen.findByRole('button', { name: /restaurar datos ahora/i }));
+    simularConfirmacion(true);
+    await user.click(await screen.findByRole('radio', { name: /sobrescribir datos/i }));
+    await user.click(screen.getByRole('button', { name: /restaurar datos ahora/i }));
 
-    expect(screen.getByTestId('captured-notes')).toHaveTextContent('Nota Restaurada');
+    await waitFor(() => expect(screen.getByTestId('captured-notes')).toHaveTextContent('Nota Restaurada'));
   });
 
   it('lee las carpetas solo al abrir Nueva Nota, no en cada re-render', async () => {

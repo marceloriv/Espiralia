@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { StoredFile } from '../types';
@@ -36,6 +36,12 @@ describe('FoldersView - PDF en carpetas', () => {
     store.files = [];
     vi.restoreAllMocks();
     StorageService.saveFolder({ id: 'f-estudio', profileId, name: 'Estudio', createdAt: '2026-10-01' });
+    // jsdom no tiene indexedDB; el almacén está simulado, así que basta con que exista.
+    vi.stubGlobal('indexedDB', {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('sube un PDF a la carpeta activa y lo lista con su tamaño y sus acciones', async () => {
@@ -92,24 +98,84 @@ describe('FoldersView - PDF en carpetas', () => {
     await vi.waitFor(() => expect(store.files).toHaveLength(0));
   });
 
-  it('limpia los PDF de la carpeta en IndexedDB incluso si se borra antes de que listFiles resuelva, y reporta error si falla', async () => {
+  // Antes la carpeta se borraba primero y el fallo de sus PDF se avisaba después, con los PDF ya huérfanos.
+  // Ahora los PDF van primero: este caso cambia de secuencia y de aviso.
+  it('si no se pueden borrar los PDF, la carpeta y su contenido quedan como estaban', async () => {
     const user = userEvent.setup();
     simularConfirmacion(true);
-    let resolveList!: (items: StoredFile[]) => void;
-    vi.spyOn(fileStoreModule, 'listFiles').mockImplementationOnce(
-      () => new Promise<StoredFile[]>((res) => { resolveList = res; }),
-    );
-    const deleteSpy = vi.spyOn(fileStoreModule, 'deleteFolderFiles').mockRejectedValueOnce(new Error('Fallo IDB'));
+    StorageService.saveNote({ id: 'n-1', profileId, folderId: 'f-estudio', title: 'Apunte', content: 'x', isReflection: false, tags: [], createdAt: '2026-10-01', updatedAt: '2026-10-01' });
+    StorageService.saveLink({ id: 'l-1', profileId, folderId: 'f-estudio', title: 'Guía', url: 'https://example.com', createdAt: '2026-10-01' });
+    vi.spyOn(fileStoreModule, 'deleteFolderFiles').mockRejectedValueOnce(new Error('Fallo IDB'));
     const errorSpy = vi.spyOn(sileo, 'error');
+    const infoSpy = vi.spyOn(sileo, 'info');
 
     render(<FoldersView profileId={profileId} />);
-    // Borrar la carpeta mientras listFiles sigue pendiente (pdfCount === 0 en memoria)
+    await user.click(screen.getByTitle('Eliminar Carpeta'));
+
+    await vi.waitFor(() =>
+      expect(errorSpy).toHaveBeenCalledWith({ title: 'No se eliminó la carpeta', description: 'No se pudieron borrar sus PDF. Fallo IDB' }),
+    );
+    expect(StorageService.getFolders(profileId).map(f => f.id)).toContain('f-estudio');
+    expect(StorageService.getNotes(profileId)[0].folderId).toBe('f-estudio');
+    expect(StorageService.getLinks(profileId)[0].folderId).toBe('f-estudio');
+    expect(infoSpy).not.toHaveBeenCalled();
+  });
+
+  it('borra la carpeta y avisa solo cuando sus PDF ya se borraron', async () => {
+    const user = userEvent.setup();
+    simularConfirmacion(true);
+    let terminar!: () => void;
+    const deleteSpy = vi.spyOn(fileStoreModule, 'deleteFolderFiles').mockImplementationOnce(
+      () => new Promise<number>((res) => { terminar = () => res(0); }),
+    );
+    const infoSpy = vi.spyOn(sileo, 'info');
+    render(<FoldersView profileId={profileId} />);
+
     await user.click(screen.getByTitle('Eliminar Carpeta'));
 
     expect(deleteSpy).toHaveBeenCalledWith(profileId, 'f-estudio');
-    await vi.waitFor(() =>
-      expect(errorSpy).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/no se pudieron eliminar los pdf/i) })),
-    );
-    resolveList([]);
+    expect(StorageService.getFolders(profileId).map(f => f.id)).toContain('f-estudio');
+    expect(infoSpy).not.toHaveBeenCalled();
+    terminar();
+    await vi.waitFor(() => expect(infoSpy).toHaveBeenCalledWith(expect.objectContaining({ title: 'Carpeta eliminada' })));
+    expect(StorageService.getFolders(profileId).map(f => f.id)).not.toContain('f-estudio');
+  });
+
+  // Técnica: partición de equivalencia sobre el estado de la lista (cargando, con error).
+  it.each([
+    ['cargando', () => new Promise<StoredFile[]>(() => {})],
+    ['con error', () => Promise.reject(new Error('sin lista'))],
+  ])('con la lista de PDF %s avisa que los PDF, si hay, se borrarán', async (_caso, lista) => {
+    const user = userEvent.setup();
+    const confirm = simularConfirmacion(false);
+    vi.spyOn(fileStoreModule, 'listFiles').mockImplementationOnce(lista);
+    render(<FoldersView profileId={profileId} />);
+
+    await user.click(screen.getByTitle('Eliminar Carpeta'));
+
+    expect(confirm).toHaveBeenCalledWith(conMensaje('Sus PDF, si tiene, también se borrarán.'));
+  });
+
+  it('sin indexedDB en el navegador borra la carpeta sin buscar PDF', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('indexedDB', undefined);
+    simularConfirmacion(true);
+    const deleteSpy = vi.spyOn(fileStoreModule, 'deleteFolderFiles').mockRejectedValue(new Error('no debería llamarse'));
+    render(<FoldersView profileId={profileId} />);
+
+    await user.click(screen.getByTitle('Eliminar Carpeta'));
+
+    await vi.waitFor(() => expect(StorageService.getFolders(profileId).map(f => f.id)).not.toContain('f-estudio'));
+    expect(deleteSpy).not.toHaveBeenCalled();
+  });
+
+  it('no permite borrar la carpeta mientras se sube un PDF', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(fileStoreModule, 'addFile').mockImplementationOnce(() => new Promise<StoredFile>(() => {}));
+    render(<FoldersView profileId={profileId} />);
+
+    await user.upload(screen.getByLabelText(/elegir pdf para subir/i), new File(['%PDF-1.7'], 'lento.pdf', { type: 'application/pdf' }));
+
+    expect(screen.getByTitle('Eliminar Carpeta')).toBeDisabled();
   });
 });
