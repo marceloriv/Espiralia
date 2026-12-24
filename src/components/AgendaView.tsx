@@ -507,33 +507,35 @@ const AgendaBoard: React.FC<{ profileId: string }> = ({ profileId }) => {
                       </span>
                       {ev.notes && <span className={styles.eventNotes}>{ev.notes}</span>}
                     </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label={`editar ${ev.title}`}
-                      onClick={() => cargarEnFormulario(ev)}
-                    >
-                      <Pencil size={16} aria-hidden="true" />
-                    </button>
-                    {ev.recurrence && (
+                    <div className={styles.eventActions}>
                       <button
                         type="button"
                         className={styles.iconBtn}
-                        aria-label={`quitar ${ev.title} del ${selectedDate}`}
-                        title="Quitar este día de la serie"
-                        onClick={() => handleRemoveOccurrence(ev)}
+                        aria-label={`editar ${ev.title}`}
+                        onClick={() => cargarEnFormulario(ev)}
                       >
-                        <CalendarMinus size={16} aria-hidden="true" />
+                        <Pencil size={16} aria-hidden="true" />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label={ev.recurrence ? `eliminar serie ${ev.title}` : `eliminar ${ev.title}`}
-                      onClick={() => handleDelete(ev)}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
+                      {ev.recurrence && (
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          aria-label={`quitar ${ev.title} del ${selectedDate}`}
+                          title="Quitar este día de la serie"
+                          onClick={() => handleRemoveOccurrence(ev)}
+                        >
+                          <CalendarMinus size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.iconBtn}
+                        aria-label={ev.recurrence ? `eliminar serie ${ev.title}` : `eliminar ${ev.title}`}
+                        onClick={() => handleDelete(ev)}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

@@ -424,6 +424,7 @@
 .eventItem {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
@@ -448,12 +449,18 @@
 }
 
 .eventInfo {
-  flex: 1;
+  flex: 1 1 120px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+.eventActions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
 
 .eventTitle {
   font-family: var(--font-family-2);
@@ -475,6 +482,13 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+
+/* Solo en pantallas angostas: en escritorio la línea de la hora queda como está. */
+@media (max-width: 768px) {
+  .eventMeta {
+    flex-wrap: wrap;
+  }
 }
 
 .iconBtn {

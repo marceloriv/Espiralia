@@ -258,7 +258,6 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
             </div>
             <UltimoRespaldo fecha={StorageService.getLastBackup(profile.id)} />
 
-
             <div className={styles.checkboxGroup}>
               <input
                 id="vault-encrypt-toggle"
