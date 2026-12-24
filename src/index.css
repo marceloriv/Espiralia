@@ -248,7 +248,7 @@
   /* Tokens de compatibilidad y alias historicos */
   --color-surface: var(--color-surface-soft);
   --color-background: var(--bg-card);
-  --color-surface-bright: #FFFFFF;
+  --color-surface-bright: #FFFDF9;
   --color-secondary: var(--color-primary-active);
   --color-tertiary: var(--color-accent-teal);
   --color-danger: var(--color-error);
@@ -576,6 +576,12 @@ html[data-theme-switching] :not(html) {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* Texto de ejemplo de los campos: el gris por defecto de Chrome quedaba en 2.8:1 en oscuro, y Firefox lo atenúa con opacity (WCAG 1.4.3). */
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 /* Objetivo táctil mínimo 44x44px (antislop R-03). Sube el 40px de DESIGN.md por decisión del dueño. */

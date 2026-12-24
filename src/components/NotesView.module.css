@@ -107,8 +107,7 @@
 }
 
 /* Lomo de archivador rígido (Office Lever-Arch Binder Spine) */
-.binderSpineBtn,
-.flatFolderTab {
+.binderSpineBtn {
   position: relative;
   flex: 0 1 200px;
   min-width: 132px;
@@ -130,20 +129,17 @@
   box-sizing: border-box;
 }
 
-.binderSpineBtn:hover,
-.flatFolderTab:hover {
+.binderSpineBtn:hover {
   transform: translateY(-3px);
   filter: brightness(1.04);
 }
 
-.binderSpineBtn:focus-visible,
-.flatFolderTab:focus-visible {
+.binderSpineBtn:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .binderSpineBtn.binderActive,
-.binderSpineBtn.flatFolderActive,
 .binderSpineBtn[aria-current="page"] {
   height: 60px;
   z-index: 20;
@@ -200,8 +196,7 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  .binderSpineBtn,
-  .flatFolderTab {
+  .binderSpineBtn {
     flex: 0 0 152px;
     min-width: 148px;
     height: 46px;
@@ -210,7 +205,6 @@
   }
 
   .binderSpineBtn.binderActive,
-  .binderSpineBtn.flatFolderActive,
   .binderSpineBtn[aria-current="page"] {
     height: 52px;
   }
@@ -919,8 +913,7 @@
 }
 
 .searchInput:focus-visible,
-.btnAdd:focus-visible,
-.card:focus-visible {
+.btnAdd:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -975,138 +968,11 @@
   gap: 16px;
 }
 
-.card {
-  padding: 18px;
-  border-radius: var(--radius-xl);
-  background-color: var(--color-background);
-  border: 1px solid var(--color-hairline);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
-  transition-duration: 0.15s;
-  transition-timing-function: ease;
-}
-
-.card:hover {
-  border-color: var(--color-primary-soft);
-  box-shadow: var(--shadow-md);
-}
-
-.cardHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.cardTopRow {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.cardTitle {
-  margin: 0;
-  font-family: var(--font-primary);
-  font-size: var(--text-title-sm);
-  color: var(--color-ink);
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-}
-
-.reflectionBadge {
-  background-color: rgba(142, 30, 162, 0.12);
-  color: var(--color-text-primary);
-  border: 1px solid rgba(142, 30, 162, 0.2);
-}
-
-.folderBadge {
-  background-color: var(--color-surface-soft);
-  color: var(--color-muted);
-  border: 1px solid var(--color-hairline);
-  align-self: flex-start;
-}
-
-.cardContent {
-  font-family: var(--font-family-2);
-  font-size: var(--text-body-sm);
-  color: var(--color-body);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.tagList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.tag {
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-  color: var(--color-muted);
-  background-color: var(--color-surface-card);
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.cardFooter {
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-hairline);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.dateInfo {
-  font-family: var(--font-family-3);
-  font-size: 0.7rem;
-  color: var(--color-muted);
-}
-
-.cardActions {
-  display: flex;
-  gap: 4px;
-}
-
-.iconBtn {
-  padding: 6px;
-  border: none;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
-  border-radius: 4px;
-  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
-  transition-duration: 0.15s;
-  transition-timing-function: ease;
-}
-
-.iconBtn:hover {
-  color: var(--color-text-primary);
-  background-color: var(--color-surface-soft);
-}
-
 /* Degradados por tinte (mock aprobado el 2026-10-25): la energía es el cierre del día (salvia)
    y el vacío de notas cede el ámbar de Notas. */
 
 @media (prefers-reduced-motion: reduce) {
   .binderSpineBtn,
-  .flatFolderTab,
   .btnAddNoteHeader,
   .pliegoTitleInput,
   .pliegoContentTextarea,
@@ -1114,9 +980,7 @@
   .scaleBtn,
   .btnEditPliego,
   .btnSavePliego,
-  .tabBtn,
-  .card,
-  .iconBtn {
+  .tabBtn {
     transition: none;
   }
 }

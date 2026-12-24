@@ -11,7 +11,8 @@
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  max-height: 90dvh;
+  overflow: hidden auto;
   animation: modalEnter 0.18s ease-out;
 }
 

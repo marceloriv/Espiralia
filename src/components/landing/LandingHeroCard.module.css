@@ -170,37 +170,6 @@
   display: inline-block;
 }
 
-.clarityRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.75rem;
-  color: var(--color-body);
-  margin-top: 0.75rem;
-  margin-bottom: 0.35rem;
-}
-
-.clarityValue {
-  font-family: var(--font-code, monospace);
-  font-weight: 600;
-  color: var(--color-primary);
-}
-
-.progressBarBg {
-  width: 100%;
-  height: 6px;
-  background-color: var(--color-hairline);
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-.progressBarFill {
-  height: 100%;
-  background-color: var(--color-primary);
-  border-radius: 9999px;
-  transition: width 0.3s ease;
-}
-
 .indexCardDesc {
   font-size: 0.75rem;
   color: var(--color-muted);
@@ -277,10 +246,6 @@
   margin-bottom: 0.5rem;
 }
 
-.noteNumber {
-  font-weight: 600;
-}
-
 .quoteText {
   font-family: var(--font-script);
   font-size: 2.06rem;
@@ -341,11 +306,5 @@
   .stickyNote {
     transform: none !important;
     transition: none !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .progressBarFill {
-    transition: none;
   }
 }
