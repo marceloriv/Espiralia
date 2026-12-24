@@ -158,6 +158,9 @@ spacing:
 ---
 
 # Espiralia — Style Reference
+
+> **Documento histórico, sin vigencia.** Es la referencia inicial generada con Stitch y se conserva solo como antecedente. Sus colores, tipografías y medidas ya no coinciden con la aplicación. El sistema de diseño vigente está en [`DESIGN.md`](../../../DESIGN.md), en la raíz del repositorio.
+
 > Interfaz editorial para Espiralia con tipografía y ritmo visual inspirados en Claude. El sistema se apoya en un canvas cálido (`#faf9f5`), titulares display con serif ("Copernicus" / Tiempos Headline / Georgia / serif) y cuerpo sans humanista (StyreneB / Inter / sans-serif). La identidad de marca utiliza la paleta magenta/púrpura (#8E1EA2, #C654C3, #ED96D7, #FFC0DE) para botones, acentos e interacciones clave.
 
 **Theme:** light
