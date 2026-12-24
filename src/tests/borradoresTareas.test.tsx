@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { App } from '../App';
 import { TodoView } from '../components/TodoView';
@@ -111,5 +111,85 @@ describe('borradores de To-Do', () => {
     await user.click(screen.getByRole('button', { name: /restaurar datos ahora/i }));
 
     await waitFor(() => expect(tareaNueva()).toHaveValue(''));
+  });
+});
+
+describe('borradores del espacio de un área', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.hash = '';
+    vi.restoreAllMocks();
+    StorageService.saveProfile(perfil);
+  });
+
+  const irAlArea = (user: UserEvent, nombre: string) => user.click(screen.getByRole('button', { name: `Área ${nombre}` }));
+  const tarea = () => screen.getByPlaceholderText(/nueva tarea para/i);
+  const evento = () => screen.queryByRole('textbox', { name: /título del evento para/i });
+  const agendar = () => screen.getByRole('button', { name: /agendar compromiso/i });
+
+  it('cada área conserva lo suyo al cambiar de área o de vista y no lo deja en el almacenamiento', async () => {
+    const user = userEvent.setup();
+    montar(vista);
+    await irAlArea(user, 'Estudios');
+    await user.type(tarea(), 'Leer capítulo');
+    await user.click(agendar());
+    expect(evento()).toHaveFocus();
+    await user.type(evento()!, 'Ensayo oral');
+
+    await irAlArea(user, 'Personal');
+    expect(tarea()).toHaveValue('');
+    expect(evento()).not.toBeInTheDocument();
+    await user.type(tarea(), 'Regar');
+
+    await irAlArea(user, 'Estudios');
+    expect(tarea()).toHaveValue('Leer capítulo');
+    expect(evento()).toHaveValue('Ensayo oral');
+    expect(evento()).not.toHaveFocus();
+
+    await irYVolver(user);
+    expect(tarea()).toHaveValue('Leer capítulo');
+    expect(evento()).toHaveValue('Ensayo oral');
+    expect(evento()).not.toHaveFocus();
+    expect(enElAlmacenamiento()).not.toContain('Ensayo oral');
+  });
+
+  it('borrar todo el texto mientras se escribe no cierra el formulario de evento', async () => {
+    const user = userEvent.setup();
+    montar(vista);
+    await irAlArea(user, 'Estudios');
+    await user.click(agendar());
+    await user.type(evento()!, 'x');
+    await irYVolver(user);
+
+    await user.clear(evento()!);
+
+    expect(evento()).toHaveValue('');
+    expect(evento()).toHaveFocus();
+  });
+
+  // Técnica: tabla de decisión (guardar tarea, guardar evento o cancelar × qué borrador se limpia).
+  it('guardar la tarea limpia solo su campo; guardar o cancelar el evento, solo el suyo', async () => {
+    const user = userEvent.setup();
+    montar(vista);
+    await irAlArea(user, 'Estudios');
+    await user.type(tarea(), 'Primera tarea');
+    await user.click(agendar());
+    await user.type(evento()!, 'Ensayo{Enter}');
+    expect(tarea()).toHaveValue('Primera tarea');
+    expect(evento()).not.toBeInTheDocument();
+
+    await user.click(agendar());
+    await user.type(evento()!, 'Otro');
+    await user.type(tarea(), '{Enter}');
+    expect(tarea()).toHaveValue('');
+    expect(evento()).toHaveValue('Otro');
+
+    await user.type(tarea(), 'Se queda');
+    await user.click(screen.getByRole('button', { name: 'Cancelar evento nuevo' }));
+    expect(evento()).not.toBeInTheDocument();
+    expect(tarea()).toHaveValue('Se queda');
+    await irYVolver(user);
+    expect(evento()).not.toBeInTheDocument();
   });
 });
