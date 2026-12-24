@@ -9,6 +9,13 @@ Espiralia es un cuaderno de productividad personal que vive en el navegador: age
 - **No existe recuperación de PIN.** Si se olvida, los datos de ese perfil no se pueden abrir sin borrarlo. Se recomienda hacer un respaldo desde la Bóveda Offline, con cifrado opcional (AES-GCM, clave derivada con PBKDF2).
 - Borrar un perfil desde Ajustes elimina también sus eventos, bloques, tareas, notas, carpetas, enlaces y hábitos.
 
+## Uso sin conexión
+
+- La primera visita necesita conexión. Al terminar de cargar, el navegador guarda la app en segundo plano (unos 750 KB) y desde entonces abre, recarga y guarda sin red.
+- Solo se guardan los archivos de la app. Los datos de los perfiles siguen en `localStorage` e IndexedDB, y borrar los datos del sitio elimina ambos.
+- Cuando hay una versión nueva aparece un aviso. Nada se recarga hasta confirmar «Actualizar»; también se aplica al cerrar todas las pestañas de Espiralia.
+- Comprobado en Chrome. Firefox y Safari están sin verificar.
+
 ## Requisitos
 
 - Node 24
@@ -42,6 +49,7 @@ src/
 ├── components/   # Vistas (Dashboard, Agenda, Planner, To-Do, Notas, Carpetas, Integraciones, Acceso, Landing) y AppLayout
 ├── routes/       # Rutas públicas y protegidas con react-router-dom (HashRouter)
 ├── services/     # StorageService con aislamiento por perfil, PIN con hash, respaldo cifrado
+├── sw/           # Service worker para el uso sin conexión y su retirada de emergencia
 ├── types/        # Modelos de datos
 ├── tests/        # Todas las pruebas (Vitest + Testing Library; `e2e/` con Playwright)
 └── index.css     # Tokens de diseño
@@ -51,7 +59,7 @@ El propósito, el público y los límites del producto están en `PRODUCT.md`. L
 
 ## Despliegue
 
-El sitio es estático y se publica en GitHub Pages con `.github/workflows/deploy.yml` en cada push a `main`: instala con `pnpm install --frozen-lockfile`, corre eslint y las pruebas, compila con `base: './'` y publica. El enrutamiento usa `HashRouter`, por lo que no necesita reescritura de rutas en el servidor.
+El sitio es estático y se publica en GitHub Pages con `.github/workflows/deploy.yml` en cada push a `main`: instala con `pnpm install --frozen-lockfile`, corre eslint y las pruebas, compila con `base: './'` y publica. El enrutamiento usa `HashRouter`, por lo que no necesita reescritura de rutas en el servidor. El build genera también `sw.js`; cómo retirarlo en una emergencia está en `AGENTS.md` §13.1.
 
 ## Licencia
 

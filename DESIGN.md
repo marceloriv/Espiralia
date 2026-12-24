@@ -654,3 +654,17 @@ Mientras el test no exista, la revisión de PR aplica esta lista a mano: un camb
 - **Tokens, no hex:** fondo `--color-canvas`, papel `--papel-arena` y `--papel-arena-fuerte`, texto `--color-muted`; funciona en ambos temas sin código propio. Capa `z-index: 60`, por encima del velo de los modales (50).
 - **Es la sexta excepción a MOTION 1** y no suma bucles: `ventanaCarga.test.tsx` vigila el retraso de 300ms, que no haya `infinite`, el modo sin movimiento y que no haya colores sueltos.
 - **Peso (medido el 2026-10-31):** el Nautilus se carga diferido dentro de la ventana, pero la ventana y el esqueleto suman 1,2 KB a la carga inicial: 183,9 KB sin ellos y **185,1 KB con ellos**, contra el tope anterior de 184 KB. **Decidido por la persona dueña el 2026-10-31:** el tope sube a 186 KB (`PRESUPUESTO_KB` en `.github/workflows/ci.yml` y `AGENTS.md` §17.1), lo que deja 0,9 KB de margen. Vigente (2026-11-16): el tope actual es de 400 KB (AGENTS.md §17.1); la cifra de 186 KB es la de esta decisión, que después subió a 189 KB (2026-11-11) y a 400 KB (2026-11-16).
+
+### 7.9 Aviso de versión nueva (regla de diseño, 2026-12-24)
+
+> Decisión de la persona dueña: una versión nueva **se avisa y nunca recarga sola**, porque los borradores viven en memoria. Vive en `AvisoVersion` y es el único aviso fijo de la app: los avisos breves siguen siendo de `sileo`.
+
+- **Texto y acciones:** «Hay una versión nueva de Espiralia.», con **Más tarde** (secundario) a la izquierda y **Actualizar** (primario) a la derecha, sobre los primitivos de `common/Dialogo.module.css`.
+- **«Actualizar» siempre pregunta** con `confirmar()` y dice que se pierde lo no guardado. Solo recarga la pestaña que confirmó; las demás conservan su versión y sus borradores.
+- **«Más tarde»** lo oculta el resto de la sesión de esa pestaña, también al recargar.
+- **Si no se activa en 4 s**, no recarga: pide cerrar todas las pestañas y volver a abrir.
+- **Lugar:** abajo a la derecha (26rem como máximo); hasta 768px, a todo el ancho y 8px por encima de la barra inferior. Capa `z-index: 35`: bajo el menú «Más» y bajo todos los modales.
+- **Nunca tapa el control enfocado:** `index.css` reserva su alto, en rem, en `scroll-padding-bottom` y al final de la página mientras está abierto.
+- **No roba el foco:** se anuncia con `role="status"`. Al cerrarlo, el foco pasa al contenido principal.
+- **Tokens, no hex:** Cartulina (`--color-surface-card`, `--color-hairline`, `--radius-lg`) con `--shadow-lg`, porque flota sobre el contenido. Sin animación de entrada: no suma excepciones a MOTION 1.
+- **Vigilado** en Chrome por `src/tests/e2e/avisoVersion.e2e.ts`: 320, 375 y 1440px, claro y oscuro, contraste AA, botones de 44px, sin solape con la barra y recorrido con Tab en las 7 vistas.

@@ -27,7 +27,7 @@ Definir la Especificación de Requisitos de Software (ERS) para el sistema Espir
   - Aplicaciones móviles nativas (Android/iOS).
 - **Beneficios:**
   - Máxima privacidad y velocidad: los datos no salen del dispositivo del usuario.
-  - Disponibilidad offline inmediata como Progressive Web Application o SPA estática.
+  - Disponibilidad sin conexión después de la primera visita completa: un service worker propio guarda los archivos de la aplicación, nunca los datos de los perfiles.
   - Cero costo operativo de servidores.
 
 ## 2. Descripción General
