@@ -608,7 +608,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       {/* 3. Sección de Archivo de Notas & Búsqueda */}
       <section className={styles.archiveSection}>
         <div className={styles.filterBar}>
-          <div className={styles.tabs} role="group" aria-label="Filtro de notas">
+          <fieldset className={styles.tabs} aria-label="Filtro de notas">
             <button
               type="button"
               aria-pressed={activeTab === 'all'}
@@ -644,7 +644,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
               <FileText size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />
               Notas Rápidas ({tomoNotes.filter((n) => !n.isReflection).length})
             </button>
-          </div>
+          </fieldset>
 
           <div style={{ position: 'relative' }}>
             <input

@@ -221,7 +221,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
           </button>
         </div>
 
-        <div className={styles.tabs} role="group" aria-label="Sección de la bóveda">
+        <fieldset className={styles.tabs} aria-label="Sección de la bóveda">
           <button
             type="button"
             aria-pressed={activeTab === 'export'}
@@ -240,7 +240,7 @@ const VaultModalContent: React.FC<Omit<VaultModalProps, 'isOpen'>> = ({
             <Upload size={16} aria-hidden="true" />
             <span>Restaurar / Importar</span>
           </button>
-        </div>
+        </fieldset>
 
         {activeTab === 'export' ? (
           <form onSubmit={e => { void handleExport(e); }} className={styles.tabContent}>
