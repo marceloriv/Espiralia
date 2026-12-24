@@ -18,3 +18,13 @@ describe('diálogos de papel derechos', () => {
     expect(css).toMatch(/@keyframes modalEnter \{[\s\S]*?\bto \{[^}]*rotate\(0deg\);\s*\}\s*\}/);
   });
 });
+
+describe('Acción Rápida en pantallas bajas', () => {
+  it('limita su alto y desplaza el contenido', () => {
+    const css = readFileSync('src/components/quickAction/QuickActionModal.module.css', 'utf8');
+    const modal = /\n\.modal \{([^}]*)\}/.exec(css)?.[1] ?? '';
+
+    expect(modal).toContain('max-height: 90dvh');
+    expect(modal).toContain('overflow: hidden auto');
+  });
+});
