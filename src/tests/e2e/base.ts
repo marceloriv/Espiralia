@@ -41,7 +41,8 @@ const CUADERNO: Record<string, unknown> = {
   [`espiralia_${P}_notes`]: [
     { id: 'n1', profileId: P, title: 'Ideas del taller', content: 'Una nota con texto suficiente.\n- punto uno', tags: ['taller'], folderId: 'f1', createdAt: CREADO, updatedAt: CREADO },
   ],
-  [`espiralia_${P}_folders`]: [{ id: 'f1', profileId: P, name: 'Taller', color: '#8e1ea2', createdAt: CREADO }],
+  // Varias carpetas: su fila tiene que necesitar scroll en móvil.
+  [`espiralia_${P}_folders`]: ['Taller', 'Universidad', 'Lecturas', 'Recetas'].map((name, i) => ({ id: `f${i + 1}`, profileId: P, name, color: '#8e1ea2', createdAt: CREADO })),
   [`espiralia_${P}_links`]: [
     { id: 'l1', profileId: P, folderId: 'f1', title: 'Referencia', url: 'https://example.com/', description: 'Un enlace', createdAt: CREADO },
   ],

@@ -12,6 +12,7 @@ import {
   FileUp,
 } from 'lucide-react';
 import { sileo } from 'sileo';
+import { mostrarFocoDeTeclado } from '../utils/focoDeTeclado';
 import { confirmar } from '../utils/confirmar';
 import { useSessionFilter } from '../utils/sessionNavigation';
 import { useTargetLanding } from '../utils/useTargetLanding';
@@ -607,7 +608,7 @@ export const FoldersView: React.FC<FoldersViewProps> = ({ profileId: propProfile
           {/* Stepped Tabbed File Cabinet System */}
           <div style={{ paddingTop: '0.5rem', position: 'relative' }}>
             {/* Flat Modern Folder Tabs */}
-            <div className={styles.flatFoldersRow} role="tablist" aria-label="Solapas de carpetas">
+            <div className={styles.flatFoldersRow} role="tablist" aria-label="Solapas de carpetas" ref={mostrarFocoDeTeclado}>
               {displayFolders.map((df) => {
                 const isActive = df.id === selectedFolderId;
                 const { fill } = folderTabColors(df.color || '#E5B23E');

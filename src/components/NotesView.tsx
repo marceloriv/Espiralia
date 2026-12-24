@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { mostrarFocoDeTeclado } from '../utils/focoDeTeclado';
 import { useHoy } from '../utils/useHoy';
 import { Plus, BookOpen, FileText, Lightbulb, Activity, ShieldCheck } from 'lucide-react';
 import { sileo } from 'sileo';
@@ -407,7 +408,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
 
         {/* Archival Binder Spines / Lomos de Archivador de Oficina */}
         {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de lomos de archivador sin semántica de fieldset */}
-        <div className={styles.binderCabinetRow} role="group" aria-label="Archivadores de Tomos">
+        <div className={styles.binderCabinetRow} role="group" aria-label="Archivadores de Tomos" ref={mostrarFocoDeTeclado}>
           {TOMOS_CONFIG.map((tomo) => {
             const isActive = activeTomo === tomo.id;
             const binderTomoClassMap: Record<string, string> = {

@@ -1,14 +1,11 @@
-import { VISTAS, abrirVista, expect, test, type Vista } from './base';
+import { VISTAS, abrirVista, expect, test } from './base';
 
 const ANCHO = 320;
-/** Defectos conocidos. Al corregir uno, la prueba falla hasta quitarlo de aquí. */
-const PENDIENTES: Partial<Record<Vista, string[]>> = {
-  // La pestaña recibe el foco con el centro fuera de la fila desplazable.
-  todo: ['BUTTON «Área Universidad»'],
-};
+
+
 
 for (const vista of VISTAS) {
-  test(`${vista}: Tab no deja ningún control tapado a ${ANCHO}px`, async ({ page }) => {
+  test(`${vista}: Tab no deja ningún control tapado ni recortado a ${ANCHO}px`, async ({ page }) => {
     await abrirVista(page, vista, { ancho: ANCHO });
 
     const tapados: string[] = [];
@@ -24,15 +21,23 @@ for (const vista of VISTAS) {
         // Una casilla dibujada por su etiqueta cuenta como visible.
         const etiquetas = el instanceof HTMLInputElement ? [...(el.labels ?? [])] : [];
         const visible = encima !== null && [el, ...etiquetas].some(n => n.contains(encima));
+        // Entero a lo ancho: basta con que un contenedor con scroll o recorte corte un borde para contarlo.
+        let recortado = false;
+        for (let padre = el.parentElement; padre; padre = padre.parentElement) {
+          const { display, overflowX } = getComputedStyle(padre);
+          if (display === 'contents' || overflowX === 'visible') continue;
+          const marco = padre.getBoundingClientRect();
+          if (caja.left < marco.left - 1 || caja.right > marco.right + 1) recortado = true;
+        }
         const nombre = el.getAttribute('aria-label') ?? el.textContent.trim().slice(0, 40);
-        return { fin: false, tapado: visible ? '' : `${el.tagName} «${nombre}»` };
+        return { fin: false, tapado: visible && !recortado ? '' : `${el.tagName} «${nombre}»` };
       });
       if (estado.fin) break;
       if (estado.tapado) tapados.push(estado.tapado);
     }
 
     expect(recorridos, 'controles recorridos').toBeGreaterThan(10);
-    expect(tapados).toEqual(PENDIENTES[vista] ?? []);
+    expect(tapados).toEqual([]);
   });
 }
 

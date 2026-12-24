@@ -134,7 +134,7 @@ Cobertura alta con asserts débiles es cobertura falsa: un test que ejecuta cód
 
 Framework: Vitest + `@testing-library/react`. Ubicación: `src/tests/` exclusivamente (nunca crear carpetas de test fuera de `src/tests/`).
 
-**Pruebas de navegador** (`src/tests/e2e/*.e2e.ts`, Playwright): solo para lo que jsdom no puede comprobar, como desbordes, solapes, foco tapado, errores de consola, peticiones externas y descargas. Corren sobre `dist`, así que antes hace falta `pnpm build`. Vitest no las recoge porque solo incluye `*.test` y `*.spec`. En CI, el job "Navegador" es informativo y no lleva reintentos; pasa a obligatorio tras unas 10 ejecuciones seguidas sin fallos intermitentes. Un defecto conocido se declara en el propio spec (`test.fail` o la lista `PENDIENTES`), y la prueba falla cuando se corrige para que se retire de ahí.
+**Pruebas de navegador** (`src/tests/e2e/*.e2e.ts`, Playwright): solo para lo que jsdom no puede comprobar, como desbordes, solapes, foco tapado, errores de consola, peticiones externas y descargas. Corren sobre `dist`, así que antes hace falta `pnpm build`. Vitest no las recoge porque solo incluye `*.test` y `*.spec`. En CI, el job "Navegador" es informativo y no lleva reintentos; pasa a obligatorio tras unas 10 ejecuciones seguidas sin fallos intermitentes. Un defecto conocido se declara en el propio spec (`test.fail`), y la prueba falla cuando se corrige para que se retire de ahí.
 
 Técnica de diseño de casos declarada por caso no trivial (partición de equivalencia, valores límite, tabla de decisión) — están tipificadas en ISO/IEC/IEEE 29119-4, ver §17.3; elegir la técnica es parte del trabajo, no un adorno documental.
 

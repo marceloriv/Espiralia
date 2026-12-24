@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Check, CheckCircle2, Clock, FolderPlus, Pencil, Star, Trash2, X } from 'lucide-react';
 import type { AgendaEvent, Area, FilterStatus, Priority, TodoItem } from '../../types';
+import { mostrarFocoDeTeclado } from '../../utils/focoDeTeclado';
 import { ENERGY_LEVELS, energyLabel } from '../../utils/energyLevels';
 import { focusOnMount, useDialogFocus } from '../../utils/useDialogFocus';
 import { dueLabel } from '../dashboard/dashboardData';
@@ -107,7 +108,7 @@ export const TodoAreaTabs: React.FC<TodoAreaTabsProps> = ({
   return (
     <section className={styles.areasSection} aria-label="Áreas temáticas">
       <div className={styles.areasHeader}>
-        <div className={styles.folderTabsRow}>
+        <div className={styles.folderTabsRow} ref={mostrarFocoDeTeclado}>
           <button
             type="button"
             className={`${styles.folderTab} ${selectedAreaId === 'todas' ? styles.folderTabActive : ''}`}
