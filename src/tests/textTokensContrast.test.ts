@@ -152,6 +152,25 @@ describe('Tokens de texto con contraste AA', () => {
   });
 });
 
+describe('Texto de ejemplo de los campos (::placeholder)', () => {
+  const reglas = (css: string) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*::placeholder[^{}]*)\{([^{}]*)\}/g)].map(m => ({ selector: m[1].trim(), cuerpo: m[2] }));
+
+  it('una regla global lo pinta con --color-muted y sin la atenuación por defecto de Firefox', () => {
+    const [regla, ...otras] = reglas(tokensCss);
+    expect(otras).toEqual([]);
+    expect(regla?.selector).toBe('::placeholder');
+    expect(regla.cuerpo).toMatch(/(^|[;\s])color:\s*var\(--color-muted\);/);
+    expect(regla.cuerpo).toMatch(/(^|[;\s])opacity:\s*1;/);
+  });
+
+  it('ningún módulo lo redefine por su cuenta', () => {
+    const conRegla = readdirSync('src/components', { recursive: true, encoding: 'utf8' })
+      .filter(f => f.endsWith('.css') && reglas(readFileSync(path.join('src/components', f), 'utf8')).length > 0);
+    expect(conRegla).toEqual([]);
+  });
+});
+
 describe('Superficies planas por módulo (--superficie-*)', () => {
   // Técnica: valores límite. Se miden los dos extremos del degradado (72 % y 40 %) y la grilla de Agenda (35 %);
   // el extremo más oscuro es el peor caso para el texto oscuro.

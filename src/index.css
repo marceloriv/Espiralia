@@ -578,6 +578,12 @@ html[data-theme-switching] :not(html) {
   outline-offset: 2px;
 }
 
+/* Texto de ejemplo de los campos: el gris por defecto de Chrome quedaba en 2.8:1 en oscuro, y Firefox lo atenúa con opacity (WCAG 1.4.3). */
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
 /* Objetivo táctil mínimo 44x44px (antislop R-03). Sube el 40px de DESIGN.md por decisión del dueño. */
 button,
 [role='button'],
