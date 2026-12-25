@@ -10,10 +10,6 @@ describe('CSS tokens — variables definidas en :root (index.css)', () => {
     expect(indexCss).toMatch(/--color-surface:\s*[^;]+;/);
   });
 
-  it('--elevation-lg está definido en index.css', () => {
-    expect(indexCss).toMatch(/--elevation-lg:\s*[^;]+;/);
-  });
-
   it('--text-heading-sm está definido en index.css', () => {
     expect(indexCss).toMatch(/--text-heading-sm:\s*[^;]+;/);
   });
