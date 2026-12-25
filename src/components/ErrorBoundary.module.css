@@ -11,6 +11,11 @@
   color: var(--color-ink);
 }
 
+/* Dentro de una vista, el menú sigue alrededor: no hace falta ocupar toda la pantalla. */
+main .pantalla {
+  min-height: 60dvh;
+}
+
 .titulo {
   margin: 0;
   font-family: var(--font-primary);

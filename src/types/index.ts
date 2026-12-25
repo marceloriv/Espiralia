@@ -1,3 +1,5 @@
+import type { EventFormState } from '../components/agenda/eventForm';
+
 export type Priority = 'alta' | 'media' | 'baja';
 
 export type EventCategory = 'trabajo' | 'personal' | 'urgente' | 'estudio' | 'universidad';
@@ -16,6 +18,7 @@ export interface Profile {
   pin?: string;
   pinHash?: string; // PBKDF2-SHA-256, hex de 32 bytes
   pinSalt?: string; // hex de 16 bytes
+  pinIterations?: number; // iteraciones PBKDF2; ausente = 100000 (perfiles anteriores)
   createdAt: string;
 }
 
@@ -158,5 +161,35 @@ export interface MoodEntry {
   energyLevel?: 'low' | 'medium' | 'high';
   note?: string;
   disposition?: Disposition;
+}
+
+export type FilterStatus = 'todas' | 'pendientes' | 'en_progreso' | 'completadas';
+
+export type CategoryFilter = EventCategory | 'todas';
+
+export type TabType = 'all' | 'reflections' | 'quick';
+
+export type NavigationTargetType = 'todo' | 'event' | 'note' | 'goal' | 'planner' | 'link';
+
+export interface PendingJump {
+  targetView: ViewType;
+  entityType: NavigationTargetType;
+  entityId: string;
+  nonce: number;
+}
+
+export interface SessionViewFilters {
+  todo?: { selectedAreaId: string; filterStatus: FilterStatus };
+  planner?: { weekOffset: number; priorityFilter: 'todas' | Priority };
+  agenda?: { filter: CategoryFilter; selectedDate: string };
+  notes?: { activeTomo: string; activeTab: TabType; activeNoteId: string | null };
+  folders?: { selectedFolderId: string | null };
+  // Borradores sin guardar. Solo en memoria: un perfil con PIN no deja texto a la vista al bloquearse.
+  todoDraft?: { title: string; areaId: string; priority: Priority; dueDate: string };
+  /** Por destino: el id de la nota, o 'nuevo:<tomo>' si el tomo muestra su hoja en blanco. */
+  noteDrafts?: Record<string, { title: string; content: string }>;
+  agendaForm?: EventFormState;
+  /** Tarea y evento rápidos del espacio de cada área. */
+  areaDrafts?: Record<string, { todo: string; event: string }>;
 }
 

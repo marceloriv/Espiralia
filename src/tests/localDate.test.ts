@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { addDaysToDateStr, defaultEndTime, isoWeekKey, isoWeekNumber, semesterLabel, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
+import { addDaysToDateStr, defaultEndTime, isoWeekKey, isoWeekNumber, isoWeekOffset, parseIsoWeekMonday, parseLocalDate, semesterLabel, toLocalDateStr, toLocalTimeStr } from '../utils/localDate';
+import { blockWeekKey } from '../services/storage';
+import type { PlannerBlock } from '../types';
 
 // Técnica: valores límite en el cambio de año ISO (el año de la clave es el del jueves).
 describe('isoWeekKey', () => {
@@ -66,5 +68,58 @@ describe('localDate', () => {
     ['23:30', '23:59'],
   ])('defaultEndTime(%s) = %s', (start, expected) => {
     expect(defaultEndTime(start)).toBe(expected);
+  });
+});
+
+// Técnica: partición de equivalencia (fechas reales vs imposibles o formato inválido).
+describe('parseLocalDate', () => {
+  it('acepta fecha local válida', () => {
+    const dt = parseLocalDate('2028-02-29');
+    expect(dt).not.toBeNull();
+    expect(dt?.getFullYear()).toBe(2028);
+    expect(dt?.getMonth()).toBe(1);
+    expect(dt?.getDate()).toBe(29);
+  });
+
+  it.each(['', '2026-02-29', '2026-02-30', '2026-00-10', '2026-13-01', '2026/10/10', 'invalid'])(
+    'rechaza fecha inválida %s',
+    (raw) => {
+      expect(parseLocalDate(raw)).toBeNull();
+    },
+  );
+});
+
+// Técnica: valores límite y corrupción en claves ISO (W00, W53 inexistente, W99, salto de año y DST).
+describe('isoWeekOffset y blockWeekKey', () => {
+  it('calcula offset de semanas ISO sin desfase por cruce de año ni DST', () => {
+    const base = new Date(2026, 2, 11); // Marzo (cruce DST en varias zonas)
+    expect(isoWeekOffset(base, '2026-W11')).toBe(0);
+    expect(isoWeekOffset(base, '2026-W12')).toBe(1);
+    expect(isoWeekOffset(base, '2026-W10')).toBe(-1);
+    expect(isoWeekOffset(new Date(2026, 11, 28), '2027-W01')).toBe(1);
+  });
+
+  it.each(['', '2026-W00', '2026-W99', '2025-W53', 'malformado'])(
+    'devuelve 0 en isoWeekOffset y null en parseIsoWeekMonday para %s',
+    (badKey) => {
+      expect(parseIsoWeekMonday(badKey)).toBeNull();
+      expect(isoWeekOffset(new Date(2026, 9, 10), badKey)).toBe(0);
+    },
+  );
+
+  it('blockWeekKey usa hoy como respaldo ante weekKey ausente o corrupto', () => {
+    const hoy = new Date(2026, 9, 22); // 2026-W43
+    const baseBlock: PlannerBlock = {
+      id: 'b1',
+      profileId: 'p1',
+      period: 'semanal',
+      timeSlot: 'mañana',
+      title: 'Bloque',
+      priority: 'media',
+      completed: false,
+    };
+    expect(blockWeekKey(baseBlock, hoy)).toBe('2026-W43');
+    expect(blockWeekKey({ ...baseBlock, weekKey: '2025-W53' }, hoy)).toBe('2026-W43');
+    expect(blockWeekKey({ ...baseBlock, weekKey: '2026-W10' }, hoy)).toBe('2026-W10');
   });
 });

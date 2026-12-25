@@ -25,7 +25,7 @@ const ratio = (a: string, b: string): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const SURFACES = ['color-canvas', 'color-surface-card', 'color-surface-warm', 'color-surface-cream-strong'].map(token).concat('#ffffff');
+const SURFACES = ['color-canvas', 'color-surface-card', 'color-surface-warm', 'color-surface-cream-strong', 'color-surface-bright'].map(token);
 const TEXT_TOKENS = ['color-muted', 'color-text-success', 'color-text-teal', 'color-text-amber', 'color-text-primary-active', 'color-text-primary'];
 
 // DESIGN.md §0.4: color-mix(in srgb, <base> N%, <canvas>) interpola los canales sRGB; se resuelve aquí sin navegador.
@@ -152,6 +152,25 @@ describe('Tokens de texto con contraste AA', () => {
   });
 });
 
+describe('Texto de ejemplo de los campos (::placeholder)', () => {
+  const reglas = (css: string) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*::placeholder[^{}]*)\{([^{}]*)\}/g)].map(m => ({ selector: m[1].trim(), cuerpo: m[2] }));
+
+  it('una regla global lo pinta con --color-muted y sin la atenuación por defecto de Firefox', () => {
+    const [regla, ...otras] = reglas(tokensCss);
+    expect(otras).toEqual([]);
+    expect(regla?.selector).toBe('::placeholder');
+    expect(regla.cuerpo).toMatch(/(^|[;\s])color:\s*var\(--color-muted\);/);
+    expect(regla.cuerpo).toMatch(/(^|[;\s])opacity:\s*1;/);
+  });
+
+  it('ningún módulo lo redefine por su cuenta', () => {
+    const conRegla = readdirSync('src/components', { recursive: true, encoding: 'utf8' })
+      .filter(f => f.endsWith('.css') && reglas(readFileSync(path.join('src/components', f), 'utf8')).length > 0);
+    expect(conRegla).toEqual([]);
+  });
+});
+
 describe('Superficies planas por módulo (--superficie-*)', () => {
   // Técnica: valores límite. Se miden los dos extremos del degradado (72 % y 40 %) y la grilla de Agenda (35 %);
   // el extremo más oscuro es el peor caso para el texto oscuro.
@@ -256,7 +275,7 @@ describe('Tema oscuro (DESIGN.md §7.4)', () => {
   const mezclaClara = Number(manual.match(/--superficie-pizarra:[^;]*?var\(--papel-pizarra\) (\d+)%/)![1]);
   const superficies = (): Record<string, string> => {
     const out: Record<string, string> = {};
-    for (const n of ['color-canvas', 'bg-card', 'color-surface-soft', 'color-surface-card', 'color-surface-warm', 'color-surface-cream-strong']) out[n] = oscuro(n);
+    for (const n of ['color-canvas', 'bg-card', 'color-surface-soft', 'color-surface-card', 'color-surface-warm', 'color-surface-cream-strong', 'color-surface-bright']) out[n] = oscuro(n);
     for (const t of TINTES) {
       const tinte = oscuro(`papel-${t}`);
       out[`papel-${t}`] = tinte;

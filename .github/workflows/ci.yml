@@ -6,7 +6,7 @@ name: Integración continua
 # Jobs en paralelo: Lint, Tipos, Pruebas (con umbral de cobertura), Build (con
 # presupuesto de peso), Auditoría y Commits. El job "CI" los resume en un único
 # estado: es el que conviene marcar como check requerido en la protección de
-# ramas.
+# ramas. "Navegador" corre tras Build y es informativo: "CI" no lo cuenta.
 
 on:
   pull_request:
@@ -59,16 +59,35 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      # Orden fail-fast (de más rápido a más lento): oxlint -> Stylelint -> ESLint.
+      # Orden fail-fast (de más rápido a más lento): oxlint -> Stylelint -> ESLint -> actionlint.
       # Oxlint revisa pureza del render y setState dentro de efectos, que ESLint no cubre.
       - name: Ejecutar oxlint
-        run: pnpm exec oxlint
+        run: pnpm exec oxlint --deny-warnings
 
       - name: Ejecutar Stylelint
-        run: pnpm exec stylelint "src/**/*.css"
+        run: pnpm exec stylelint "src/**/*.css" --max-warnings=0
 
       - name: Ejecutar ESLint
-        run: pnpm exec eslint .
+        run: pnpm exec eslint . --max-warnings=0
+
+      - name: Cachear actionlint
+        id: cache-actionlint
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.local/bin/actionlint
+          key: ${{ runner.os }}-actionlint-1.7.12
+
+      - name: Instalar actionlint
+        if: steps.cache-actionlint.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/bin
+          curl -fsSL -o /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/actionlint.tar.gz -C ~/.local/bin actionlint
+          rm -f /tmp/actionlint.tar.gz
+
+      - name: Validar workflows con actionlint
+        run: ~/.local/bin/actionlint
 
   tipos:
     name: Tipos
@@ -173,7 +192,7 @@ jobs:
           path: coverage
 
       - name: Analizar en SonarQube Cloud
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
@@ -238,6 +257,52 @@ jobs:
         with:
           name: dist
           path: dist
+          retention-days: 7
+
+  navegador:
+    name: Navegador
+    # Informativo: queda fuera de los "needs" del job "CI", así que un fallo se ve
+    # en rojo pero no impide el merge. Para hacerlo obligatorio, añadirlo ahí tras
+    # unas 10 ejecuciones seguidas sin fallos intermitentes.
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Descargar bundle compilado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      # Usa el Chrome que trae el runner (channel: 'chrome'): no descarga navegadores.
+      - name: Ejecutar pruebas en Chrome
+        run: pnpm exec playwright test
+
+      - name: Subir reporte si falla
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report
           retention-days: 7
 
   auditoria:

@@ -219,10 +219,6 @@
   color: var(--color-muted);
 }
 
-.lockIcon {
-  color: var(--color-text-primary);
-}
-
 /* Candado artesanal de latón pulido */
 .brassPadlock {
   position: relative;

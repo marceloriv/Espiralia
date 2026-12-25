@@ -76,12 +76,6 @@
   color: var(--color-muted);
 }
 
-.hero {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* Fecha como hoja de calendario (DESIGN.md §0.5): el numeral va en una pieza de Papel y el titular lo acompaña. */
 .fechaBloque {
   display: flex;
@@ -138,13 +132,6 @@
   margin-top: 12px;
   border-radius: 2px;
   background-color: var(--color-primary);
-}
-
-.pestanaTexto {
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-  color: var(--color-ink);
-  white-space: nowrap;
 }
 
 @media (forced-colors: active) {
@@ -945,19 +932,6 @@
   margin-bottom: 12px;
 }
 
-.washiTape {
-  display: inline-block;
-  padding: 2px 8px;
-  font-family: var(--font-family-3);
-  font-size: var(--text-micro);
-  font-weight: bold;
-  letter-spacing: 0.08em;
-  background-color: rgba(142, 30, 162, 0.15);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-xs);
-  margin-bottom: 6px;
-}
-
 .focusInnerCard {
   display: flex;
   align-items: flex-start;
@@ -1280,6 +1254,19 @@
   flex-shrink: 0;
 }
 
+/* Zona pulsable de la casilla: 44px de ancho y el alto de la fila, para no solaparse con la fila contigua.
+   El margen negativo deja la casilla y el texto donde estaban. */
+.rowCheckHit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  flex-shrink: 0;
+  width: var(--tap-min);
+  margin: 0 -13px;
+  cursor: pointer;
+}
+
 .priorityNum {
   font-family: var(--font-primary);
   font-weight: bold;
@@ -1322,7 +1309,11 @@
 .dueTag {
   font-family: var(--font-family-3);
   font-size: 11px;
-  padding: 2px 6px;
+  /* Con los 2px de borde mide un renglón exacto de la hoja. */
+  padding: 0 6px;
+  line-height: calc(var(--renglon) - 2px);
+  white-space: nowrap;
+  flex-shrink: 0;
   border-radius: var(--radius-xs);
   background-color: var(--color-surface-card);
   color: var(--color-muted);
@@ -1609,14 +1600,6 @@
   font-family: var(--font-family-3);
   font-size: var(--text-micro);
   color: var(--color-muted);
-}
-
-.badge {
-  font-family: var(--font-family-3);
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
 }
 
 .remindersList {
@@ -2598,7 +2581,10 @@
 .mainLeftCol .cardHeader,
 .mainLeftCol .distractionHeader {
   align-items: flex-end;
-  height: calc(var(--renglon) * 2);
+  /* Si el texto envuelve, la cabecera crece de a renglones enteros en vez de pisar lo de abajo. */
+  min-height: calc(var(--renglon) * 2);
+  align-content: flex-end;
+  row-gap: 0;
   margin: 0;
   padding: 0;
   border: none;
@@ -2655,8 +2641,18 @@
 .mainLeftCol .cardLink {
   display: flex;
   align-items: flex-end;
-  height: calc(var(--renglon) * 2);
+  min-height: calc(var(--renglon) * 2);
 }
+/* El hueco entre etiquetas, al envolver, y el relleno de la insignia descuadraban el rayado de todo lo que sigue. */
+.mainLeftCol .focusChipsRow {
+  row-gap: 0;
+}
+
+.mainLeftCol .priorityHighBadge {
+  height: var(--renglon);
+  padding-block: 0;
+}
+
 
 .distractionVacio {
   padding: 6px 0;

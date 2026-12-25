@@ -195,8 +195,9 @@
 
 .toolbarLegend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   font-family: var(--font-family-3);
   font-size: 0.7rem;
   color: var(--color-muted);
@@ -424,6 +425,7 @@
 .eventItem {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
@@ -448,12 +450,18 @@
 }
 
 .eventInfo {
-  flex: 1;
+  flex: 1 1 120px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+.eventActions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
 
 .eventTitle {
   font-family: var(--font-family-2);
@@ -475,6 +483,13 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+
+/* Solo en pantallas angostas: en escritorio la línea de la hora queda como está. */
+@media (max-width: 768px) {
+  .eventMeta {
+    flex-wrap: wrap;
+  }
 }
 
 .iconBtn {
@@ -744,20 +759,6 @@
   margin-top: 3px;
 }
 
-.progressBarTrack {
-  width: 120px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-background);
-  border: 1px solid var(--color-hairline);
-  overflow: hidden;
-}
-
-.progressBarFill {
-  height: 100%;
-  background-color: var(--color-primary);
-}
-
 /* Degradados por tinte (mock aprobado el 2026-10-25): el formulario de evento lleva el tinte de Agenda
    y la energía el de Planner, igual que en el Dashboard. */
 
@@ -779,4 +780,17 @@
   .moodBtn {
     transition: none;
   }
+}
+
+.notesField {
+  min-height: var(--tap-min);
+  resize: vertical;
+}
+
+.eventNotes {
+  color: var(--color-body);
+  font-family: var(--font-family-2);
+  font-size: var(--text-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

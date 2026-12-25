@@ -1,13 +1,14 @@
 import type { Profile, AgendaEvent, PlannerBlock, TodoItem, Area, TaskStatus, Priority, Goal, Note, Folder, LinkItem, HabitTrackerItem, MoodEntry, Disposition } from '../types';
-import { isoWeekKey } from '../utils/localDate';
+import { isoWeekKey, parseIsoWeekMonday } from '../utils/localDate';
 
 const PROFILES_KEY = 'espiralia_profiles';
 const ACTIVE_PROFILE_KEY = 'espiralia_active_profile_id';
 
 const getScopedKey = (profileId: string, domain: string) => `espiralia_${profileId}_${domain}`;
 
-/** Semana de un bloque del Planner. Los guardados antes de que existiera `weekKey` cuentan como de la semana en curso. */
-export const blockWeekKey = (block: PlannerBlock): string => block.weekKey ?? isoWeekKey(new Date());
+/** Semana de un bloque del Planner. Los guardados antes de que existiera `weekKey` o con formato corrupto cuentan como de la semana de `hoy`. */
+export const blockWeekKey = (block: PlannerBlock, hoy: Date = new Date()): string =>
+  block.weekKey && parseIsoWeekMonday(block.weekKey) ? block.weekKey : isoWeekKey(hoy);
 
 const SEMANA_SIN_MARCAS = (): boolean[] => Array<boolean>(7).fill(false);
 
@@ -91,7 +92,7 @@ export const StorageService = {
     if (!deleteScopedItem<Profile>(PROFILES_KEY, id)) return false;
 
     // Cascade delete profile data
-    const domains = ['events', 'planner', 'goals', 'todos', 'areas', 'notes', 'folders', 'links', 'habits', 'moods', 'distractions', 'daily_energy', 'daily_focus'];
+    const domains = ['events', 'planner', 'goals', 'todos', 'areas', 'notes', 'folders', 'links', 'habits', 'moods', 'distractions', 'daily_energy', 'daily_focus', 'last_backup'];
     for (const d of domains) {
       localStorage.removeItem(getScopedKey(id, d));
     }
@@ -102,6 +103,16 @@ export const StorageService = {
       this.clearActiveProfileId();
     }
     return true;
+  },
+
+  /** Fecha ISO del último respaldo descargado. Es del navegador: no viaja en el respaldo ni la toca restaurar. */
+  getLastBackup(profileId: string): string | null {
+    const value = localStorage.getItem(getScopedKey(profileId, 'last_backup'));
+    return value && !Number.isNaN(Date.parse(value)) ? value : null;
+  },
+
+  setLastBackup(profileId: string, iso: string): boolean {
+    return writeItem(getScopedKey(profileId, 'last_backup'), iso);
   },
 
   /** Bytes que ocupa un perfil en localStorage (UTF-16: 2 bytes por carácter de clave y valor). */
@@ -451,6 +462,25 @@ export const StorageService = {
   /** Un dominio del perfil tal como está guardado, sin normalizar (respaldos). */
   getDomain<T>(profileId: string, domain: string, fallback: T): T {
     return getScopedData<T>(getScopedKey(profileId, domain), fallback);
+  },
+
+  /**
+   * Instantánea en crudo de la lista de perfiles y de unos dominios de un perfil. Devuelve cómo reponerla;
+   * la reposición da false si alguna clave no se pudo volver a escribir.
+   */
+  snapshotProfile(profileId: string, domains: string[]): () => boolean {
+    const keys = [PROFILES_KEY, ...domains.map(domain => getScopedKey(profileId, domain))];
+    const before = keys.map(key => [key, localStorage.getItem(key)] as const);
+    return () => {
+      const changed = before.filter(([key, value]) => localStorage.getItem(key) !== value);
+      // Primero se quitan todas las claves tocadas: así los valores anteriores caben en la cuota.
+      changed.forEach(([key]) => localStorage.removeItem(key));
+      let complete = true;
+      for (const [key, value] of changed) {
+        if (value !== null && !writeItem(key, value)) complete = false;
+      }
+      return complete;
+    };
   },
 
   /** Reemplaza un dominio completo del perfil (restauración de respaldos). */

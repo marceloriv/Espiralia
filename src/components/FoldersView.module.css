@@ -198,6 +198,7 @@
   --folder-ink: var(--color-on-primary);
   position: relative;
   flex: 0 1 195px;
+  scroll-margin-inline: 4px; /* sitio para el contorno de foco */
   min-width: 140px;
   height: 52px;
   background: transparent;
@@ -213,6 +214,11 @@
 
 .flatFolderTab:hover {
   transform: translateY(-2px);
+}
+
+/* El ajuste al inicio de cada pestaña devolvería la fila y dejaría cortada la que tiene el foco del teclado. */
+.flatFoldersRow:has(:focus-visible) {
+  scroll-snap-type: none;
 }
 
 .flatFolderTab:focus-visible {
@@ -391,13 +397,6 @@
   flex-shrink: 0;
 }
 
-.tabDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-primary);
-}
-
 .folderHeaderDetails {
   display: flex;
   flex-direction: column;
@@ -555,6 +554,10 @@
   font-family: var(--font-code, monospace);
   font-size: 0.75rem;
   color: var(--color-muted);
+}
+
+/* La fila se arma dentro de la celda: una celda flex no llena el alto de la fila y corta el resaltado. */
+.docCodeBox {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -609,7 +612,12 @@
   padding: 0.25rem 0.5rem;
 }
 
-.btnActionTable:hover {
+.btnActionTable:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnActionTable:hover:not(:disabled) {
   text-decoration: underline;
   color: var(--color-text-primary-active);
 }

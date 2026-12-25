@@ -1,12 +1,18 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { mostrarFocoDeTeclado } from '../utils/focoDeTeclado';
 import { useHoy } from '../utils/useHoy';
 import { Plus, BookOpen, FileText, Lightbulb, Activity, ShieldCheck } from 'lucide-react';
 import { sileo } from 'sileo';
 import { confirmar } from '../utils/confirmar';
-import type { Note, Folder, Profile } from '../types';
+import type { Note, Folder, Profile, TabType } from '../types';
+import { useSessionFilter } from '../utils/sessionNavigation';
+import { useTargetLanding } from '../utils/useTargetLanding';
 import { StorageService } from '../services/storage';
 import { NoteModal } from './notes/NoteModal';
 import { BujoCard } from './notes/BujoCard';
+import { BorradoresPendientes } from './notes/BorradoresPendientes';
+import { useNoteDrafts, usePliegoDraft } from './notes/usePliegoDraft';
+import { useFocoEnBorrador } from './notes/useFocoEnBorrador';
 import { BujoBlocksView, PliegoMeta } from './notes/PliegoParts';
 import { Pliego } from './common/Pliego';
 import { parseBujoContent, countWords, getCategoryRibbonColor, wordsWrittenLabel } from '../utils/bujoFormatter';
@@ -19,7 +25,7 @@ interface NotesViewProps {
   profile?: Profile;
 }
 
-type TabType = 'all' | 'reflections' | 'quick';
+export type { TabType };
 
 const DEFAULT_THERAPEUTIC_TITLE = 'Descompresión mental & Autoobservación';
 
@@ -78,22 +84,44 @@ function getNoteTomo(note: Note): string {
   return '01'; // Por defecto pertenece a Tomo 01 (Diario Íntimo)
 }
 
+/** Fuera del componente: el React Compiler no admite funciones impuras como Date.now en su cuerpo. */
+const nuevoIdDeNota = () => `note-${Date.now()}`;
+
 export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, profile }) => {
   const hoy = useHoy();
   const profileId = profile?.id ?? propProfileId ?? '';
   const [notes, setNotes] = useState<Note[]>(() => StorageService.getNotes(profileId));
   const [folders, setFolders] = useState<Folder[]>(() => StorageService.getFolders(profileId));
-  const [activeTab, setActiveTab] = useState<TabType>('all');
-  const [activeTomo, setActiveTomo] = useState<string>('01');
+  const [sessionFilters, setSessionFilters] = useSessionFilter('notes', () => ({
+    activeTab: 'all',
+    activeTomo: '01',
+    activeNoteId: null,
+  }));
+  const { activeTab, activeTomo, activeNoteId } = sessionFilters;
+  const setActiveTab = useCallback(
+    (nextTab: TabType) => setSessionFilters(prev => ({ ...prev, activeTab: nextTab })),
+    [setSessionFilters],
+  );
+  const setActiveTomo = useCallback(
+    (nextTomo: string) => setSessionFilters(prev => ({ ...prev, activeTomo: nextTomo })),
+    [setSessionFilters],
+  );
+  const setActiveNoteId = useCallback(
+    (nextId: string | null) => setSessionFilters(prev => ({ ...prev, activeNoteId: nextId })),
+    [setSessionFilters],
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const { conBorrador } = useNoteDrafts();
   const todayStr = toLocalDateStr(hoy);
   const [basalEnergy, setBasalEnergy] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
-  const [isEditingPliego, setIsEditingPliego] = useState(false);
-  const [pliegoDraftTitle, setPliegoDraftTitle] = useState('');
-  const [pliegoDraftContent, setPliegoDraftContent] = useState('');
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setBasalEnergy(StorageService.getTodayMood(profileId, todayStr) ?? '');
+  }
   const isFirstMountRef = useRef(true);
 
   const loadData = useCallback(() => {
@@ -146,6 +174,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         updatedAt: now,
       };
       if (StorageService.saveNote(updated) === false) return false;
+      dropDraft(updated.id);
       try {
         sileo.success({ title: 'Nota actualizada', description: 'Los cambios se han guardado.' });
       } catch {
@@ -153,7 +182,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       }
     } else {
       const newNote: Note = {
-        id: `note-${Date.now()}`,
+        id: nuevoIdDeNota(),
         profileId,
         ...noteData,
         folderId: targetFolderId,
@@ -175,10 +204,8 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
   const handleDeleteNote = (note: Note) => {
     confirmar(`¿Seguro que deseas eliminar "${note.title}"?`, () => {
       if (StorageService.deleteNote(profileId, note.id) === false) return;
-      if (activeNoteId === note.id) {
-        setActiveNoteId(null);
-        setIsEditingPliego(false);
-      }
+      if (activeNoteId === note.id) setActiveNoteId(null);
+      dropDraft(note.id);
       try {
         sileo.info({ title: 'Nota eliminada', description: 'Se eliminó la nota.' });
       } catch {
@@ -235,38 +262,32 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     return hoy.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }, [activeNote, hoy]);
 
-  const activeWordCount = useMemo(() => {
-    const textToCount = isEditingPliego ? pliegoDraftContent : displayContent;
-    return countWords(textToCount);
-  }, [isEditingPliego, pliegoDraftContent, displayContent]);
+  // La clave sale de la nota que de verdad se muestra, no de la última elegida.
+  const draftKey = activeNote?.id ?? `nuevo:${activeTomo}`;
+  const { draft, toSave, editDraft, toggleEdit, dropDraft } = usePliegoDraft(draftKey, {
+    title: displayTitle,
+    content: displayContent,
+  });
 
-  const handleSelectActiveNote = (note: Note) => {
-    setActiveNoteId(note.id);
-    setIsEditingPliego(false);
-    setPliegoDraftTitle(note.title);
-    setPliegoDraftContent(note.content);
+  const { tituloRef, pedir: pedirFoco } = useFocoEnBorrador(draftKey);
+  const irAlBorrador = (tomoId: string, noteId: string | null) => {
+    clearPinnedTarget();
+    pedirFoco();
+    setSessionFilters(prev => ({ ...prev, activeTomo: tomoId, activeNoteId: noteId }));
   };
 
-  const handleToggleEditPliego = () => {
-    if (!isEditingPliego) {
-      setPliegoDraftTitle(activeNote ? activeNote.title : displayTitle);
-      setPliegoDraftContent(activeNote ? activeNote.content : displayContent);
-      setIsEditingPliego(true);
-    } else {
-      setIsEditingPliego(false);
-    }
-  };
+  const activeWordCount = useMemo(() => countWords(toSave.content), [toSave.content]);
+
+  const handleSelectActiveNote = (note: Note) => setActiveNoteId(note.id);
 
   const handleSavePliego = () => {
     const now = new Date().toISOString();
-    const titleToSave = pliegoDraftTitle.trim() || displayTitle;
-    const contentToSave = isEditingPliego ? pliegoDraftContent : displayContent;
 
     if (activeNote) {
       const updatedNote: Note = {
         ...activeNote,
-        title: titleToSave,
-        content: contentToSave,
+        title: toSave.title,
+        content: toSave.content,
         updatedAt: now,
       };
       if (StorageService.saveNote(updatedNote) === false) return;
@@ -278,10 +299,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     } else {
       const currentTomo = TOMOS_CONFIG.find((t) => t.id === activeTomo) ?? TOMOS_CONFIG[0];
       const newNote: Note = {
-        id: `note-${Date.now()}`,
+        id: nuevoIdDeNota(),
         profileId,
-        title: titleToSave,
-        content: contentToSave,
+        title: toSave.title,
+        content: toSave.content,
         folderId: currentTomo.folderId,
         isReflection: activeTomo === '01',
         tags: [currentTomo.tag],
@@ -296,7 +317,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         // Ignorar
       }
     }
-    setIsEditingPliego(false);
+    dropDraft(draftKey);
     loadData();
   };
 
@@ -319,6 +340,24 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
     return counts;
   }, [notes]);
 
+  const { isPinned, clearPinnedTarget } = useTargetLanding({
+    view: 'notes',
+    entityTypes: ['note'],
+    ready: true,
+    exists: (jump) => StorageService.getNotes(profileId).some(n => n.id === jump.entityId),
+    onBeforeLand: (jump) => {
+      const latestNotes = StorageService.getNotes(profileId);
+      setNotes(latestNotes);
+      setIsModalOpen(false);
+      setEditingNote(null);
+      const target = latestNotes.find(n => n.id === jump.entityId);
+      if (!target) return;
+      setActiveTomo(getNoteTomo(target));
+      setActiveNoteId(target.id);
+    },
+    containerRef,
+  });
+
   const tomoNotes = useMemo(
     () => notes.filter((n) => getNoteTomo(n) === activeTomo),
     [notes, activeTomo],
@@ -326,6 +365,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
 
   const filteredNotes = useMemo(() => {
     return tomoNotes.filter((n) => {
+      if (isPinned('note', n.id)) return true;
       // Tab filter
       if (activeTab === 'reflections' && !n.isReflection) return false;
       if (activeTab === 'quick' && n.isReflection) return false;
@@ -341,10 +381,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
 
       return true;
     });
-  }, [tomoNotes, activeTab, searchQuery]);
+  }, [tomoNotes, activeTab, searchQuery, isPinned]);
 
   return (
-    <div className={styles.notesContainer}>
+    <div ref={containerRef} className={styles.notesContainer}>
       {/* 1. Header Editorial Stitch */}
       <div className={styles.deskHeader}>
         <div className={styles.deskHeaderMain}>
@@ -368,7 +408,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
 
         {/* Archival Binder Spines / Lomos de Archivador de Oficina */}
         {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Selector visual de lomos de archivador sin semántica de fieldset */}
-        <div className={styles.binderCabinetRow} role="group" aria-label="Archivadores de Tomos">
+        <div className={styles.binderCabinetRow} role="group" aria-label="Archivadores de Tomos" ref={mostrarFocoDeTeclado}>
           {TOMOS_CONFIG.map((tomo) => {
             const isActive = activeTomo === tomo.id;
             const binderTomoClassMap: Record<string, string> = {
@@ -386,7 +426,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
                 title={tomo.title}
                 aria-current={isActive ? 'page' : 'false'}
                 className={`${styles.binderSpineBtn} ${tomoStyleClass} ${isActive ? styles.binderActive : ''}`}
-                onClick={() => setActiveTomo(tomo.id)}
+                onClick={() => {
+                  clearPinnedTarget();
+                  setActiveTomo(tomo.id);
+                }}
               >
                 <div className={styles.binderLabelPaper}>
                   {tomo.iconName === 'book' && <BookOpen size={13} aria-hidden="true" />}
@@ -406,6 +449,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       </div>
 
       {/* 2. Pliego Físico Abierto Papercraft Stitch */}
+      <BorradoresPendientes tomos={TOMOS_CONFIG} notes={notes} tomoDe={getNoteTomo} visibleKey={draftKey} onIr={irAlBorrador} />
       <Pliego as="div" className={styles.folioContainer}>
         {/* Grid de Pliego Manuscrito (8 Cols Izquierda, 4 Cols Derecha) */}
         <div className={styles.folioGrid}>
@@ -432,20 +476,21 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
                 aria-hidden="true"
               />
 
-              {isEditingPliego ? (
+              {draft ? (
                 <div className={styles.pliegoEditorContainer}>
                   <input
                     type="text"
+                    ref={tituloRef}
                     className={styles.pliegoTitleInput}
-                    value={pliegoDraftTitle}
-                    onChange={(e) => setPliegoDraftTitle(e.target.value)}
+                    value={draft.title}
+                    onChange={(e) => editDraft({ title: e.target.value })}
                     aria-label="Editar título del pliego"
                     placeholder="Título del pliego..."
                   />
                   <textarea
                     className={styles.pliegoContentTextarea}
-                    value={pliegoDraftContent}
-                    onChange={(e) => setPliegoDraftContent(e.target.value)}
+                    value={draft.content}
+                    onChange={(e) => editDraft({ content: e.target.value })}
                     aria-label="Editar contenido del pliego"
                     placeholder="Escribe usando sintaxis bujo (§ Sección, [caja: ...])..."
                     rows={12}
@@ -544,10 +589,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
             <button
               type="button"
               className={styles.btnEditPliego}
-              onClick={handleToggleEditPliego}
-              aria-label={isEditingPliego ? 'Ver Pliego' : 'Editar Pliego'}
+              onClick={toggleEdit}
+              aria-label={draft ? 'Ver Pliego' : 'Editar Pliego'}
             >
-              <span>{isEditingPliego ? 'Ver Pliego' : 'Editar Pliego'}</span>
+              <span>{draft ? 'Ver Pliego' : 'Editar Pliego'}</span>
             </button>
             <button
               type="button"
@@ -564,31 +609,43 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
       {/* 3. Sección de Archivo de Notas & Búsqueda */}
       <section className={styles.archiveSection}>
         <div className={styles.filterBar}>
-          <div className={styles.tabs} aria-label="Filtro de notas">
+          <fieldset className={styles.tabs} aria-label="Filtro de notas">
             <button
               type="button"
+              aria-pressed={activeTab === 'all'}
               className={tabClass(activeTab === 'all')}
-              onClick={() => setActiveTab('all')}
+              onClick={() => {
+                clearPinnedTarget();
+                setActiveTab('all');
+              }}
             >
               Todas ({tomoNotes.length})
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'reflections'}
               className={tabClass(activeTab === 'reflections')}
-              onClick={() => setActiveTab('reflections')}
+              onClick={() => {
+                clearPinnedTarget();
+                setActiveTab('reflections');
+              }}
             >
               <BookOpen size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />
               Reflexiones &amp; Diario ({tomoNotes.filter((n) => n.isReflection).length})
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'quick'}
               className={tabClass(activeTab === 'quick')}
-              onClick={() => setActiveTab('quick')}
+              onClick={() => {
+                clearPinnedTarget();
+                setActiveTab('quick');
+              }}
             >
               <FileText size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 4 }} />
               Notas Rápidas ({tomoNotes.filter((n) => !n.isReflection).length})
             </button>
-          </div>
+          </fieldset>
 
           <div style={{ position: 'relative' }}>
             <input
@@ -596,7 +653,10 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
               className={styles.searchInput}
               placeholder="Buscar por título, contenido o tag..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                clearPinnedTarget();
+                setSearchQuery(e.target.value);
+              }}
               aria-label="Buscar notas"
             />
           </div>
@@ -628,6 +688,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
                   note={note}
                   folder={folder}
                   isActive={note.id === activeNoteId}
+                  data-focus-id={`note:${note.id}`}
                   onSelect={handleSelectActiveNote}
                   onEdit={handleOpenEdit}
                   onDelete={handleDeleteNote}
@@ -642,7 +703,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ profileId: propProfileId, 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveNote}
-        initialNote={editingNote}
+        initialNote={conBorrador(editingNote)}
         // folderId guarda el tomo ('tomo-0X') o una carpeta real y no se puede renombrar (hay datos guardados):
         // solo una nota que ya vive en una carpeta puede cambiar de carpeta desde aquí.
         folders={editingNote?.folderId && !esTomo(editingNote.folderId) ? folders : []}

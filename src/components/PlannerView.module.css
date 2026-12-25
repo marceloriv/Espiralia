@@ -210,6 +210,8 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
+  /* El foco no queda bajo el desvanecido de 48px (WCAG 2.4.11). */
+  scroll-padding-inline: 48px;
   padding: 1.25rem;
   background-color: var(--color-canvas);
 }
@@ -517,6 +519,7 @@
 }
 
 .habitRow {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   margin-top: 6px;
@@ -537,6 +540,14 @@
 .daysCircles {
   display: flex;
   justify-content: space-between;
+}
+
+/* Siete días de 44px ocupan 308px. Donde no caben, el fin de semana baja a una segunda línea. */
+@container (width < 308px) {
+  .daysCircles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 /* El botón mide 44px (R-03); el círculo visible es más chico. */

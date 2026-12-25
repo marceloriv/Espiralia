@@ -128,6 +128,25 @@ describe('Primitivos de diálogo (DESIGN.md §7.2)', () => {
     expect(1.05 / (lum(hex) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('todo token de src/index.css se usa, salvo los conservados a propósito', () => {
+    const declarados = [...new Set([...tokensCss.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map(m => m[1]))];
+    const conservados = (name: string) =>
+      // Los lee la librería de avisos, no la app.
+      name.startsWith('--sileo-') ||
+      // Escala tipográfica completa (DESIGN.md §3): cada tamaño declarado lleva su interlineado y su espaciado.
+      (/^--(leading|tracking)-/.test(name) && declarados.includes(name.replace(/^--(leading|tracking)/, '--text'))) ||
+      ['--text-display-xl', '--text-nav-link'].includes(name) ||
+      // Bloque nocturno del manifiesto: la landing escribe hoy el mismo valor como literal (DESIGN.md §2).
+      ['--color-surface-dark', '--color-surface-dark-elevated'].includes(name);
+    const fuentes = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter(f => /\.(css|tsx?)$/.test(f) && !/^tests[\\/]/.test(f))
+      .map(f => readFileSync(path.join('src', f), 'utf8'))
+      .join('\n');
+    const usados = new Set([...fuentes.matchAll(/var\(\s*(--[a-z0-9-]+)/g)].map(m => m[1]));
+    expect(declarados.length).toBeGreaterThan(150);
+    expect(declarados.filter(name => !usados.has(name) && !conservados(name))).toEqual([]);
+  });
+
   it('los tokens nuevos de §7.4 existen en src/index.css', () => {
     for (const name of ['color-scrim', 'color-focus', 'color-text-primary', 'duration-fast', 'color-border-control']) {
       expect(tokensCss, name).toMatch(new RegExp(String.raw`--${name}\s*:`));

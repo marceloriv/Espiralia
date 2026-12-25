@@ -40,3 +40,55 @@ export const isoWeekKey = (date: Date): string => {
 
 /** Semestre académico: enero a junio es 'AAAA-I', julio a diciembre es 'AAAA-II'. */
 export const semesterLabel = (date: Date): string => `${date.getFullYear()}-${date.getMonth() < 6 ? 'I' : 'II'}`;
+
+const LOCAL_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_WEEK_KEY_RE = /^(\d{4})-W(\d{2})$/;
+const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/** Parsea 'YYYY-MM-DD' validando mes y día reales en hora local de pared. */
+export const parseLocalDate = (dateStr: string): Date | null => {
+  if (!LOCAL_DATE_RE.test(dateStr)) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return dt;
+};
+
+/** Resuelve el lunes local de una clave ISO 'AAAA-Www' válida (1..53 con ida y vuelta). */
+export const parseIsoWeekMonday = (weekKey: string): Date | null => {
+  const match = ISO_WEEK_KEY_RE.exec(weekKey);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const week = Number(match[2]);
+  if (week < 1 || week > 53) return null;
+
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const jan4IsoDay = (jan4.getUTCDay() + 6) % 7;
+  const targetMondayUtc = new Date(Date.UTC(year, 0, 4 - jan4IsoDay + (week - 1) * 7));
+  const localMonday = new Date(
+    targetMondayUtc.getUTCFullYear(),
+    targetMondayUtc.getUTCMonth(),
+    targetMondayUtc.getUTCDate(),
+  );
+  return isoWeekKey(localMonday) === weekKey ? localMonday : null;
+};
+
+/** Diferencia en semanas ISO entre la semana de `fromDate` y `targetWeekKey`. Devuelve 0 si `targetWeekKey` es inválido. */
+export const isoWeekOffset = (fromDate: Date, targetWeekKey: string): number => {
+  const targetMonday = parseIsoWeekMonday(targetWeekKey);
+  if (!targetMonday) return 0;
+
+  const fromMondayNoon = Date.UTC(
+    fromDate.getFullYear(),
+    fromDate.getMonth(),
+    fromDate.getDate() - ((fromDate.getDay() + 6) % 7),
+    12,
+  );
+  const targetMondayNoon = Date.UTC(
+    targetMonday.getFullYear(),
+    targetMonday.getMonth(),
+    targetMonday.getDate(),
+    12,
+  );
+  return Math.round((targetMondayNoon - fromMondayNoon) / MS_PER_WEEK);
+};

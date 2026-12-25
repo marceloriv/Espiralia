@@ -1,6 +1,6 @@
 import React from 'react';
 import type { EventCategory } from '../../types';
-import { MAX_TITLE_LENGTH } from './eventForm';
+import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from './eventForm';
 import type { EventFormState } from './eventForm';
 import { CATEGORIES, FILTER_LABELS, WEEK_DAYS } from './eventMapping';
 import styles from '../AgendaView.module.css';
@@ -13,6 +13,27 @@ interface EventFormPanelProps {
   /** Día elegido en el calendario: el que se cambia con "Cambiar solo el …" al editar una serie. */
   selectedDate?: string;
 }
+
+/** Elegir si se cambia toda la serie o un solo día. */
+const AlcanceDeSerie: React.FC<{
+  soloDia?: string;
+  selectedDate?: string;
+  update: (patch: Partial<EventFormState>) => void;
+}> = ({ soloDia, selectedDate, update }) => {
+  // Marcado, nombra el día que se va a cambiar aunque después se esté mirando otro.
+  const dia = soloDia ?? selectedDate;
+  return (
+    <>
+      {dia && (
+        <label className={styles.checkRow}>
+          <input type="checkbox" checked={Boolean(soloDia)} onChange={e => update({ soloDia: e.target.checked ? dia : undefined })} />
+          Cambiar solo el {dia}
+        </label>
+      )}
+      {!soloDia && <p className={styles.hint}>Los cambios se aplican a todas las repeticiones.</p>}
+    </>
+  );
+};
 
 /** Formulario para crear o editar un evento de Agenda. Separado de AgendaBoard, que solo orquesta estado y calendario. */
 export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, onSubmit, onCancel, selectedDate }) => {
@@ -31,19 +52,7 @@ export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, on
       <h3 className={styles.panelTitle}>
         {form.editingId ? 'Editar evento' : `Nuevo evento para ${form.date}`}
       </h3>
-      {editandoSerie && selectedDate && (
-        <label className={styles.checkRow}>
-          <input
-            type="checkbox"
-            checked={Boolean(form.soloDia)}
-            onChange={e => update({ soloDia: e.target.checked ? selectedDate : undefined })}
-          />
-          Cambiar solo el {selectedDate}
-        </label>
-      )}
-      {editandoSerie && !form.soloDia && (
-        <p className={styles.hint}>Los cambios se aplican a todas las repeticiones.</p>
-      )}
+      {editandoSerie && <AlcanceDeSerie soloDia={form.soloDia} selectedDate={selectedDate} update={update} />}
 
       <div className={styles.formGroup}>
         <label className={styles.fieldLabel} htmlFor="agenda-title">
@@ -126,6 +135,20 @@ export const EventFormPanel: React.FC<EventFormPanelProps> = ({ form, update, on
             </option>
           ))}
         </select>
+      </div>
+
+      <div className={styles.formGroup}>
+        <label className={styles.fieldLabel} htmlFor="agenda-notes">
+          Notas (opcional)
+        </label>
+        <textarea
+          id="agenda-notes"
+          className={`${styles.inputField} ${styles.notesField}`}
+          rows={3}
+          maxLength={MAX_NOTES_LENGTH}
+          value={form.notes ?? ''}
+          onChange={e => update({ notes: e.target.value })}
+        />
       </div>
 
       {!form.soloDia && (

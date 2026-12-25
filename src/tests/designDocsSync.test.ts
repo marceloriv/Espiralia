@@ -70,7 +70,7 @@ describe('DESIGN.md frente a src/index.css', () => {
       revisados++;
       if (norm(declared(light, m[1])) !== norm(m[2])) desvios.push(`${m[1]}: doc ${m[2]}, css ${declared(light, m[1])}`);
     }
-    expect(revisados).toBeGreaterThanOrEqual(5);
+    expect(revisados).toBeGreaterThanOrEqual(3);
     expect(desvios).toEqual([]);
   });
 

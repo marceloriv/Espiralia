@@ -14,13 +14,175 @@ import styles from './GoalsDrawer.module.css';
 interface GoalsDrawerProps {
   profileId: string;
   onGoalsChange?: () => void;
+  landNonce?: number;
 }
 
-export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChange }) => {
+interface GoalModalDialogProps {
+  editingGoal: Goal | null;
+  title: string;
+  category: string;
+  period: PlannerPeriod;
+  description: string;
+  subItemInput: string;
+  subItems: GoalSubItem[];
+  onChangeTitle: (val: string) => void;
+  onChangeCategory: (val: string) => void;
+  onChangePeriod: (val: PlannerPeriod) => void;
+  onChangeDescription: (val: string) => void;
+  onChangeSubItemInput: (val: string) => void;
+  onAddSubItem: (e: React.KeyboardEvent | React.MouseEvent) => void;
+  onRemoveSubItem: (id: string) => void;
+  onSave: (e: React.SubmitEvent<HTMLFormElement>) => void;
+  onClose: () => void;
+}
+
+const GoalModalDialog: React.FC<GoalModalDialogProps> = ({
+  editingGoal,
+  title,
+  category,
+  period,
+  description,
+  subItemInput,
+  subItems,
+  onChangeTitle,
+  onChangeCategory,
+  onChangePeriod,
+  onChangeDescription,
+  onChangeSubItemInput,
+  onAddSubItem,
+  onRemoveSubItem,
+  onSave,
+  onClose,
+}) => {
+  const dialogRef = useDialogFocus(true);
+  useEscapeKey(onClose, true);
+
+  return (
+    /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
+    <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-goal-title">
+      <div className={styles.modalBox}>
+        <h3 id="modal-goal-title" className={styles.modalTitle}>{editingGoal ? 'Editar Meta' : 'Nueva Meta'}</h3>
+        <form onSubmit={onSave}>
+          <div className={styles.formGroup}>
+            <label htmlFor="goal-title-input" className={styles.label}>Título de la meta</label>
+            <input
+              id="goal-title-input"
+              type="text"
+              className={styles.input}
+              value={title}
+              onChange={e => onChangeTitle(e.target.value)}
+              placeholder="Ej. Avanzar módulos del curso"
+              required
+              autoFocus
+            />
+          </div>
+
+          <div className={styles.formGroup}>
+            <label htmlFor="goal-category-select" className={styles.label}>Categoría</label>
+            <input
+              id="goal-category-select"
+              type="text"
+              className={styles.input}
+              value={category}
+              onChange={e => onChangeCategory(e.target.value)}
+              placeholder="Ej. Metas Académicas, Metas Personales"
+            />
+          </div>
+
+          <div className={styles.formGroup}>
+            <label htmlFor="goal-period-select" className={styles.label}>Período</label>
+            <select
+              id="goal-period-select"
+              className={styles.input}
+              value={period}
+              onChange={e => onChangePeriod(e.target.value as PlannerPeriod)}
+            >
+              <option value="semanal">Semanal</option>
+              <option value="mensual">Mensual</option>
+            </select>
+          </div>
+
+          <div className={styles.formGroup}>
+            <label htmlFor="goal-desc-input" className={styles.label}>Descripción (opcional)</label>
+            <input
+              id="goal-desc-input"
+              type="text"
+              className={styles.input}
+              value={description}
+              onChange={e => onChangeDescription(e.target.value)}
+              placeholder="Detalles u objetivo clave"
+            />
+          </div>
+
+          <div className={styles.formGroup}>
+            <label htmlFor="goal-subitem-input" className={styles.label}>Sub-tareas / Checklist</label>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <input
+                id="goal-subitem-input"
+                type="text"
+                className={styles.input}
+                style={{ flex: 1 }}
+                value={subItemInput}
+                onChange={e => onChangeSubItemInput(e.target.value)}
+                onKeyDown={onAddSubItem}
+                placeholder="Agregar sub-tarea o paso..."
+              />
+              <button
+                type="button"
+                onClick={onAddSubItem}
+                className={styles.addGoalBtn}
+                style={{ padding: '0.5rem 0.75rem' }}
+                aria-label="Agregar sub-tarea"
+              >
+                +
+              </button>
+            </div>
+
+            {subItems.length > 0 && (
+              <div className={styles.subItemsContainer}>
+                {subItems.map(item => (
+                  <div key={item.id} className={styles.subItemChip}>
+                    <span>{item.title}</span>
+                    <button
+                      type="button"
+                      className={styles.removeSubBtn}
+                      onClick={() => onRemoveSubItem(item.id)}
+                      aria-label={`Quitar ${item.title}`}
+                    >
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className={styles.modalActions}>
+            <button
+              type="button"
+              className={styles.cancelBtn}
+              onClick={onClose}
+            >
+              Cancelar
+            </button>
+            <button type="submit" className={styles.saveBtn}>
+              Guardar Meta
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChange, landNonce }) => {
   const [goals, setGoals] = useState<Goal[]>(() => StorageService.getGoals(profileId));
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const dialogRef = useDialogFocus(isModalOpen);
-  useEscapeKey(() => setIsModalOpen(false), isModalOpen);
+  const [prevLandNonce, setPrevLandNonce] = useState(landNonce ?? 0);
+  if (landNonce !== undefined && landNonce !== prevLandNonce) {
+    setPrevLandNonce(landNonce);
+    if (isModalOpen) setIsModalOpen(false);
+  }
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Metas Académicas');
   const [description, setDescription] = useState('');
@@ -166,120 +328,24 @@ export const GoalsDrawer: React.FC<GoalsDrawerProps> = ({ profileId, onGoalsChan
       </Papel>
 
       {isModalOpen && (
-        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Modal custom con useDialogFocus; excluido de <dialog> nativo en doctor.config.json por compatibilidad jsdom */
-        <div ref={dialogRef} className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="modal-goal-title">
-          <div className={styles.modalBox}>
-            <h3 id="modal-goal-title" className={styles.modalTitle}>{editingGoal ? 'Editar Meta' : 'Nueva Meta'}</h3>
-            <form onSubmit={handleSaveGoal}>
-              <div className={styles.formGroup}>
-                <label htmlFor="goal-title-input" className={styles.label}>Título de la meta</label>
-                <input
-                  id="goal-title-input"
-                  type="text"
-                  className={styles.input}
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
-                  placeholder="Ej. Avanzar módulos del curso"
-                  required
-                  autoFocus
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label htmlFor="goal-category-select" className={styles.label}>Categoría</label>
-                <input
-                  id="goal-category-select"
-                  type="text"
-                  className={styles.input}
-                  value={category}
-                  onChange={e => setCategory(e.target.value)}
-                  placeholder="Ej. Metas Académicas, Metas Personales"
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label htmlFor="goal-period-select" className={styles.label}>Período</label>
-                <select
-                  id="goal-period-select"
-                  className={styles.input}
-                  value={period}
-                  onChange={e => setPeriod(e.target.value as PlannerPeriod)}
-                >
-                  <option value="semanal">Semanal</option>
-                  <option value="mensual">Mensual</option>
-                </select>
-              </div>
-
-              <div className={styles.formGroup}>
-                <label htmlFor="goal-desc-input" className={styles.label}>Descripción (opcional)</label>
-                <input
-                  id="goal-desc-input"
-                  type="text"
-                  className={styles.input}
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
-                  placeholder="Detalles u objetivo clave"
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label htmlFor="goal-subitem-input" className={styles.label}>Sub-tareas / Checklist</label>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input
-                    id="goal-subitem-input"
-                    type="text"
-                    className={styles.input}
-                    style={{ flex: 1 }}
-                    value={subItemInput}
-                    onChange={e => setSubItemInput(e.target.value)}
-                    onKeyDown={handleAddSubItem}
-                    placeholder="Agregar sub-tarea o paso..."
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddSubItem}
-                    className={styles.addGoalBtn}
-                    style={{ padding: '0.5rem 0.75rem' }}
-                    aria-label="Agregar sub-tarea"
-                  >
-                    +
-                  </button>
-                </div>
-
-                {subItems.length > 0 && (
-                  <div className={styles.subItemsContainer}>
-                    {subItems.map(item => (
-                      <div key={item.id} className={styles.subItemChip}>
-                        <span>{item.title}</span>
-                        <button
-                          type="button"
-                          className={styles.removeSubBtn}
-                          onClick={() => handleRemoveSubItem(item.id)}
-                          aria-label={`Quitar ${item.title}`}
-                        >
-                          <X size={14} aria-hidden="true" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.modalActions}>
-                <button
-                  type="button"
-                  className={styles.cancelBtn}
-                  onClick={() => setIsModalOpen(false)}
-                >
-                  Cancelar
-                </button>
-                <button type="submit" className={styles.saveBtn}>
-                  Guardar Meta
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <GoalModalDialog
+          editingGoal={editingGoal}
+          title={title}
+          category={category}
+          period={period}
+          description={description}
+          subItemInput={subItemInput}
+          subItems={subItems}
+          onChangeTitle={setTitle}
+          onChangeCategory={setCategory}
+          onChangePeriod={setPeriod}
+          onChangeDescription={setDescription}
+          onChangeSubItemInput={setSubItemInput}
+          onAddSubItem={handleAddSubItem}
+          onRemoveSubItem={handleRemoveSubItem}
+          onSave={handleSaveGoal}
+          onClose={() => setIsModalOpen(false)}
+        />
       )}
     </aside>
   );

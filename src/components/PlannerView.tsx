@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { mostrarFocoDeTeclado } from '../utils/focoDeTeclado';
 import { useHoy } from '../utils/useHoy';
 import { useHabitTracker } from '../utils/useHabitTracker';
 import { Eraser, Plus } from 'lucide-react';
@@ -13,7 +14,9 @@ import { HabitModal } from './habits/HabitModal';
 import { Papel } from './common/Papel';
 import { TINTE_DE_MODULO } from './common/tintes';
 import { Pliego } from './common/Pliego';
-import { isoWeekKey, isoWeekNumber, toLocalDateStr } from '../utils/localDate';
+import { isoWeekKey, isoWeekNumber, isoWeekOffset, toLocalDateStr } from '../utils/localDate';
+import { useSessionFilter } from '../utils/sessionNavigation';
+import { useTargetLanding } from '../utils/useTargetLanding';
 import styles from './PlannerView.module.css';
 
 const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -60,8 +63,25 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
   const profileId = profile?.id ?? propProfileId ?? '';
   const [blocks, setBlocks] = useState<PlannerBlock[]>(() => StorageService.getPlanner(profileId));
   const [weekPriorities, setWeekPriorities] = useState(() => loadWeekPriorities(profileId));
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [priorityFilter, setPriorityFilter] = useState<'todas' | Priority>('todas');
+  const [sessionFilters, setSessionFilters] = useSessionFilter('planner', () => ({
+    weekOffset: 0,
+    priorityFilter: 'todas',
+  }));
+  const { weekOffset, priorityFilter } = sessionFilters;
+  const setWeekOffset = useCallback(
+    (updater: number | ((prev: number) => number)) =>
+      setSessionFilters(prev => ({
+        ...prev,
+        weekOffset: typeof updater === 'function' ? updater(prev.weekOffset) : updater,
+      })),
+    [setSessionFilters],
+  );
+  const setPriorityFilter = useCallback(
+    (nextPriority: 'todas' | Priority) =>
+      setSessionFilters(prev => ({ ...prev, priorityFilter: nextPriority })),
+    [setSessionFilters],
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<DayOfWeek | undefined>(1);
   const isFirstMountRef = useRef(true);
@@ -103,13 +123,41 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
 
   // Cada bloque pertenece a una semana ISO; los hábitos solo guardan las marcas de la semana en curso.
   const esSemanaActual = weekKey === isoWeekKey(hoy);
-  const weekBlocks = blocks.filter(b => b.period === 'semanal' && blockWeekKey(b) === weekKey);
+  const weekBlocks = blocks.filter(b => b.period === 'semanal' && blockWeekKey(b, hoy) === weekKey);
 
   const totalBlocks = weekBlocks.length;
   const completedBlocks = weekBlocks.filter(b => b.completed).length;
   const fulfillment = totalBlocks > 0 ? Math.round((completedBlocks / totalBlocks) * 100) : 0;
 
   const [editingBlock, setEditingBlock] = useState<PlannerBlock | undefined>(undefined);
+
+  const { isPinned, clearPinnedTarget, landNonce } = useTargetLanding({
+    view: 'planner',
+    entityTypes: ['planner', 'goal'],
+    ready: true,
+    exists: (jump) => {
+      if (jump.entityType === 'goal') {
+        return StorageService.getGoals(profileId).some(g => g.id === jump.entityId);
+      }
+      return StorageService.getPlanner(profileId).some(b => b.id === jump.entityId);
+    },
+    onBeforeLand: (jump) => {
+      closeHabitModal();
+      setIsModalOpen(false);
+      setEditingBlock(undefined);
+      if (jump.entityType === 'planner') {
+        const block = StorageService.getPlanner(profileId).find(b => b.id === jump.entityId);
+        if (block?.period === 'mensual') {
+          setEditingBlock(block);
+          setIsModalOpen(true);
+        } else if (block) {
+          setWeekOffset(isoWeekOffset(hoy, blockWeekKey(block, hoy)));
+        }
+      }
+      loadBlocks();
+    },
+    containerRef,
+  });
 
   const handleOpenModal = (day?: DayOfWeek) => {
     setEditingBlock(undefined);
@@ -132,7 +180,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
   }) => {
     if (editingBlock) {
       // Editar conserva id, semana y estado; solo cambia lo que se ve en el formulario.
-      if (StorageService.savePlanner({ ...editingBlock, ...data, weekKey: blockWeekKey(editingBlock) }) === false) return false;
+      const nextWeekKey =
+        editingBlock.period === 'mensual' ? editingBlock.weekKey : blockWeekKey(editingBlock, hoy);
+      if (StorageService.savePlanner({ ...editingBlock, ...data, weekKey: nextWeekKey }) === false) return false;
       sileo.success({ title: 'Bloque actualizado' });
       setEditingBlock(undefined);
       loadBlocks();
@@ -163,7 +213,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
       StorageService.savePlanner({
         ...block,
         completed: !block.completed,
-        weekKey: blockWeekKey(block),
+        weekKey: blockWeekKey(block, hoy),
       }) === false
     ) {
       return;
@@ -196,12 +246,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
 
   const filteredBlocks = priorityFilter === 'todas'
     ? weekBlocks
-    : weekBlocks.filter(b => b.priority === priorityFilter);
+    : weekBlocks.filter(b => b.priority === priorityFilter || isPinned('planner', b.id));
 
   const legacyBlocks = filteredBlocks.filter(b => b.dayOfWeek === undefined);
 
   return (
-    <div className={styles.plannerWrapper}>
+    <div ref={containerRef} className={styles.plannerWrapper}>
       {/* Cabecera Editorial Stitch */}
       <div className={styles.editorialHeader}>
         <div className={styles.headerLeft}>
@@ -241,15 +291,27 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
         weekLabel={weekLabel}
         priorityFilter={priorityFilter}
         fulfillment={fulfillment}
-        onPrevWeek={() => setWeekOffset(prev => prev - 1)}
-        onTodayWeek={() => setWeekOffset(0)}
-        onNextWeek={() => setWeekOffset(prev => prev + 1)}
-        onPriorityChange={setPriorityFilter}
+        onPrevWeek={() => {
+          clearPinnedTarget();
+          setWeekOffset(prev => prev - 1);
+        }}
+        onTodayWeek={() => {
+          clearPinnedTarget();
+          setWeekOffset(0);
+        }}
+        onNextWeek={() => {
+          clearPinnedTarget();
+          setWeekOffset(prev => prev + 1);
+        }}
+        onPriorityChange={(nextPriority) => {
+          clearPinnedTarget();
+          setPriorityFilter(nextPriority);
+        }}
       />
 
       {/* Grid Principal & Barra Lateral Stitch */}
       <div className={styles.mainContent}>
-        <section className={styles.gridArea} aria-label="Grilla semanal de bloques">
+        <section className={styles.gridArea} aria-label="Grilla semanal de bloques" ref={mostrarFocoDeTeclado}>
           <Pliego as="div" className={styles.weekPliego}>
             <div className={styles.weeklyGrid}>
               {legacyBlocks.length > 0 && (
@@ -292,6 +354,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({ profileId: propProfile
           onToggleHabitDay={handleToggleHabitDay}
           onSelectEnergy={handleSelectEnergy}
           onGoalsChange={loadBlocks}
+          landNonce={landNonce}
         />
       </div>
 

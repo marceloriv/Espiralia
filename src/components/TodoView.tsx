@@ -4,7 +4,9 @@ import { Plus, Flag, ShieldCheck } from 'lucide-react';
 import { sileo } from 'sileo';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { confirmar } from '../utils/confirmar';
-import type { TodoItem, Priority, Area, TaskStatus, Profile, ViewType, AgendaEvent } from '../types';
+import { useSessionFilter, useSessionNavigation } from '../utils/sessionNavigation';
+import { useTargetLanding } from '../utils/useTargetLanding';
+import type { TodoItem, Priority, Area, TaskStatus, Profile, ViewType, AgendaEvent, FilterStatus } from '../types';
 import { StorageService } from '../services/storage';
 import { isoWeekNumber, toLocalDateStr } from '../utils/localDate';
 import { criticalTodos, upcomingOccurrences } from './dashboard/dashboardData';
@@ -16,7 +18,6 @@ import {
   TodoSidebar,
   TodoTaskList,
   TodoTopPriorities,
-  type FilterStatus,
 } from './todo/TodoSections';
 import { Papel } from './common/Papel';
 import { TINTE_DE_MODULO } from './common/tintes';
@@ -35,14 +36,35 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   const profileId = profile?.id ?? propProfileId ?? '';
   const [areas, setAreas] = useState<Area[]>(() => StorageService.getAreas(profileId));
   const [todos, setTodos] = useState<TodoItem[]>(() => StorageService.getTodos(profileId));
-  const [selectedAreaId, setSelectedAreaId] = useState<string>('todas');
-  const [filterStatus, setFilterStatus] = useState<FilterStatus>('todas');
+  const [sessionFilters, setSessionFilters] = useSessionFilter('todo', () => ({
+    selectedAreaId: 'todas',
+    filterStatus: 'todas',
+  }));
+  const { selectedAreaId, filterStatus } = sessionFilters;
+  const setSelectedAreaId = useCallback(
+    (updater: string | ((prev: string) => string)) =>
+      setSessionFilters(prev => ({
+        ...prev,
+        selectedAreaId: typeof updater === 'function' ? updater(prev.selectedAreaId) : updater,
+      })),
+    [setSessionFilters],
+  );
+  const setFilterStatus = useCallback(
+    (nextStatus: FilterStatus) => setSessionFilters(prev => ({ ...prev, filterStatus: nextStatus })),
+    [setSessionFilters],
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const sessionNav = useSessionNavigation();
 
-  // Formulario de nueva tarea
-  const [inputTitle, setInputTitle] = useState('');
-  const [selectedAreaForNew, setSelectedAreaForNew] = useState(() => areas[0]?.id || '');
-  const [selectedPriority, setSelectedPriority] = useState<Priority>('media');
-  const [inputDueDate, setInputDueDate] = useState('');
+  // Formulario de nueva tarea: en la sesión, para no perder lo escrito al cambiar de vista.
+  const [draft, setDraft] = useSessionFilter('todoDraft', () => ({
+    title: '',
+    areaId: areas[0]?.id || '',
+    priority: 'media',
+    dueDate: '',
+  }));
+  // El área del borrador pudo borrarse mientras tanto.
+  const areaForNew = areas.some(a => a.id === draft.areaId) ? draft.areaId : (areas[0]?.id ?? '');
 
   // Modal de nueva área
   const [isAreaModalOpen, setIsAreaModalOpen] = useState(false);
@@ -61,6 +83,11 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   // Nivel de energía en tarjeta mini reminders
   // Sin registro del día no hay nivel elegido: se muestra "Sin registrar".
   const [energyLevel, setEnergyLevel] = useState<string>(() => StorageService.getTodayMood(profileId, todayStr) ?? '');
+  const [diaSincronizado, setDiaSincronizado] = useState(todayStr);
+  if (diaSincronizado !== todayStr) {
+    setDiaSincronizado(todayStr);
+    setEnergyLevel(StorageService.getTodayMood(profileId, todayStr) ?? '');
+  }
   const [events, setEvents] = useState<AgendaEvent[]>(() => StorageService.getEvents(profileId));
 
   const isFirstMountRef = useRef(true);
@@ -81,24 +108,23 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
 
   const handleAddTodo = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!inputTitle.trim()) return;
+    if (!draft.title.trim()) return;
 
-    const areaIdToUse = selectedAreaForNew || (areas[0]?.id ?? 'default');
+    const areaIdToUse = areaForNew || 'default';
     const newTodo: TodoItem = {
       id: `t-${Date.now()}`,
       profileId,
-      title: inputTitle.trim(),
+      title: draft.title.trim(),
       areaId: areaIdToUse,
-      priority: selectedPriority,
+      priority: draft.priority,
       status: 'pendiente',
       completed: false,
-      dueDate: inputDueDate || undefined,
+      dueDate: draft.dueDate || undefined,
       createdAt: new Date().toISOString(),
     };
 
     if (StorageService.saveTodo(newTodo) === false) return;
-    setInputTitle('');
-    setInputDueDate('');
+    setDraft(d => ({ ...d, title: '', dueDate: '' }));
     sileo.success({ title: 'Tarea agregada exitosamente' });
     loadData();
   };
@@ -131,11 +157,16 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     });
   };
 
-  const handleSaveTodoEdit = (updated: TodoItem) => {
-    if (StorageService.saveTodo(updated) === false) return;
-    setEditingTodo(null);
-    sileo.success({ title: 'Tarea actualizada' });
+  const handleSaveTodoEdit = (updated: TodoItem, options?: { keepOpen?: boolean }): boolean => {
+    if (StorageService.saveTodo(updated) === false) return false;
+    if (options?.keepOpen) {
+      setEditingTodo(updated);
+    } else {
+      setEditingTodo(null);
+      sileo.success({ title: 'Tarea actualizada' });
+    }
     loadData();
+    return true;
   };
 
   const handleSaveDueDate = (id: string, date: string) => {
@@ -209,20 +240,40 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
     confirmar(`¿Eliminar el área "${area.name}"?${aviso}`, () => {
       if (StorageService.deleteArea(profileId, area.id) === false) return;
       setSelectedAreaId(actual => (actual === area.id ? 'todas' : actual));
-      setSelectedAreaForNew(actual => (actual === area.id ? destino.id : actual));
+      setDraft(d => (d.areaId === area.id ? { ...d, areaId: destino.id } : d));
       setIsAreaModalOpen(false);
       sileo.success({ title: 'Área eliminada' });
       loadData();
     });
   };
 
+  const { isPinned, clearPinnedTarget } = useTargetLanding({
+    view: 'todo',
+    entityTypes: ['todo'],
+    ready: true,
+    exists: (jump) => StorageService.getTodos(profileId).some(t => t.id === jump.entityId),
+    onBeforeLand: () => {
+      setEditingTodo(null);
+      setIsAreaModalOpen(false);
+      setEditingDueDateId(null);
+      setSelectedAreaId('todas');
+      loadData();
+    },
+    containerRef,
+  });
+
   // Filtrado
+  const areaById = useMemo(() => new Map(areas.map(a => [a.id, a])), [areas]);
+  const effectiveSelectedAreaId =
+    selectedAreaId === 'todas' || areaById.has(selectedAreaId) ? selectedAreaId : 'todas';
+
   const areaFilteredTodos = todos.filter(t => {
-    if (selectedAreaId === 'todas') return true;
-    return t.areaId === selectedAreaId;
+    if (effectiveSelectedAreaId === 'todas') return true;
+    return t.areaId === effectiveSelectedAreaId;
   });
 
   const filteredTodos = areaFilteredTodos.filter(t => {
+    if (isPinned('todo', t.id)) return true;
     if (filterStatus === 'pendientes') return t.status === 'pendiente';
     if (filterStatus === 'en_progreso') return t.status === 'en_progreso';
     if (filterStatus === 'completadas') return t.status === 'completada';
@@ -234,12 +285,11 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
   const countPending = areaFilteredTodos.filter(t => t.status === 'pendiente').length;
   const countInProgress = areaFilteredTodos.filter(t => t.status === 'en_progreso').length;
 
-  const areaById = useMemo(() => new Map(areas.map(a => [a.id, a])), [areas]);
-  const activeArea = areaById.get(selectedAreaId);
+  const activeArea = areaById.get(effectiveSelectedAreaId);
   const criticalList = criticalTodos(todos, 3);
 
   return (
-    <div className={styles.todoContainer}>
+    <div ref={containerRef} className={styles.todoContainer}>
       {/* 1. Cabecera Editorial Papercraft Stitch */}
       <section className={styles.stationeryBanner}>
         <div className={styles.bannerGrid}>
@@ -306,7 +356,7 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       <TodoAreaTabs
         areas={areas}
         todos={todos}
-        selectedAreaId={selectedAreaId}
+        selectedAreaId={effectiveSelectedAreaId}
         activeArea={activeArea}
         filterStatus={filterStatus}
         counts={{
@@ -315,14 +365,21 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
           inProgress: countInProgress,
           done: totalCompleted,
         }}
-        onSelectArea={setSelectedAreaId}
+        onSelectArea={(nextAreaId) => {
+          clearPinnedTarget();
+          setSelectedAreaId(nextAreaId);
+        }}
         onOpenAreaModal={openAreaModal}
-        onChangeFilter={setFilterStatus}
+        onChangeFilter={(nextStatus) => {
+          clearPinnedTarget();
+          setFilterStatus(nextStatus);
+        }}
       />
 
       {/* 3. Pliego de Contenido Integrado */}
-      {activeArea && selectedAreaId !== 'todas' ? (
+      {activeArea && effectiveSelectedAreaId !== 'todas' ? (
         <AreaIntegratedWorkspace
+          key={activeArea.id}
           area={activeArea}
           profileId={profileId}
           onDataChanged={loadData}
@@ -350,8 +407,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                     className={styles.inputTask}
                     placeholder="¿Qué tienes pendiente? (Ej. Revisar informe, enviar correo, preparar reunión)..."
                     aria-label="¿Qué tienes pendiente?"
-                    value={inputTitle}
-                    onChange={e => setInputTitle(e.target.value)}
+                    value={draft.title}
+                    onChange={e => setDraft(d => ({ ...d, title: e.target.value }))}
                   />
 
                   <div className={styles.createControls}>
@@ -359,8 +416,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                       <select
                         className={styles.selectArea}
                         aria-label="Área de la tarea"
-                        value={selectedAreaForNew}
-                        onChange={e => setSelectedAreaForNew(e.target.value)}
+                        value={areaForNew}
+                        onChange={e => setDraft(d => ({ ...d, areaId: e.target.value }))}
                       >
                         {areas.map(area => (
                           <option key={area.id} value={area.id}>
@@ -372,8 +429,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                       <select
                         className={styles.selectPriority}
                         aria-label="Prioridad de la tarea"
-                        value={selectedPriority}
-                        onChange={e => setSelectedPriority(e.target.value as Priority)}
+                        value={draft.priority}
+                        onChange={e => setDraft(d => ({ ...d, priority: e.target.value as Priority }))}
                       >
                         <option value="alta">Prioridad: Alta</option>
                         <option value="media">Prioridad: Media</option>
@@ -384,8 +441,8 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
                         type="date"
                         className={styles.inputDate}
                         aria-label="Fecha de vencimiento"
-                        value={inputDueDate}
-                        onChange={e => setInputDueDate(e.target.value)}
+                        value={draft.dueDate}
+                        onChange={e => setDraft(d => ({ ...d, dueDate: e.target.value }))}
                       />
                     </div>
 
@@ -446,7 +503,23 @@ export const TodoView: React.FC<TodoViewProps> = ({ profileId: propProfileId, pr
       </footer>
 
       {editingTodo && (
-        <TodoEditModal todo={editingTodo} areas={areas} onClose={() => setEditingTodo(null)} onSave={handleSaveTodoEdit} />
+        <TodoEditModal
+          todo={editingTodo}
+          areas={areas}
+          profileId={profileId}
+          hoy={hoy}
+          onClose={() => setEditingTodo(null)}
+          onSave={handleSaveTodoEdit}
+          onPromoted={loadData}
+          onNavigateToTarget={
+            onNavigate && sessionNav
+              ? (view, entityType, entityId) => {
+                  sessionNav.setPendingJump({ targetView: view, entityType, entityId });
+                  onNavigate(view);
+                }
+              : undefined
+          }
+        />
       )}
 
       {isAreaModalOpen && (

@@ -56,10 +56,6 @@
   border-radius: var(--radius-sm);
 }
 
-.searchInput::placeholder {
-  color: var(--color-muted);
-}
-
 .clearButton {
   display: flex;
   align-items: center;

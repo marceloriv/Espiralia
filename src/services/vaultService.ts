@@ -95,6 +95,32 @@ export class VaultService {
   }
 
   /**
+   * Restaura datos y PDF. En sobrescritura es todo o nada; en un perfil nuevo, si fallan los PDF se conservan
+   * los datos (no se destruyó nada) y el motivo llega en `filesError`.
+   */
+  public static async restore(
+    backup: ProfileBackup,
+    mode: 'overwrite' | 'new_profile',
+    targetProfileId?: string
+  ): Promise<{ profile: Profile; counts: Record<string, number>; files: number; filesError?: string }> {
+    const { profile, counts, undo } = this.applyBackup(backup, mode, targetProfileId);
+    // Sin PDF en el respaldo solo queda borrar los del perfil sobrescrito, y sin indexedDB no hay ninguno.
+    if (!backup.files?.length && (mode === 'new_profile' || typeof indexedDB === 'undefined')) {
+      return { profile, counts, files: 0 };
+    }
+    try {
+      return { profile, counts, files: await this.restoreFiles(backup, profile.id, mode) };
+    } catch (err) {
+      const reason = (err as Error).message;
+      if (mode === 'new_profile') return { profile, counts, files: 0, filesError: reason };
+      const outcome = undo()
+        ? 'No se pudieron restaurar los PDF, así que el perfil no cambió'
+        : 'No se pudieron restaurar los PDF ni reponer todos los datos anteriores';
+      throw new Error(`${outcome}: ${reason}`, { cause: err });
+    }
+  }
+
+  /**
    * Valida estrictamente que el objeto recibido cumpla con el esquema ProfileBackup.
    */
   public static validateBackup(data: unknown): data is ProfileBackup {
@@ -118,6 +144,16 @@ export class VaultService {
     mode: 'overwrite' | 'new_profile',
     targetProfileId?: string
   ): { profile: Profile; counts: Record<string, number> } {
+    const { profile, counts } = this.applyBackup(backup, mode, targetProfileId);
+    return { profile, counts };
+  }
+
+  /** Escribe el respaldo en localStorage, todo o nada, y devuelve además cómo deshacerlo. */
+  private static applyBackup(
+    backup: ProfileBackup,
+    mode: 'overwrite' | 'new_profile',
+    targetProfileId?: string
+  ): { profile: Profile; counts: Record<string, number>; undo: () => boolean } {
     if (!this.validateBackup(backup)) {
       throw new Error('El archivo de respaldo no tiene un formato válido');
     }
@@ -132,10 +168,6 @@ export class VaultService {
       id: destProfileId,
       createdAt: mode === 'new_profile' ? new Date().toISOString() : backup.profile.createdAt,
     };
-
-    if (StorageService.saveProfile(restoredProfile) === false) {
-      throw new Error('No se pudo restaurar el respaldo: almacenamiento local lleno');
-    }
 
     // Cada colección del respaldo reemplaza la del perfil destino. Las que un respaldo antiguo no trae no se tocan.
     const conPerfil = <T extends { profileId: string }>(items: T[]): T[] =>
@@ -155,13 +187,17 @@ export class VaultService {
     if (backup.distractions) dominios.push(['distractions', backup.distractions]);
     if (backup.dailyEnergy) dominios.push(['daily_energy', backup.dailyEnergy]);
     if (backup.dailyFocus) dominios.push(['daily_focus', backup.dailyFocus]);
-    for (const [dominio, valor] of dominios) {
-      if (StorageService.replaceDomain(destProfileId, dominio, valor) === false) {
-        throw new Error('No se pudo restaurar el respaldo: almacenamiento local lleno');
-      }
+    const undo = StorageService.snapshotProfile(destProfileId, dominios.map(([dominio]) => dominio));
+    const escrito =
+      StorageService.saveProfile(restoredProfile) &&
+      dominios.every(([dominio, valor]) => StorageService.replaceDomain(destProfileId, dominio, valor));
+    if (!escrito) {
+      undo();
+      throw new Error('No se pudo restaurar el respaldo: almacenamiento local lleno');
     }
 
     return {
+      undo,
       profile: restoredProfile,
       counts: {
         events: backup.events.length,

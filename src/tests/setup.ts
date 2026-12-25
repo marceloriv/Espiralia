@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
 import { vi } from 'vitest';
+
+// PBKDF2 (600000 iteraciones) y los chunks diferidos superan 1 s con la máquina cargada.
+configure({ asyncUtilTimeout: 5000 });
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -16,6 +20,11 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 const mockResizeObserver = class ResizeObserver {
+  // Misma firma que el nativo: sin constructor, CodeQL da por sobrante el callback que pasa la app.
+  readonly callback: ResizeObserverCallback;
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
   observe = vi.fn();
   unobserve = vi.fn();
   disconnect = vi.fn();
@@ -69,3 +78,19 @@ HTMLCanvasElement.prototype.getContext = vi.fn().mockImplementation(function (th
   }
   return null;
 });
+
+// jsdom no implementa showModal/close. El doble respeta `open`, el evento `close` y la devolución del foco.
+if (!HTMLDialogElement.prototype.showModal) {
+  const anteriores = new WeakMap<HTMLDialogElement, Element | null>();
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    anteriores.set(this, document.activeElement);
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.open = false;
+    const anterior = anteriores.get(this);
+    if (anterior instanceof HTMLElement && anterior.isConnected) anterior.focus();
+    queueMicrotask(() => this.dispatchEvent(new Event('close')));
+  };
+}

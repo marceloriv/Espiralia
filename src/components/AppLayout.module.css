@@ -191,14 +191,6 @@
   color: var(--color-ink);
 }
 
-.localDbCipher {
-  font-family: var(--font-mono, monospace);
-  font-size: var(--text-micro);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: var(--color-muted);
-}
-
 .sidebarFooterActions {
   padding: 0 4px;
 }
@@ -484,7 +476,11 @@
   flex: 1;
   padding: 32px;
   overflow-y: auto;
-  /* Solo el contenido pasa la página: el encabezado y la barra lateral se quedan quietos (index.css, ::view-transition). */
+}
+
+/* Solo el contenido pasa la página: el encabezado y la barra lateral se quedan quietos (index.css, ::view-transition).
+   El nombre existe solo durante la transición (turnPage): permanente, encerraría los modales bajo las barras. */
+:global(html[data-page-turn]) .contentArea {
   view-transition-name: pagina;
 }
 
@@ -563,6 +559,13 @@
   border-radius: var(--radius-lg);
   background-color: var(--color-surface-card);
   box-shadow: var(--shadow-paper);
+}
+
+.moreMenuSeparator {
+  width: 100%;
+  margin: 4px 0;
+  border: none;
+  border-top: 1px solid var(--color-hairline);
 }
 
 .moreMenuItem {

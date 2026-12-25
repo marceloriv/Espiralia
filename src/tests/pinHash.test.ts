@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { PIN_PATTERN, hashPin, isPinProtected, migrateLegacyPins, verifyPin } from '../services/pinHash';
+import {
+  LEGACY_PBKDF2_ITERATIONS,
+  PBKDF2_ITERATIONS,
+  PIN_PATTERN,
+  hashPin,
+  isPinProtected,
+  migrateLegacyPins,
+  migrateStoredPins,
+  upgradePinHash,
+  verifyPin,
+} from '../services/pinHash';
+import { StorageService } from '../services/storage';
 import type { Profile } from '../types';
 
 const base: Profile = { id: 'p-1', name: 'Ana', avatar: 'A', createdAt: '2026-10-10' };
@@ -23,7 +34,9 @@ describe('hashPin', () => {
     const { pinHash, pinSalt } = await hashPin('2468');
     expect(pinHash).toMatch(/^[0-9a-f]{64}$/);
     expect(pinSalt).toMatch(/^[0-9a-f]{32}$/);
-    expect(pinHash).not.toContain('2468');
+    // Con sal aleatoria un SHA-256 de 64 hex puede incluir '2468' por azar (~0.09%); se valida con sal fija determinista.
+    const determinista = await hashPin('2468', '00112233445566778899aabbccddeeff');
+    expect(determinista.pinHash).not.toContain('2468');
   });
 
   it('es determinista con la misma sal', async () => {
@@ -86,5 +99,81 @@ describe('migrateLegacyPins', () => {
     const hashed: Profile = { ...base, id: 'p-2', ...(await hashPin('2468')) };
     const free: Profile = { ...base, id: 'p-3' };
     expect(await migrateLegacyPins([hashed, free])).toEqual([hashed, free]);
+  });
+});
+
+describe('upgradePinHash', () => {
+  // Tecnica: tabla de decision (legado / actual / sin hash).
+  it('rehace un hash de 100000 iteraciones, lo persiste y el PIN sigue valido', async () => {
+    localStorage.clear();
+    const legacy: Profile = { ...base, ...(await hashPin('2468', undefined, LEGACY_PBKDF2_ITERATIONS)) };
+    delete legacy.pinIterations;
+    StorageService.saveProfile(legacy);
+
+    const upgraded = await upgradePinHash(legacy, '2468');
+
+    expect(upgraded.pinIterations).toBe(PBKDF2_ITERATIONS);
+    expect(upgraded.pinSalt).not.toBe(legacy.pinSalt);
+    expect(await verifyPin(upgraded, '2468')).toBe(true);
+    expect(StorageService.getProfiles()[0].pinIterations).toBe(PBKDF2_ITERATIONS);
+  });
+
+  it('verifica un perfil sin pinIterations con 100000 iteraciones', async () => {
+    const legacy: Profile = { ...base, ...(await hashPin('1357', undefined, LEGACY_PBKDF2_ITERATIONS)) };
+    delete legacy.pinIterations;
+    expect(await verifyPin(legacy, '1357')).toBe(true);
+    expect(await verifyPin(legacy, '1358')).toBe(false);
+  });
+
+  it('devuelve el mismo perfil si ya esta actualizado o no tiene hash', async () => {
+    const current: Profile = { ...base, ...(await hashPin('2468')) };
+    expect(await upgradePinHash(current, '2468')).toBe(current);
+    expect(await upgradePinHash(base, '')).toBe(base);
+  });
+});
+
+// El hash tarda cientos de ms: lo que pase entretanto (borrar, renombrar, cambiar el PIN) manda.
+describe('cambios durante el cálculo del hash', () => {
+  const legado: Profile = { ...base, pin: '4321' };
+  const sembrar = (profile: Profile) => {
+    localStorage.clear();
+    StorageService.saveProfile(profile);
+  };
+
+  it('migrar no resucita un perfil borrado', async () => {
+    sembrar(legado);
+    const migracion = migrateStoredPins();
+    StorageService.deleteProfile(legado.id);
+    await migracion;
+    expect(StorageService.getProfiles()).toEqual([]);
+  });
+
+  it('migrar conserva el nombre nuevo y cambia solo el PIN por su hash', async () => {
+    sembrar(legado);
+    const migracion = migrateStoredPins();
+    StorageService.saveProfile({ ...legado, name: 'Ana María' });
+    expect(await migracion).toBe(true);
+
+    const [guardado] = StorageService.getProfiles();
+    expect(guardado.name).toBe('Ana María');
+    expect(guardado).not.toHaveProperty('pin');
+    expect(await verifyPin(guardado, '4321')).toBe(true);
+  });
+
+  it('migrar no pisa un PIN que cambió', async () => {
+    sembrar(legado);
+    const migracion = migrateStoredPins();
+    StorageService.saveProfile({ ...legado, pin: '9999' });
+    await migracion;
+    expect(StorageService.getProfiles()[0].pin).toBe('9999');
+  });
+
+  it('subir las iteraciones no resucita un perfil borrado', async () => {
+    const antiguo: Profile = { ...base, ...(await hashPin('2468', undefined, LEGACY_PBKDF2_ITERATIONS)) };
+    sembrar(antiguo);
+    const subida = upgradePinHash(antiguo, '2468');
+    StorageService.deleteProfile(antiguo.id);
+    expect(await subida).toBe(antiguo);
+    expect(StorageService.getProfiles()).toEqual([]);
   });
 });

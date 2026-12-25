@@ -40,7 +40,7 @@ La aplicación no exige cuenta ni tiene backend propio. Los datos de organizaci�
 
 El PIN limita el acceso desde la interfaz, **no cifra los datos locales**. No existe recuperación de PIN. Los respaldos exportados desde la pantalla de acceso son archivos JSON sin cifrar; dentro del cuaderno, la Bóveda Offline permite elegir un respaldo cifrado. Los respaldos pueden incluir los PDF, pero si falla la lectura de IndexedDB se exportan sin ellos. Conviene revisar la descarga y conservarla fuera del navegador.
 
-Borrar los datos del sitio o perder el dispositivo puede eliminar el único ejemplar local. Espiralia no sincroniza dispositivos automáticamente ni garantiza abrirse desde cero sin conexión. Al hablar de privacidad, respaldo y disponibilidad, explicar estos límites con la misma claridad que las ventajas.
+Borrar los datos del sitio o perder el dispositivo puede eliminar el único ejemplar local. Espiralia no sincroniza dispositivos automáticamente y solo se abre sin conexión después de completar una primera visita con red. Al hablar de privacidad, respaldo y disponibilidad, explicar estos límites con la misma claridad que las ventajas.
 
 ## Carácter y lenguaje
 

@@ -34,7 +34,11 @@ export const PlannerBlockCard: React.FC<PlannerBlockCardProps> = ({ block, onTog
   const priorityLabel = block.priority.charAt(0).toUpperCase() + block.priority.slice(1);
 
   return (
-    <div className={`${styles.blockCard} ${slotClasses[block.timeSlot] || ''}`}>
+    <div
+      data-focus-id={`planner:${block.id}`}
+      tabIndex={-1}
+      className={`${styles.blockCard} ${slotClasses[block.timeSlot] || ''}`}
+    >
       <div className={styles.topRow}>
         {block.time && <time className={styles.timeText} dateTime={block.time}>{block.time}</time>}
         <span className={styles.slotInfo}>

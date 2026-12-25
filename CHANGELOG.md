@@ -4,6 +4,44 @@ Todas las modificaciones notables de este proyecto se documentan en este archivo
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-12-25
+
+### Added
+
+- **Uso sin conexión (PR #155)**: después de la primera visita completa, la app abre, recarga, navega por las 7 vistas y guarda sin red. Un service worker propio, generado en el build y sin dependencias, guarda solo los archivos de la app (unos 750 KB en segundo plano), nunca los datos de los perfiles. Una versión nueva se avisa y nunca recarga sola. Probado en Chrome; Firefox y Safari están sin verificar. El procedimiento de retirada está en `AGENTS.md` §13.1.
+- **Filtros, saltos y promoción de tareas (PR #149)**: To-Do, Planner, Agenda, Notas y Carpetas conservan sus filtros durante la sesión; el buscador lleva al elemento exacto, y "Editar tarea" permite llevarla a Planner o a Agenda.
+- **Acceso completo desde el móvil (PR #151, PR #152)**: el menú "Más" incluye "Ajustes & PIN", "Bóveda Offline" y "Acción Rápida".
+- **Respaldos y notas (PR #151)**: Bóveda e Integraciones muestran la fecha del último respaldo descargado, Notas lista los borradores pendientes y Agenda permite escribir y ver las notas de un evento.
+
+### Changed
+
+- **Exportar desde el acceso pide el PIN (PR #151)**: cada perfil protegido lo solicita, de uno en uno y sin abrir sesión. Sin el PIN no se puede exportar.
+- **Confirmaciones de borrado (PR #150)**: usan un diálogo nativo con el foco en Cancelar, también al borrar un evento sin repetición.
+- **Diseño (PR #151, PR #152)**: las tarjetas y los diálogos de papel van derechos, porque el giro emborronaba el texto, y los fondos blancos puros pasan al blanco cálido del proyecto.
+- **Limpieza de estilos (PR #145, PR #152, PR #156)**: retira un componente, 63 clases CSS y 30 tokens de diseño sin uso. Dos pruebas nuevas fallan si vuelven a aparecer clases o tokens sin uso.
+- **Rendimiento (PR #144)**: `AppLayout` deja de leer las carpetas de `localStorage` en cada render.
+- **Dependencias (PR #130, PR #135 a #143)**: actualiza `@fullcalendar/react` 7.2.0, `react-router-dom` 7.18.8, `lucide-react` 1.94.0, `vite` 8.4.4, `eslint` 10.17.0, `typescript-eslint` 8.76.0, `@eslint-react/eslint-plugin` 5.30.9, `oxlint` 1.98.0, `jsdom` 31.3.0, `@testing-library/user-event` 14.6.15 y la acción `sonarqube-scan-action` 9.0.0. Añade `@playwright/test` 1.66.1, solo de desarrollo.
+
+### Fixed
+
+- **Pérdida de datos (PR #150, PR #151)**: si falla una restauración, los datos anteriores quedan como estaban; la Bóveda propone restaurar como perfil nuevo y pide confirmación antes de sobrescribir; los formularios de tarea, nota y evento sobreviven al cambio de vista; al borrar una carpeta se borran primero sus PDF, y convertir un PIN antiguo ya no puede resucitar un perfil borrado.
+- **Recuperación tras un fallo (PR #155)**: si una vista no carga, el menú, las demás vistas y los borradores siguen disponibles.
+- **Móvil (PR #149, PR #151, PR #152, PR #154)**: los modales quedan por encima de las barras, los siete días de Hábitos se ven enteros, Integraciones ya no se desborda y las cabeceras del Dashboard no pisan sus filas.
+- **Accesibilidad (PR #151, PR #152, PR #154)**: el control enfocado con el teclado se desplaza hasta verse, los filtros de Notas y la Bóveda anuncian cuál está activo, el foco vuelve a su botón al cerrar los diálogos de acceso y el texto de ejemplo de los campos cumple contraste AA.
+- **Hoja rayada del Dashboard (PR #152, PR #156)**: las secciones y la etiqueta de fecha se ajustan al renglón, también en escritorio.
+- **Cambio de día (PR #146)**: To-Do y Notas actualizan el registro de energía tras la medianoche en sesiones abiertas.
+
+### Security
+
+- **PIN (PR #128)**: PBKDF2-SHA-256 sube de 100 000 a 600 000 iteraciones. Los perfiles existentes se actualizan solos en el siguiente acceso correcto.
+- **Dependencias (PR #148)**: `semver` 6.3.2 mitiga `GHSA-rfgr-cjwv-66j6`.
+
+### Operations
+
+- **Pruebas en Chrome real (PR #153, PR #155)**: Playwright recorre las 7 vistas a 320, 375 y 1440 px, en claro y oscuro, además del teclado, el PIN y el uso sin conexión. El job "Navegador" es informativo.
+- **CI (PR #147)**: exige cero avisos en Oxlint, Stylelint y ESLint, valida los workflows con actionlint y fija las acciones por SHA.
+- **Calidad y bundle**: Oxlint, Stylelint, ESLint y `tsc -b` en 0 errores y 0 advertencias; 139 archivos y 1 343 pruebas de Vitest (líneas 95.5%, ramas 87.5%) y 111 de Playwright en verde; 0 vulnerabilidades en `pnpm audit`; carga inicial gzip en 97.4 KB (límite 400 KB).
+
 ## [0.9.2] - 2026-12-12
 
 ### Changed

@@ -24,41 +24,34 @@ const CATEGORY_OPTIONS = [
   'Lectura & Enfoque',
 ];
 
-export const HabitModal: React.FC<HabitModalProps> = ({
-  isOpen,
+const HabitModalContent: React.FC<Omit<HabitModalProps, 'isOpen'>> = ({
   habit,
   onClose,
   onSave,
   onDelete,
 }) => {
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('General');
+  const [name, setName] = useState(() => habit?.name ?? '');
+  const [category, setCategory] = useState(() => habit?.category ?? 'General');
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  const dialogRef = useDialogFocus(isOpen);
-  useEscapeKey(onClose, isOpen);
+  const dialogRef = useDialogFocus(true);
+  useEscapeKey(onClose, true);
 
-  // Al abrir el modal o cambiar de hábito se vuelven a cargar los campos. Se ajusta durante el render (patrón de React)
-  // y no en un efecto.
-  const [origen, setOrigen] = useState<{ isOpen: boolean; habit?: HabitTrackerItem | null }>({ isOpen: false });
-  if (origen.isOpen !== isOpen || origen.habit !== habit) {
-    setOrigen({ isOpen, habit });
-    if (isOpen) {
-      setName(habit?.name ?? '');
-      setCategory(habit?.category ?? 'General');
-    }
+  // Si cambia el hábito mientras el modal sigue montado, se sincronizan los campos en render.
+  const [origenHabit, setOrigenHabit] = useState(habit);
+  if (origenHabit !== habit) {
+    setOrigenHabit(habit);
+    setName(habit?.name ?? '');
+    setCategory(habit?.category ?? 'General');
   }
 
   useEffect(() => {
-    if (!isOpen) return;
     // Foco accesible al abrir; se cancela si el modal se cierra antes de los 50 ms
     const focusTimer = setTimeout(() => {
       nameInputRef.current?.focus();
     }, 50);
     return () => clearTimeout(focusTimer);
-  }, [isOpen, habit]);
-
-  if (!isOpen) return null;
+  }, [habit]);
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -191,5 +184,23 @@ export const HabitModal: React.FC<HabitModalProps> = ({
         </div>
       </div>
     </div>
+  );
+};
+
+export const HabitModal: React.FC<HabitModalProps> = ({
+  isOpen,
+  habit,
+  onClose,
+  onSave,
+  onDelete,
+}) => {
+  if (!isOpen) return null;
+  return (
+    <HabitModalContent
+      habit={habit}
+      onClose={onClose}
+      onSave={onSave}
+      onDelete={onDelete}
+    />
   );
 };

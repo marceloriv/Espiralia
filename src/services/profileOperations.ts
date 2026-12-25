@@ -1,5 +1,6 @@
 import type { Profile } from '../types';
 import { StorageService } from './storage';
+import { requestPersistence } from './backupRecord';
 import { hashPin, verifyPin, isPinProtected } from './pinHash';
 
 export interface CreateProfileResult {
@@ -40,6 +41,7 @@ export async function createNewProfile(name: string, pin: string): Promise<Creat
       return { success: false, error: 'No se pudo crear el perfil: almacenamiento lleno' };
     }
     StorageService.setActiveProfileId(newProfile.id);
+    requestPersistence();
     return { success: true, profile: newProfile };
   } catch {
     return {
@@ -79,11 +81,12 @@ export async function updateProfilePin(
       }
     }
 
-    const { pinHash, pinSalt } = await hashPin(newPin);
+    const { pinHash, pinSalt, pinIterations } = await hashPin(newPin);
     const updated: Profile = {
       ...profile,
       pinHash,
       pinSalt,
+      pinIterations,
     };
     delete updated.pin;
 
@@ -116,6 +119,7 @@ export async function removeProfilePin(
       ...profile,
       pinHash: undefined,
       pinSalt: undefined,
+      pinIterations: undefined,
     };
     delete updated.pin;
 

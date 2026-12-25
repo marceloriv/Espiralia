@@ -47,7 +47,7 @@ const MOMENTOS: RitmoMomento[] = [
     num: '03',
     horario: '03 • 20:00 - 20:30',
     titulo: 'Ritual de Vaciado & Gratitud',
-    desc: 'Traspasar pendientes al pliego del día siguiente, registrar estados emocionales en el diario y cerrar la mesa de trabajo con calma mental.',
+    desc: 'Anotar a mano los pendientes para el día siguiente, registrar estados emocionales en el diario y cerrar la mesa de trabajo con calma mental.',
     metrica: 'Cero pantallas tras el cierre • Calma mental',
     icon: <Sunset size={18} color="var(--color-accent-teal, #5db8a6)" aria-hidden="true" />,
     washiClass: styles.washiTeal,

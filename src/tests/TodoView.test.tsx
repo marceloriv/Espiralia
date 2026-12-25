@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { TodoView } from '../components/TodoView';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import { toLocalDateStr } from '../utils/localDate';
 import { simularConfirmacion, conMensaje } from './confirmacion';
 
@@ -13,6 +15,11 @@ describe('TodoView', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
   });
 
   it('renderiza la cabecera to-do, solapas manila con marcas de agua numericas, entrada rapida y agenda asociada', () => {
@@ -496,6 +503,239 @@ describe('TodoView', () => {
         expect(input).toHaveValue('Tarea sin espacio');
       } finally {
         setItemSpy.mockRestore();
+      }
+    });
+
+    it('sincroniza el nivel de energía al cambiar de día tras medianoche', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 9, 26, 23, 55));
+      StorageService.setTodayMood(profileId, '2026-10-26', '☀️');
+      StorageService.setTodayMood(profileId, '2026-10-27', '☁️');
+
+      render(<TodoView profileId={profileId} />);
+      expect(screen.getByRole('button', { name: 'Nivel Plena' })).toHaveAttribute('aria-pressed', 'true');
+
+      vi.setSystemTime(new Date(2026, 9, 27, 8, 0));
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+      expect(screen.getByRole('button', { name: 'Nivel Plena' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button', { name: 'Nivel Baja' })).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  describe('Sesión y aterrizaje en TodoView', () => {
+    it('persiste filtros en memoria y aterriza desde salto saliendo de AreaIntegratedWorkspace', async () => {
+      const user = userEvent.setup();
+      const areas = StorageService.getAreas(profileId);
+      StorageService.saveTodo({
+        id: 't-land-1',
+        profileId,
+        title: 'Tarea completada oculta',
+        areaId: areas[0].id,
+        priority: 'alta',
+        status: 'completada',
+        completed: true,
+        createdAt: '2026-10-15',
+      });
+
+      const Harness: React.FC = () => {
+        const nav = useSessionNavigation();
+        return (
+          <div>
+            <button
+              type="button"
+              onClick={() => nav?.setPendingJump({ targetView: 'todo', entityType: 'todo', entityId: 't-land-1' })}
+            >
+              Saltar a tarea
+            </button>
+            <TodoView profileId={profileId} />
+          </div>
+        );
+      };
+
+      const { rerender } = render(
+        <SessionNavProvider key={profileId}>
+          <Harness />
+        </SessionNavProvider>,
+      );
+
+      const areaNav = screen.getByRole('region', { name: /áreas temáticas/i });
+      await user.click(within(areaNav).getByRole('button', { name: new RegExp(areas[0].name, 'i') }));
+      expect(screen.getByRole('heading', { name: new RegExp(`espacio de ${areas[0].name}`, 'i') })).toBeInTheDocument();
+
+      // Remonta manteniendo área en sesión
+      rerender(
+        <SessionNavProvider key={profileId}>
+          <Harness />
+        </SessionNavProvider>,
+      );
+      expect(screen.getByRole('heading', { name: new RegExp(`espacio de ${areas[0].name}`, 'i') })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Saltar a tarea' }));
+
+      await waitFor(() => {
+        const nodes = document.querySelectorAll('[data-focus-id="todo:t-land-1"]');
+        expect(nodes).toHaveLength(1);
+        expect(document.activeElement).toBe(nodes[0]);
+      });
+    });
+
+    it('promueve tarea desde TodoEditModal a Planner y Agenda con Escape jerárquico y navegación directa', async () => {
+      const user = userEvent.setup();
+      const areas = StorageService.getAreas(profileId);
+      const longTitle = `${'A'.repeat(125)} tarea larga`;
+      StorageService.saveTodo({
+        id: 't-promo-1',
+        profileId,
+        title: longTitle,
+        areaId: areas[0].id,
+        priority: 'alta',
+        status: 'pendiente',
+        createdAt: '2026-10-15',
+      });
+
+      const onNavigate = vi.fn();
+      const JumpProbe: React.FC = () => {
+        const nav = useSessionNavigation();
+        return <span data-testid="promo-jump">{nav?.pendingJump ? `${nav.pendingJump.targetView}:${nav.pendingJump.entityId}` : 'none'}</span>;
+      };
+
+      render(
+        <SessionNavProvider key={profileId}>
+          <JumpProbe />
+          <TodoView profileId={profileId} onNavigate={onNavigate} />
+        </SessionNavProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: new RegExp(`editar ${longTitle}`, 'i') }));
+      const dialog = screen.getByRole('dialog', { name: /editar tarea/i });
+
+      // Escape jerárquico: abre tira de Planner, primer Escape repliega devolviendo foco al botón
+      const plannerTrigger = within(dialog).getByRole('button', { name: /llevar a planner/i });
+      expect(plannerTrigger).toHaveAttribute('aria-expanded', 'false');
+      await user.click(plannerTrigger);
+      expect(plannerTrigger).toHaveAttribute('aria-expanded', 'true');
+      await user.keyboard('{Escape}');
+      expect(plannerTrigger).toHaveAttribute('aria-expanded', 'false');
+      expect(document.activeElement).toBe(plannerTrigger);
+      expect(screen.getByRole('dialog', { name: /editar tarea/i })).toBeInTheDocument();
+
+      // Confirmar Planner con éxito
+      await user.click(plannerTrigger);
+      await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+      expect(StorageService.getPlanner(profileId)).toHaveLength(1);
+      const viewPlannerBtn = within(dialog).getByRole('button', { name: /ver en planner/i });
+      expect(viewPlannerBtn).not.toHaveAttribute('aria-expanded');
+
+      // Abrir Agenda: muestra aviso de 120 chars, permite editar y confirmar
+      const agendaTrigger = within(dialog).getByRole('button', { name: /agendar en agenda/i });
+      await user.click(agendaTrigger);
+      expect(within(dialog).getByText(/se ajustó a 120 caracteres/i)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+      expect(StorageService.getEvents(profileId)).toHaveLength(1);
+
+      await user.click(within(dialog).getByRole('button', { name: /ver en agenda/i }));
+      expect(onNavigate).toHaveBeenCalledWith('agenda');
+      expect(screen.getByTestId('promo-jump')).toHaveTextContent(/^agenda:/);
+    });
+
+    it('mantiene tira abierta con alerta si localStorage falla por cuota al promover a Planner', async () => {
+      const user = userEvent.setup();
+      const areas = StorageService.getAreas(profileId);
+      StorageService.saveTodo({
+        id: 't-quota',
+        profileId,
+        title: 'Tarea con cuota',
+        areaId: areas[0].id,
+        priority: 'media',
+        status: 'pendiente',
+        createdAt: '2026-10-15',
+      });
+
+      render(<TodoView profileId={profileId} />);
+      await user.click(screen.getByRole('button', { name: /editar tarea con cuota/i }));
+      const dialog = screen.getByRole('dialog', { name: /editar tarea/i });
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+
+      const savePlannerSpy = vi.spyOn(StorageService, 'savePlanner').mockReturnValue(false);
+      try {
+        await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(/no se pudo guardar el bloque/i);
+        expect(within(dialog).getByRole('button', { name: /confirmar planner/i })).toBeInTheDocument();
+      } finally {
+        savePlannerSpy.mockRestore();
+      }
+    });
+
+    const abrirEdicion = async (id: string) => {
+      const user = userEvent.setup();
+      StorageService.saveTodo({
+        id,
+        profileId,
+        title: 'Con notas',
+        areaId: StorageService.getAreas(profileId)[0].id,
+        priority: 'media',
+        status: 'pendiente',
+        createdAt: '2026-10-15',
+      });
+      render(<TodoView profileId={profileId} />);
+      await user.click(screen.getByRole('button', { name: /editar con notas/i }));
+      return { user, dialog: screen.getByRole('dialog', { name: /editar tarea/i }) };
+    };
+    const campoNotas = (dialog: HTMLElement) => within(dialog).getByRole('textbox', { name: 'Notas (opcional)' });
+
+    it('lleva las notas recortadas al bloque y al evento, y las vacía al abrir otro panel', async () => {
+      const { user, dialog } = await abrirEdicion('t-notas');
+
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+      await user.type(campoNotas(dialog), '  Repasar el capítulo 3  ');
+      await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+      expect(StorageService.getPlanner(profileId)[0].notes).toBe('Repasar el capítulo 3');
+
+      await user.click(within(dialog).getByRole('button', { name: /agendar en agenda/i }));
+      expect(campoNotas(dialog)).toHaveValue('');
+      await user.type(campoNotas(dialog), '  Llevar apuntes  ');
+      await user.click(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+      expect(StorageService.getEvents(profileId)[0].notes).toBe('Llevar apuntes');
+    });
+
+    it('con doble clic en confirmar crea un solo bloque y un solo evento', async () => {
+      const { user, dialog } = await abrirEdicion('t-doble');
+
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+      await user.dblClick(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+      await user.click(within(dialog).getByRole('button', { name: /agendar en agenda/i }));
+      await user.dblClick(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+
+      expect(StorageService.getPlanner(profileId)).toHaveLength(1);
+      expect(StorageService.getEvents(profileId)).toHaveLength(1);
+    });
+
+    it('no guarda notes si solo hay espacios', async () => {
+      const { user, dialog } = await abrirEdicion('t-espacios');
+
+      await user.click(within(dialog).getByRole('button', { name: /llevar a planner/i }));
+      await user.type(campoNotas(dialog), '   ');
+      await user.click(within(dialog).getByRole('button', { name: /confirmar planner/i }));
+
+      expect(StorageService.getPlanner(profileId)[0]).not.toHaveProperty('notes');
+    });
+
+    it('conserva las notas escritas si falla el guardado por cuota', async () => {
+      const { user, dialog } = await abrirEdicion('t-cuota-notas');
+
+      await user.click(within(dialog).getByRole('button', { name: /agendar en agenda/i }));
+      await user.type(campoNotas(dialog), 'No perder esto');
+      const spy = vi.spyOn(StorageService, 'saveEvent').mockReturnValue(false);
+      try {
+        await user.click(within(dialog).getByRole('button', { name: /confirmar agenda/i }));
+        expect(within(dialog).getByRole('alert')).toBeInTheDocument();
+        expect(campoNotas(dialog)).toHaveValue('No perder esto');
+      } finally {
+        spy.mockRestore();
       }
     });
   });

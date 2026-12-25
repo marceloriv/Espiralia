@@ -5,7 +5,10 @@ import userEvent from '@testing-library/user-event';
 import { sileo } from 'sileo';
 import { AppLayout } from '../components/AppLayout';
 import { StorageService } from '../services/storage';
+import { SessionNavProvider } from '../utils/SessionNavProvider';
+import { useSessionNavigation } from '../utils/sessionNavigation';
 import type { Profile, ViewType } from '../types';
+import { simularConfirmacion } from './confirmacion';
 
 const freeProfile: Profile = { id: 'p-1', name: 'Francisca', avatar: 'F', createdAt: '2026-10-09' };
 const protectedProfile: Profile = { ...freeProfile, pinHash: 'a'.repeat(64), pinSalt: 'b'.repeat(32) };
@@ -234,7 +237,7 @@ describe('AppLayout', () => {
 
   // Barra inferior móvil: 4 destinos fijos y un botón "Más" para el resto (los 7 no caben a 375px).
   describe('Botón Más de la barra móvil', () => {
-    it('abre un menú con Notas, Carpetas e Integraciones', async () => {
+    it('abre un menú con las secciones restantes, Ajustes y la Bóveda', async () => {
       const user = userEvent.setup();
       renderLayout();
 
@@ -246,7 +249,7 @@ describe('AppLayout', () => {
 
       expect(more).toHaveAttribute('aria-expanded', 'true');
       const menu = screen.getByRole('menu', { name: /más secciones/i });
-      expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Notas', 'Carpetas', 'Integraciones']);
+      expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Notas', 'Carpetas', 'Integraciones', 'Acción Rápida', 'Ajustes & PIN', 'Bóveda Offline']);
     });
 
     it('Escape cierra el menú', async () => {
@@ -268,6 +271,47 @@ describe('AppLayout', () => {
 
       expect(onViewChange).toHaveBeenCalledWith('folders');
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    // En móvil la barra lateral no muestra su pie ni Acción Rápida: estos accesos solo existen aquí.
+    it.each([
+      ['Acción Rápida', /acción rápida/i],
+      ['Ajustes & PIN', /ajustes/i],
+      ['Bóveda Offline', /bóveda/i],
+    ])('ofrece "%s", abre su diálogo y al cerrarlo devuelve el foco a "Más"', async (acceso, dialogo) => {
+      const user = userEvent.setup();
+      renderLayout();
+      const more = screen.getByRole('button', { name: 'Más' });
+
+      await user.click(more);
+      expect(screen.getByRole('separator')).toBeInTheDocument();
+      await user.click(screen.getByRole('menuitem', { name: acceso }));
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: dialogo })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(more).toHaveFocus();
+    });
+
+    it('permite abrir Acción Rápida solo con el teclado', async () => {
+      const user = userEvent.setup();
+      renderLayout();
+      const more = screen.getByRole('button', { name: 'Más' });
+
+      more.focus();
+      await user.keyboard('{Enter}');
+      const acceso = screen.getByRole('menuitem', { name: 'Acción Rápida' });
+      const opciones = screen.getAllByRole('menuitem').length;
+      for (let i = 0; i < opciones && document.activeElement !== acceso; i++) await user.tab();
+      expect(acceso).toHaveFocus();
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('dialog', { name: /acción rápida/i })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(more).toHaveFocus();
     });
   });
 
@@ -369,9 +413,120 @@ describe('AppLayout', () => {
     };
     const file = new File([JSON.stringify(backup)], 'backup.json', { type: 'application/json' });
     await user.upload(screen.getByLabelText(/seleccionar archivo de respaldo/i), file);
-    await user.click(await screen.findByRole('button', { name: /restaurar datos ahora/i }));
+    simularConfirmacion(true);
+    await user.click(await screen.findByRole('radio', { name: /sobrescribir datos/i }));
+    await user.click(screen.getByRole('button', { name: /restaurar datos ahora/i }));
 
-    expect(screen.getByTestId('captured-notes')).toHaveTextContent('Nota Restaurada');
+    await waitFor(() => expect(screen.getByTestId('captured-notes')).toHaveTextContent('Nota Restaurada'));
+  });
+
+  it('lee las carpetas solo al abrir Nueva Nota, no en cada re-render', async () => {
+    const user = userEvent.setup();
+    const getFoldersSpy = vi.spyOn(StorageService, 'getFolders').mockReturnValue([]);
+    const { rerender } = render(
+      <AppLayout profile={freeProfile} currentView="dashboard" onViewChange={vi.fn()} onLockProfile={vi.fn()}>
+        <div>Contenido</div>
+      </AppLayout>,
+    );
+    expect(getFoldersSpy).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /\+ nueva nota/i }));
+    expect(getFoldersSpy).toHaveBeenCalledTimes(1);
+
+    await user.type(screen.getByLabelText(/^título$/i), 'Borrador');
+    rerender(
+      <AppLayout profile={freeProfile} currentView="agenda" onViewChange={vi.fn()} onLockProfile={vi.fn()}>
+        <div>Contenido</div>
+      </AppLayout>,
+    );
+    expect(getFoldersSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignora Ctrl+K y / cuando otro modal está abierto, y restaura foco solo al cancelar búsqueda', async () => {
+    const user = userEvent.setup();
+    StorageService.saveTodo({
+      id: 't-shell',
+      profileId: freeProfile.id,
+      title: 'Tarea buscable en shell',
+      priority: 'media',
+      status: 'pendiente',
+      areaId: 'a-1',
+      createdAt: '2026-10-15',
+    });
+
+    const onViewChange = vi.fn();
+    const JumpObserver: React.FC = () => {
+      const nav = useSessionNavigation();
+      return <span data-testid="shell-jump">{nav?.pendingJump?.entityId ?? 'none'}</span>;
+    };
+
+    render(
+      <SessionNavProvider key={freeProfile.id}>
+        <AppLayout profile={freeProfile} currentView="todo" onViewChange={onViewChange} onLockProfile={vi.fn()}>
+          <JumpObserver />
+        </AppLayout>
+      </SessionNavProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /\+ acción rápida/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Control>}k{/Control}');
+    expect(screen.queryByRole('dialog', { name: /búsqueda global/i })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    const searchBtn = screen.getByRole('button', { name: /buscar en espiralia/i });
+    await user.click(searchBtn);
+    expect(screen.getByRole('dialog', { name: /búsqueda global/i })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(searchBtn));
+
+    await user.click(searchBtn);
+    await user.type(screen.getByRole('searchbox'), 'buscable');
+    await user.click(await screen.findByText('Tarea buscable en shell'));
+
+    expect(onViewChange).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(searchBtn);
+    expect(screen.getByTestId('shell-jump')).toHaveTextContent('t-shell');
+
+    await user.click(screen.getByRole('button', { name: /^agenda$/i }));
+    expect(onViewChange).toHaveBeenCalledWith('agenda');
+    expect(screen.getByTestId('shell-jump')).toHaveTextContent('none');
+  });
+
+  // Técnica: tabla de decisión (destino del salto pendiente x vista que llega desde el historial).
+  it.each([
+    ['otra vista: lo limpia', 'todo', 'none'],
+    ['la vista nueva: lo conserva', 'agenda', 't-hist'],
+  ] as const)('atrás y adelante con un salto pendiente a %s', async (_caso, destino, esperado) => {
+    const user = userEvent.setup();
+    const Probe: React.FC = () => {
+      const nav = useSessionNavigation();
+      return (
+        <div>
+          <span data-testid="history-jump">{nav?.pendingJump?.entityId ?? 'none'}</span>
+          <button
+            type="button"
+            onClick={() => nav?.setPendingJump({ targetView: destino, entityType: 'todo', entityId: 't-hist' })}
+          >
+            Fijar salto
+          </button>
+        </div>
+      );
+    };
+    const layout = (view: ViewType) => (
+      <SessionNavProvider>
+        <AppLayout profile={freeProfile} currentView={view} onViewChange={vi.fn()} onLockProfile={vi.fn()}>
+          <Probe />
+        </AppLayout>
+      </SessionNavProvider>
+    );
+
+    const { rerender } = render(layout('dashboard'));
+    await user.click(screen.getByRole('button', { name: 'Fijar salto' }));
+    // El historial cambia la vista por la ruta, sin pasar por la navegación del layout.
+    rerender(layout('agenda'));
+
+    expect(screen.getByTestId('history-jump')).toHaveTextContent(esperado);
   });
 });
 

@@ -99,17 +99,6 @@
   margin: 0;
 }
 
-.editionBadge {
-  font-family: var(--font-code, monospace);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--color-muted);
-  background-color: var(--color-surface-soft);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill, 9999px);
-  padding: 2px 8px;
-}
-
 .navLinks {
   display: none;
   align-items: center;
@@ -140,22 +129,6 @@
 
 .navLink:hover {
   color: var(--color-primary);
-}
-
-.navLinkActive {
-  color: var(--color-primary);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.navLinkActive::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--color-primary);
 }
 
 .actionButtons {
@@ -249,30 +222,6 @@
     linear-gradient(to right, color-mix(in srgb, var(--color-grid-bujo) 30%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--color-grid-bujo) 30%, transparent) 1px, transparent 1px);
   background-size: 24px 24px;
-}
-
-.heroInsignia {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
-  background-color: var(--color-surface-soft);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill, 9999px);
-  font-family: var(--font-code, monospace);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  color: var(--color-body-strong);
-  font-weight: 500;
-  margin-bottom: var(--spacing-lg);
-  box-shadow: 1px 1px 3px rgba(26, 25, 23, 0.04);
-}
-
-.heroInsigniaDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--color-accent-teal);
 }
 
 .heroGrid {
@@ -379,54 +328,6 @@
   gap: 6px;
 }
 
-/* Tarjeta del Aforismo */
-.aforismoCard {
-  background-color: var(--color-surface-card);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-xl);
-  position: relative;
-  text-align: left;
-  box-shadow: var(--shadow-sm);
-  max-width: 760px;
-  margin: 0 auto;
-}
-
-.aforismoHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--spacing-sm);
-  font-size: var(--text-caption);
-  color: var(--color-muted);
-}
-
-.aforismoTag {
-  background-color: var(--color-surface-cream-strong);
-  border: 1px solid var(--color-hairline);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-primary);
-  text-transform: uppercase;
-}
-
-.aforismoText {
-  font-family: var(--font-primary);
-  font-size: var(--text-title-lg);
-  line-height: var(--leading-title-lg);
-  font-style: italic;
-  color: var(--color-ink);
-  margin-bottom: var(--spacing-sm);
-}
-
-.aforismoAuthor {
-  font-size: var(--text-caption);
-  font-weight: 600;
-  color: var(--color-body);
-}
-
 /* 4. Tres Pilares */
 .pilaresSection {
   max-width: 1140px;
@@ -437,22 +338,6 @@
 .sectionHeader {
   text-align: center;
   margin-bottom: var(--spacing-xl);
-}
-
-.sectionBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: 4px 12px;
-  background-color: var(--color-surface-cream-strong);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-caption-uppercase);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caption-uppercase);
-  color: var(--color-primary);
-  font-weight: 600;
-  margin-bottom: var(--spacing-sm);
 }
 
 .sectionTitle {
@@ -468,129 +353,6 @@
   color: var(--color-muted);
   max-width: 580px;
   margin: 0 auto;
-}
-
-
-/* 6. Métricas de Soberanía */
-.soberaniaSection {
-  max-width: 1140px;
-  margin: var(--spacing-xxl) auto;
-  padding: 0 var(--spacing-lg);
-}
-
-.soberaniaGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--spacing-lg);
-}
-
-@media (min-width: 768px) {
-  .soberaniaGrid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.soberaniaCard {
-  background-color: var(--color-surface-soft);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-lg);
-  text-align: center;
-}
-
-.soberaniaIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-full);
-  background-color: var(--color-surface-cream-strong);
-  color: var(--color-primary);
-  margin-bottom: var(--spacing-sm);
-}
-
-.soberaniaTitle {
-  font-family: var(--font-family-2);
-  font-size: var(--text-title-sm);
-  font-weight: 700;
-  color: var(--color-ink);
-  margin-bottom: var(--spacing-xs);
-}
-
-.soberaniaDesc {
-  font-size: var(--text-body-sm);
-  color: var(--color-muted);
-  line-height: var(--leading-body-sm);
-  margin: 0;
-}
-
-/* 7. Manifiesto Oscuro */
-.manifiestoCard {
-  background-color: var(--color-surface-dark);
-  color: var(--color-on-dark);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-xxl) var(--spacing-xl);
-  max-width: 960px;
-  margin: var(--spacing-xxl) auto;
-  text-align: center;
-  box-shadow: var(--shadow-lg);
-}
-
-.manifiestoBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: 4px 14px;
-  background-color: var(--color-surface-dark-elevated);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-caption-uppercase);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caption-uppercase);
-  color: var(--color-primary-soft);
-  font-weight: 600;
-  margin-bottom: var(--spacing-md);
-}
-
-.manifiestoQuote {
-  font-family: var(--font-primary);
-  font-size: var(--text-display-sm);
-  line-height: var(--leading-display-sm);
-  font-style: italic;
-  color: var(--color-on-dark);
-  max-width: 760px;
-  margin: 0 auto var(--spacing-lg);
-}
-
-.manifiestoAuthor {
-  font-size: var(--text-body-sm);
-  color: var(--color-on-dark-soft);
-  margin-bottom: var(--spacing-xl);
-}
-
-.manifiestoCta {
-  min-height: 44px;
-  padding: 10px 24px;
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  border: none;
-  border-radius: var(--radius-lg);
-  font-family: var(--font-family-2);
-  font-size: var(--text-button);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-  touch-action: manipulation;
-}
-
-.manifiestoCta:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.manifiestoCta:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-surface-dark), 0 0 0 4px var(--color-primary-soft);
 }
 
 /* Footer */
@@ -661,12 +423,6 @@
   outline: none;
   box-shadow: var(--focus-ring);
   border-radius: var(--radius-sm);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulseDot {
-    animation: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

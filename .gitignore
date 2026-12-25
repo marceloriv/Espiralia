@@ -48,6 +48,11 @@ scratchpad/
 # SonarQube y cobertura
 .scannerwork/
 coverage/
+.vitest/
+
+# Playwright
+playwright-report/
+test-results/
 
 # Memoria de projectmem, auditorías de antislop y skills de los agentes: material de trabajo local, no del producto.
 # Las skills se reinstalan desde skills-lock.json.
