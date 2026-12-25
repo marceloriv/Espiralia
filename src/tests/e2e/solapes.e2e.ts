@@ -30,6 +30,23 @@ for (const ancho of [320, 375]) {
   });
 }
 
+// Técnica: valores límite. 1025px es el primer ancho de escritorio, donde las etiquetas del foco aún bajan de línea.
+for (const ancho of [375, 1024, 1025, 1440]) {
+  test(`Dashboard a ${ancho}px: las secciones de la hoja caen sobre el rayado`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrirVista(page, 'dashboard', { ancho });
+    const hoja = page.locator('[class*="_mainLeftCol_"]');
+
+    await expect(hoja.getByText('Alta Prioridad')).toBeVisible();
+    const desfases = await hoja.evaluate(el => {
+      const renglon = parseFloat(getComputedStyle(el).getPropertyValue('--renglon'));
+      const inicio = el.getBoundingClientRect().top + el.clientTop;
+      return [...el.children].map(seccion => Math.round(seccion.getBoundingClientRect().top - inicio) % renglon);
+    });
+    expect(desfases).toEqual([0, 0, 0]);
+  });
+}
+
 test('Agenda a 320px: la leyenda del almanaque baja de línea', async ({ page }) => {
   await abrirVista(page, 'agenda', { ancho: 320 });
   const leyenda = page.getByRole('group', { name: 'Colores por categoría' });

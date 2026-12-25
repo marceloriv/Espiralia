@@ -23,9 +23,10 @@ describe('hoja de cuaderno del Dashboard', () => {
     expect(etiqueta).toContain('flex-shrink: 0');
   });
 
-  it('en pantallas angostas la fila de etiquetas del foco mide renglones enteros', () => {
-    const angostas = /@media \(max-width: 1024px\) \{\s*\.mainLeftCol \.focusChipsRow \{([^}]*)\}\s*\.mainLeftCol \.priorityHighBadge \{([^}]*)\}/.exec(css);
-    expect(angostas?.[1]).toContain('row-gap: 0');
-    expect(angostas?.[2]).toContain('height: var(--renglon)');
+  it('la fila de etiquetas del foco mide renglones enteros en todo ancho', () => {
+    expect(regla('.mainLeftCol .focusChipsRow')).toContain('row-gap: 0');
+    const insignia = regla('.mainLeftCol .priorityHighBadge');
+    expect(insignia).toContain('height: var(--renglon)');
+    expect(insignia).toContain('padding-block: 0');
   });
 });

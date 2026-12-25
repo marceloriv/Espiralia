@@ -5,7 +5,6 @@
   --color-primary-active: #C654C3;
   --color-primary-soft: #ED96D7;
   --color-primary-light: #FDF4FA;
-  --color-primary-disabled: #FFC0DE;
 
   /* Claude & Editorial Stationery tokens */
   --color-ink: #141413;
@@ -26,23 +25,18 @@
   --duration-fast: 150ms;
   --color-hairline-soft: #ebe6df;
   --color-canvas: #faf9f5;
-  --color-canvas-paper: #faf9f5;
   --color-surface-soft: #f5f0e8;
   --color-surface-card: #efe9de;
   --color-surface-warm: #f6f2ec;
   --color-surface-cream-strong: #e8e0d2;
-  --color-surface-slate: #e8edf2;
   --color-washi-primary: rgba(142, 30, 162, 0.15);
-  --color-washi-slate: rgba(123, 140, 158, 0.25);
   --color-grid-bujo: #dfd8cc;
   --color-accent-sage: #5a826d;
   --color-accent-terracotta: #9c4a3b;
   --color-surface-dark: #181715;
   --color-surface-dark-elevated: #252320;
-  --color-surface-dark-soft: #1f1e1b;
   --color-on-primary: #ffffff;
   --color-on-dark: #faf9f5;
-  --color-on-dark-soft: #a09d96;
   --color-accent-teal: #5db8a6;
   /* Texto teal sobre superficies oscuras (5.5:1 sobre #29322d); --color-text-teal es para fondos claros. */
   --color-text-teal-on-dark: #5db8a6;
@@ -63,26 +57,13 @@
   --bg-card: #FCF9F6;
   --bg-manila: #EDE3D0;
   --bg-postit: #FFF9D6;
-  --bg-postit-lavender: #F3E8FA;
-  --bg-slate-paper: #E8EDF2;
   --bg-surface-soft: #F5F0E8;
 
-  --primary: #8E1EA2;
-  --primary-deep: #6E0081;
-  --primary-active: #C654C3;
-  --accent-amber: #E8A55A;
-  --accent-terracotta: #D4745E;
-  --accent-teal: #5DB8A6;
-  --accent-sage: #5A826D;
-  --error: #C64545;
-
-  --border-subtle: rgba(20, 20, 19, 0.12);
   --border-hairline: #DDD5C6;
 
   /* Sombras multicapa 3D de papelería */
   --shadow-sheet: 0 1px 2px rgba(26, 25, 23, 0.08), 0 10px 24px -4px rgba(26, 25, 23, 0.08);
   --shadow-card-stack: 0 1px 2px rgba(26, 25, 23, 0.08), 0 4px 0 -1px #FAF6F0, 0 5px 2px -1px rgba(26, 25, 23, 0.07), 0 14px 28px -6px rgba(26, 25, 23, 0.12);
-  --shadow-pin: 1px 3px 5px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.7);
   --shadow-recessed: inset 0 2px 4px rgba(20, 20, 19, 0.08), 0 1px 0 rgba(255, 255, 255, 0.8);
 
   /* Sileo Toast Design Tokens */
@@ -102,12 +83,9 @@
   /* Familias autoalojadas en src/fonts.css (DESIGN.md §0.6): Fraunces, Playball, Atkinson Hyperlegible Next, Reenie Beanie y Spline Sans Mono. */
   --font-primary: "Fraunces", Georgia, "Times New Roman", serif;
   --font-title: "Playball", var(--font-primary);
-  --font-display: var(--font-primary);
   --font-family-2: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: var(--font-family-2);
-  --font-sans: var(--font-family-2);
   --font-script: "Reenie Beanie", cursive;
-  --font-handwriting: var(--font-script);
   --font-family-3: "Spline Sans Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --font-code: var(--font-family-3);
   /* El manuscrito se lee mal por debajo de 22px (Reenie Beanie tiene la altura de x muy baja). */
@@ -144,9 +122,6 @@
   --text-body-sm: 14px;
   --leading-body-sm: 1.55;
   --tracking-body-sm: 0;
-  --text-script-quote: 18px;
-  --leading-script-quote: 1.4;
-  --tracking-script-quote: 0.01em;
   --text-caption: 13px;
   --text-micro: 11px;
   --leading-caption: 1.4;
@@ -172,7 +147,6 @@
   --spacing-lg: 24px;
   --spacing-xl: 32px;
   --spacing-xxl: 48px;
-  --spacing-section: 96px;
 
   /* Radii */
   --radius-xs: 4px;
@@ -181,16 +155,13 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-pill: 9999px;
-  --radius-full: 9999px;
 
   /* Elevación y sombras antislop (R-12) & Papercraft */
   --shadow-sm: 0 1px 3px rgba(20, 20, 19, 0.06);
   --shadow-md: 0 4px 12px rgba(20, 20, 19, 0.08);
   --shadow-lg: 0 12px 32px rgba(20, 20, 19, 0.14);
   --shadow-paper: 0 1px 3px rgba(26, 25, 23, 0.07), 0 6px 18px -2px rgba(26, 25, 23, 0.06);
-  --shadow-folder-tab: 0 4px 14px rgba(26, 25, 23, 0.05), 0 12px 28px rgba(26, 25, 23, 0.04);
   --shadow-postit: 0 6px 16px rgba(26, 25, 23, 0.08), 0 1px 2px rgba(26, 25, 23, 0.08);
-  --shadow-dark-elevated: 0 8px 30px rgba(0, 0, 0, 0.12);
   --focus-ring: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-primary);
   --tap-min: 44px;
 
@@ -260,8 +231,6 @@
   --text-headline-sm: 18px;
   --color-accent: var(--color-primary);
   --color-ink-muted: var(--color-muted);
-  --font-headline: var(--font-primary);
-  --elevation-lg: 0 12px 32px rgba(20, 20, 19, 0.14);
   --text-heading-sm: 16px;
   --folder-color: #e5b23e;
   --binder-spine-bg: #2e2620;
@@ -284,17 +253,14 @@
 
   /* Superficies: canvas casi negro cálido; la cartulina y el papel suben un escalón de luminosidad. */
   --color-canvas: #19191B;
-  --color-canvas-paper: #222124;
   --bg-canvas: #19191B;
   --bg-card: #29272A;
   --bg-manila: #3a3228;
-  --bg-slate-paper: #232a31;
   --bg-surface-soft: #242226;
   --color-surface-soft: #242226;
   --color-surface-card: #29272A;
   --color-surface-warm: #2a2824;
   --color-surface-cream-strong: #33302b;
-  --color-surface-slate: #232a31;
   --color-surface-bright: #343137;
 
   /* Texto y bordes (contrastes medidos en DESIGN.md §7.4). */
@@ -307,13 +273,11 @@
   --color-hairline-soft: #373239;
   --color-border-control: #A19C91;
   --border-hairline: #373239;
-  --border-subtle: rgba(255, 255, 255, 0.12);
   --color-grid-bujo: #3B353C;
 
   /* Magenta: el relleno de botón se queda en #8E1EA2 (texto blanco 7.4:1); el texto y el foco necesitan una variante clara. */
   --color-primary-soft: #593458;
   --color-primary-light: #30232F;
-  --color-primary-disabled: #4a2c52;
   --color-text-primary: #E4A8DF;
   --color-text-primary-active: #E4A8DF;
   --color-focus: #E4A8DF;
@@ -332,12 +296,10 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
   --shadow-paper: 0 1px 3px rgba(0, 0, 0, 0.45), 0 6px 18px -2px rgba(0, 0, 0, 0.4);
-  --shadow-folder-tab: 0 4px 14px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.35);
   --shadow-postit: 0 6px 16px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 24px -4px rgba(0, 0, 0, 0.45);
   --shadow-card-stack: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 0 -1px #2e2b27, 0 5px 2px -1px rgba(0, 0, 0, 0.4), 0 14px 28px -6px rgba(0, 0, 0, 0.5);
   --shadow-recessed: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.06);
-  --elevation-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
 
   /* Tintes de Papel: mismo matiz que en claro, luminosidad baja; siguen codificando el mismo módulo. */
   --papel-arena: #403528;
@@ -383,17 +345,14 @@
 
     /* Superficies: canvas casi negro cálido; la cartulina y el papel suben un escalón de luminosidad. */
     --color-canvas: #19191B;
-    --color-canvas-paper: #222124;
     --bg-canvas: #19191B;
     --bg-card: #29272A;
     --bg-manila: #3a3228;
-    --bg-slate-paper: #232a31;
     --bg-surface-soft: #242226;
     --color-surface-soft: #242226;
     --color-surface-card: #29272A;
     --color-surface-warm: #2a2824;
     --color-surface-cream-strong: #33302b;
-    --color-surface-slate: #232a31;
     --color-surface-bright: #343137;
 
     /* Texto y bordes (contrastes medidos en DESIGN.md §7.4). */
@@ -406,13 +365,11 @@
     --color-hairline-soft: #373239;
     --color-border-control: #A19C91;
     --border-hairline: #373239;
-    --border-subtle: rgba(255, 255, 255, 0.12);
     --color-grid-bujo: #3B353C;
 
     /* Magenta: el relleno de botón se queda en #8E1EA2 (texto blanco 7.4:1); el texto y el foco necesitan una variante clara. */
     --color-primary-soft: #593458;
     --color-primary-light: #30232F;
-    --color-primary-disabled: #4a2c52;
     --color-text-primary: #E4A8DF;
     --color-text-primary-active: #E4A8DF;
     --color-focus: #E4A8DF;
@@ -431,12 +388,10 @@
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
     --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
     --shadow-paper: 0 1px 3px rgba(0, 0, 0, 0.45), 0 6px 18px -2px rgba(0, 0, 0, 0.4);
-    --shadow-folder-tab: 0 4px 14px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.35);
     --shadow-postit: 0 6px 16px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
     --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 24px -4px rgba(0, 0, 0, 0.45);
     --shadow-card-stack: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 0 -1px #2e2b27, 0 5px 2px -1px rgba(0, 0, 0, 0.4), 0 14px 28px -6px rgba(0, 0, 0, 0.5);
     --shadow-recessed: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.06);
-    --elevation-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
 
     /* Tintes de Papel: mismo matiz que en claro, luminosidad baja; siguen codificando el mismo módulo. */
     --papel-arena: #403528;
