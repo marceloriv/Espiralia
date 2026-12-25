@@ -2643,16 +2643,14 @@
   align-items: flex-end;
   min-height: calc(var(--renglon) * 2);
 }
-/* Al envolver, el hueco entre etiquetas y el relleno de la insignia descuadraban el rayado. Escritorio queda igual. */
-@media (max-width: 1024px) {
-  .mainLeftCol .focusChipsRow {
-    row-gap: 0;
-  }
+/* El hueco entre etiquetas, al envolver, y el relleno de la insignia descuadraban el rayado de todo lo que sigue. */
+.mainLeftCol .focusChipsRow {
+  row-gap: 0;
+}
 
-  .mainLeftCol .priorityHighBadge {
-    height: var(--renglon);
-    padding-block: 0;
-  }
+.mainLeftCol .priorityHighBadge {
+  height: var(--renglon);
+  padding-block: 0;
 }
 
 
