@@ -4,9 +4,9 @@ name: Integración continua
 # así que sin este workflow un PR a develop llegaba sin pruebas ni build.
 #
 # Jobs en paralelo: Lint, Tipos, Pruebas (con umbral de cobertura), Build (con
-# presupuesto de peso), Auditoría y Commits. El job "CI" los resume en un único
-# estado: es el que conviene marcar como check requerido en la protección de
-# ramas. "Navegador" corre tras Build y es informativo: "CI" no lo cuenta.
+# presupuesto de peso), Auditoría y Commits. "Navegador" corre tras Build. El job
+# "CI" los resume en un único estado: es el que conviene marcar como check
+# requerido en la protección de ramas.
 
 on:
   pull_request:
@@ -261,9 +261,8 @@ jobs:
 
   navegador:
     name: Navegador
-    # Informativo: queda fuera de los "needs" del job "CI", así que un fallo se ve
-    # en rojo pero no impide el merge. Para hacerlo obligatorio, añadirlo ahí tras
-    # unas 10 ejecuciones seguidas sin fallos intermitentes.
+    # Obligatorio desde el 2026-12-25, tras 10 ejecuciones seguidas sin fallos
+    # intermitentes. Sin reintentos: una prueba inestable se arregla (AGENTS.md §7).
     needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -384,7 +383,7 @@ jobs:
   ci:
     name: CI
     if: ${{ always() && github.event_name != 'schedule' }}
-    needs: [lint, tipos, pruebas, build, auditoria, commits]
+    needs: [lint, tipos, pruebas, build, navegador, auditoria, commits]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
